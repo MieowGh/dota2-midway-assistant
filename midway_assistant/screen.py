@@ -1,4 +1,4 @@
-"""Physical client coordinates, visible-client capture and Windows hotkeys."""
+"""Physical client coordinates and visible-client capture."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ import ctypes
 import math
 import ntpath
 import os
-import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from ctypes import wintypes
 from dataclasses import dataclass
 from functools import cache
@@ -175,79 +174,3 @@ def capture_client(area: ClientArea) -> Image.Image:
     if get_dota_client_area() != area:
         raise CaptureUnavailable("The Dota 2 client moved or lost focus during capture.")
     return image
-
-
-HOTKEYS = {
-    "Ctrl+Alt+F8": (0x77, 0x0001 | 0x0002, "scan"),
-    "Ctrl+Alt+F9": (0x78, 0x0001 | 0x0002, "toggle_hud"),
-    "F10": (0x79, 0, "toggle_visibility"),
-}
-_WM_HOTKEY = 0x0312
-_WM_QUIT = 0x0012
-
-
-class GlobalHotkeys:
-    """Run Ctrl+Alt+F8, Ctrl+Alt+F9 and F10 callbacks on the hotkey thread."""
-
-    def __init__(self, callback: Callable[[str], None]) -> None:
-        self._callback = callback
-        self._thread: threading.Thread | None = None
-        self._thread_id: int | None = None
-        self._ready = threading.Event()
-        self._error: Exception | None = None
-
-    def start(self) -> None:
-        if os.name != "nt":
-            raise OSError("Global hotkeys require Windows.")
-        if self._thread and self._thread.is_alive():
-            return
-        self._ready.clear()
-        self._error = None
-        self._thread = threading.Thread(target=self._run, name="midway-hotkeys", daemon=True)
-        self._thread.start()
-        self._ready.wait()
-        if self._error is not None:
-            raise self._error
-
-    def close(self) -> None:
-        thread, thread_id = self._thread, self._thread_id
-        if not thread or thread_id is None:
-            return
-        post = _signature(_user32(), "PostThreadMessageW", wintypes.BOOL, wintypes.DWORD, wintypes.UINT,
-                          wintypes.WPARAM, wintypes.LPARAM)
-        post(thread_id, _WM_QUIT, 0, 0)
-        if thread != threading.current_thread():
-            thread.join(timeout=2)
-
-    def _run(self) -> None:
-        registered: dict[int, str] = {}
-        try:
-            user32 = _user32()
-            register = _signature(user32, "RegisterHotKey", wintypes.BOOL, wintypes.HWND, ctypes.c_int,
-                                  wintypes.UINT, wintypes.UINT)
-            unregister = _signature(user32, "UnregisterHotKey", wintypes.BOOL, wintypes.HWND, ctypes.c_int)
-            peek = _signature(user32, "PeekMessageW", wintypes.BOOL, ctypes.POINTER(wintypes.MSG),
-                              wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT)
-            get_message = _signature(user32, "GetMessageW", wintypes.BOOL, ctypes.POINTER(wintypes.MSG),
-                                     wintypes.HWND, wintypes.UINT, wintypes.UINT)
-            message = wintypes.MSG()
-            peek(ctypes.byref(message), None, 0, 0, 0)
-            self._thread_id = _signature(_kernel32(), "GetCurrentThreadId", wintypes.DWORD)()
-            no_repeat = 0x4000
-            for index, (label, (virtual_key, modifiers, action)) in enumerate(HOTKEYS.items(), start=1):
-                if not register(None, index, modifiers | no_repeat, virtual_key):
-                    code = ctypes.get_last_error()
-                    raise OSError(code, f"Could not register {label}: {ctypes.FormatError(code).strip()}")
-                registered[index] = action
-
-            self._ready.set()
-            while get_message(ctypes.byref(message), None, 0, 0) > 0:
-                if message.message == _WM_HOTKEY and message.wParam in registered:
-                    self._callback(registered[message.wParam])
-        except Exception as error:
-            self._error = error
-        finally:
-            for index in registered:
-                unregister(None, index)
-            self._thread_id = None
-            self._ready.set()

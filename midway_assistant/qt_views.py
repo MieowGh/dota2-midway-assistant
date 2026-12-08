@@ -1,4 +1,4 @@
-"""The four Midway assistant pages and their lightweight card layouts."""
+"""The Midway assistant pages and their lightweight card layouts."""
 
 from collections import defaultdict
 from functools import partial
@@ -7,7 +7,7 @@ from PySide6.QtCore import QRect, QSize, QSignalBlocker, Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout,
     QLabel, QLayout, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
-    QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QVBoxLayout,
+    QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTabWidget, QVBoxLayout,
     QWidget,
 )
 
@@ -115,6 +115,24 @@ QPushButton#dcRelicTab[dcState="active"] {
 QPushButton#dcRelicTab[dcState="active_manual"] {
     background-color: #36264d;
     border: 1.5px solid #d2b9fd;
+}
+QTabWidget#dcHeroTabs::pane {
+    border: 1px solid #3c2d4a;
+    background: #100d19;
+}
+QTabWidget#dcHeroTabs QTabBar::tab {
+    color: #c8b8ce;
+    background: #1c1529;
+    padding: 6px 16px;
+    border: 1px solid #3c2d4a;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    margin-right: 3px;
+}
+QTabWidget#dcHeroTabs QTabBar::tab:selected,
+QTabWidget#dcHeroTabs QTabBar::tab:hover {
+    color: #ffbd80;
+    background: #30253a;
 }
 """
 
@@ -1252,6 +1270,342 @@ class _Augments(QWidget):
         return pane
 
 
+class _HeroSettings(QWidget):
+    RELIC_FILTERS = ("全部", "★ 已关注", "英雄主池", "英雄补充池")
+    AFFIX_FILTERS = (
+        "全部适用词条", "★ 已关注", "英雄技能", "已关注纪念品词条",
+        "全部纪念品词条", "通用物品与邪异",
+    )
+
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.actions, self.icon = actions, icon
+        self.heroes = actions.data["heroes"]
+        self.relics = actions.data["relics"]
+        self.selected_key = None
+        self.signatures = {}
+        self.hero_cards = {}
+
+        self.skills = defaultdict(list)
+        self.souvenir_affixes = []
+        self.shared_affixes = []
+        for record in actions.data["affixes"]:
+            pool = record["pool"]
+            if pool in SKILL_POOLS:
+                self.skills[record.get("hero")].append(record)
+            elif pool == "souvenir":
+                self.souvenir_affixes.append(record)
+            elif pool in {"item", "eldritch", "event"}:
+                self.shared_affixes.append(record)
+
+        split = QSplitter(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)
+        split.setHandleWidth(9)
+        _layout(self).addWidget(split)
+
+        left = QWidget()
+        left.setMinimumWidth(240)
+        heroes = _layout(left)
+        heading = QWidget()
+        tools = _layout(heading, horizontal=True)
+        tools.addWidget(_label("英雄", PEACH, bold=True), 1)
+        tools.addWidget(_button("定位当前英雄", self._locate_current))
+        heroes.addWidget(heading)
+        self.hero_search = self._search("搜索英雄名称")
+        heroes.addWidget(self.hero_search)
+        self.hero_scroll = _Scroll(list_mode=True)
+        self.hero_scroll.body.setSpacing(5)
+        heroes.addWidget(self.hero_scroll, 1)
+        split.addWidget(left)
+
+        right = QWidget()
+        detail = _layout(right, spacing=8)
+        header = _card()
+        self.header = _layout(header, margin=9)
+        detail.addWidget(header)
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("dcHeroTabs")
+        detail.addWidget(self.tabs, 1)
+
+        self.relic_filter, self.relic_search, self.relic_scroll = self._catalog_tab(
+            "关注纪念品", self.RELIC_FILTERS, "搜索纪念品",
+        )
+        self.relic_sections = (
+            _Section("英雄主池", 205, 69),
+            _Section("英雄补充池", 205, 69),
+            _Section("全部纪念品", 205, 69),
+        )
+        for section in self.relic_sections:
+            self.relic_scroll.body.addWidget(section)
+
+        self.affix_filter, self.affix_search, self.affix_scroll = self._catalog_tab(
+            "关注强化词条", self.AFFIX_FILTERS, "搜索词条、技能或纪念品",
+        )
+        self.affix_sections = (
+            _Section("英雄技能", 230, 88),
+            _Section("纪念品词条", 230, 88),
+            _Section("通用物品、邪异与奇遇", 230, 88),
+        )
+        for section in self.affix_sections:
+            self.affix_scroll.body.addWidget(section)
+        self.tabs.currentChanged.connect(self.refresh)
+        split.addWidget(right)
+        split.setSizes([250, 650])
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+
+    def _search(self, placeholder):
+        search = QLineEdit(placeholderText=placeholder)
+        search.setAccessibleName(placeholder)
+        search.setClearButtonEnabled(True)
+        search.textChanged.connect(self.refresh)
+        return search
+
+    def _catalog_tab(self, title, filters, placeholder):
+        pane = QWidget()
+        body = _layout(pane, margin=7)
+        toolbar = QWidget()
+        tools = _layout(toolbar, horizontal=True)
+        choice = QComboBox()
+        choice.addItems(filters)
+        choice.setAccessibleName(f"{title}筛选")
+        choice.currentIndexChanged.connect(self.refresh)
+        tools.addWidget(choice)
+        search = self._search(placeholder)
+        tools.addWidget(search, 1)
+        body.addWidget(toolbar)
+        scroll = _Scroll()
+        body.addWidget(scroll, 1)
+        self.tabs.addTab(pane, title)
+        return choice, search, scroll
+
+    def _changed(self, part, signature):
+        if self.signatures.get(part) == signature:
+            return False
+        self.signatures[part] = signature
+        return True
+
+    def refresh(self, *_):
+        state = self.actions
+        current = state.hero_key
+        first_display = self.selected_key is None
+        if first_display:
+            self.selected_key = current
+        key = self.selected_key
+        watched_relics = frozenset(state.watched_relics_for(key))
+        watched_affixes = frozenset(state.watched_affixes_for(key))
+        counts = {
+            hero_key: (
+                len(state.watched_relics_for(hero_key)),
+                len(state.watched_affixes_for(hero_key)),
+            )
+            for hero_key in self.heroes
+        }
+        self._render_heroes(current, counts)
+        self._render_header(key, key == current, *counts[key])
+        if self.tabs.currentIndex() == 0:
+            self._render_relics(key, watched_relics)
+        else:
+            self._render_affixes(key, watched_relics, watched_affixes)
+        if first_display:
+            QTimer.singleShot(0, self._scroll_to_selection)
+
+    def _hero_matches(self, key, query):
+        hero = self.heroes[key]
+        return _matches(query, key, hero["name"], hero.get("english"), key.replace("_", " "))
+
+    def _select_hero(self, key):
+        if key != self.selected_key:
+            self.selected_key = key
+            self.refresh()
+
+    def _locate_current(self):
+        self.selected_key = key = self.actions.hero_key
+        if not self._hero_matches(key, self.hero_search.text().strip().casefold()):
+            with QSignalBlocker(self.hero_search):
+                self.hero_search.clear()
+        self.refresh()
+        QTimer.singleShot(0, self._scroll_to_selection)
+
+    def _scroll_to_selection(self):
+        card = self.hero_cards.get(self.selected_key)
+        if card is not None:
+            self.hero_scroll.restore_timer.stop()
+            self.hero_scroll.ensureWidgetVisible(card, 0, 8)
+
+    def _render_heroes(self, current, counts):
+        query = self.hero_search.text().strip().casefold()
+        if not self._changed("heroes", (current, self.selected_key, query, counts)):
+            return
+        scroll = self.hero_scroll
+        scroll.save_position()
+        _clear(scroll.body)
+        self.hero_cards.clear()
+        for key, hero in self.heroes.items():
+            if not self._hero_matches(key, query):
+                continue
+            selected = key == self.selected_key
+            card = _card("owned" if selected else "", partial(self._select_hero, key))
+            card.setMinimumHeight(60)
+            card.setAccessibleName(f"编辑 {hero['name']} 的关注配置")
+            card.setToolTip(hero["name"])
+            row = _layout(_tile_content(card), horizontal=True, margin=6)
+            row.addWidget(_icon(self.icon, hero.get("icon"), 42, 28))
+            summary = QWidget()
+            labels = _layout(summary, spacing=1)
+            labels.addWidget(_Title(hero["name"], LAVENDER if selected else TEXT))
+            relic_count, affix_count = counts[key]
+            labels.addWidget(
+                _badge(
+                    f"纪念品 {relic_count} · 词条 {affix_count}",
+                    GOLD if (relic_count or affix_count) else MUTED,
+                ),
+                alignment=Qt.AlignmentFlag.AlignLeft,
+            )
+            row.addWidget(summary, 1)
+            if key == current:
+                row.addWidget(_badge("当前", CYAN))
+            self.hero_cards[key] = card
+            scroll.body.addWidget(card)
+        if not self.hero_cards:
+            scroll.body.addWidget(_label("没有符合条件的英雄", MUTED))
+        scroll.restore_position()
+
+    def _render_header(self, key, is_current, relic_count, affix_count):
+        if not self._changed("header", (key, is_current, relic_count, affix_count)):
+            return
+        _clear(self.header)
+        hero = self.heroes[key]
+        identity = QWidget()
+        row = _layout(identity, horizontal=True, spacing=8)
+        row.addWidget(_icon(self.icon, hero.get("icon"), 60, 40))
+        summary = QWidget()
+        labels = _layout(summary, spacing=2)
+        labels.addWidget(_Title(hero["name"], PEACH))
+        labels.addWidget(_badge(
+            f"已关注纪念品 {relic_count} · 词条 {affix_count}",
+        ), alignment=Qt.AlignmentFlag.AlignLeft)
+        row.addWidget(summary, 1)
+        if is_current:
+            row.addWidget(_badge("当前英雄", CYAN))
+        self.header.addWidget(identity)
+
+        controls = QWidget()
+        buttons = _layout(controls, horizontal=True)
+        buttons.addStretch()
+        make_current = _button("设为当前英雄", partial(self.actions.set_hero, key))
+        make_current.setEnabled(not is_current)
+        buttons.addWidget(make_current)
+        clear = _button("清空该英雄关注", partial(self.actions.clear_hero_watches, key))
+        clear.setToolTip(f"清空 {hero['name']} 的纪念品和词条关注")
+        clear.setEnabled(bool(relic_count or affix_count))
+        buttons.addWidget(clear)
+        self.header.addWidget(controls)
+
+    def _render_relics(self, hero_key, watched):
+        query = self.relic_search.text().strip().casefold()
+        choice = self.relic_filter.currentIndex()
+        if not self._changed("relics", (hero_key, watched, query, choice)):
+            return
+        self.relic_scroll.save_position()
+        hero = self.heroes[hero_key]
+        pools = (hero["relic"], hero["flex"], self.relics)
+        shown = ((0, 1, 2), (2,), (0,), (1,))[choice]
+        for index, (section, keys) in enumerate(zip(self.relic_sections, pools)):
+            section.setVisible(index in shown)
+            if index not in shown:
+                continue
+            cards = []
+            for key in dict.fromkeys(keys):
+                relic = self.relics.get(key)
+                if relic is None or (choice == 1 and key not in watched):
+                    continue
+                if _matches(query, key, relic["name"], relic.get("english"), relic.get("description")):
+                    cards.append(self._relic_card(hero_key, key, relic, key in watched))
+            section.replace(cards)
+        self.relic_scroll.restore_position()
+
+    def _relic_card(self, hero_key, key, relic, watched):
+        name = relic["name"]
+        action = partial(self.actions.toggle_watch_relic, key, hero_key=hero_key)
+        card = _card("watched" if watched else "", action)
+        card.setAccessibleName(f"{'取消关注' if watched else '关注'}纪念品 {name}")
+        row = _layout(_tile_content(card), horizontal=True, margin=7)
+        row.addWidget(_icon(self.icon, relic.get("icon"), 40, 36))
+        row.addWidget(_Title(name, GOLD if watched else TEXT), 1)
+        row.addWidget(_label("★" if watched else "☆", GOLD if watched else MUTED))
+        card.setToolTip("\n".join(filter(None, (name, relic.get("description")))))
+        return card
+
+    def _render_affixes(self, hero_key, relics_watched, affixes_watched):
+        query = self.affix_search.text().strip().casefold()
+        choice = self.affix_filter.currentIndex()
+        if not self._changed("affixes", (hero_key, relics_watched, affixes_watched, query, choice)):
+            return
+        self.affix_scroll.save_position()
+
+        def watched_souvenir(record):
+            return not relics_watched.isdisjoint(record.get("targetKeys", ()))
+
+        souvenir = sorted(self.souvenir_affixes, key=lambda record: not watched_souvenir(record))
+        pools = (self.skills.get(hero_key, ()), souvenir, self.shared_affixes)
+        shown = ((0, 1, 2), (0, 1, 2), (0,), (1,), (1,), (2,))[choice]
+        for index, (section, records) in enumerate(zip(self.affix_sections, pools)):
+            section.setVisible(index in shown)
+            if index not in shown:
+                continue
+            cards = []
+            for record in records:
+                watched = record["id"] in affixes_watched
+                if (choice == 1 and not watched) or (choice == 3 and not watched_souvenir(record)):
+                    continue
+                if _matches(
+                    query, record["id"], record["name"], record.get("target"),
+                    record.get("targetEnglish"), record.get("eventNpc"), record.get("description"),
+                    *record.get("targetKeys", ()),
+                ):
+                    cards.append(self._affix_card(hero_key, record, watched))
+            section.replace(cards)
+        self.affix_scroll.restore_position()
+
+    def _affix_card(self, hero_key, record, watched):
+        name = record["name"]
+        action = partial(self.actions.toggle_affix, record["id"], hero_key=hero_key)
+        card = _card("watched" if watched else "", action)
+        card.setAccessibleName(f"{'取消关注' if watched else '关注'}词条 {name}")
+        body = _layout(_tile_content(card), margin=7, spacing=2)
+        heading = QWidget()
+        header = _layout(heading, horizontal=True)
+        header.addWidget(_Title(name, GOLD if watched else TEXT), 1)
+        header.addWidget(_label("★" if watched else "☆", GOLD if watched else MUTED))
+        body.addWidget(heading)
+
+        pool = POOL_LABELS[record["pool"]]
+        target = record.get("target") or record.get("eventNpc") or pool
+        meta = " · ".join(dict.fromkeys((target, pool, _tier_range(record))))
+        body.addWidget(_Title(meta, LAVENDER, bold=False))
+        stats = self._stat_summary(record)
+        if stats:
+            body.addWidget(_Title(stats, MUTED, bold=False))
+        card.setToolTip("\n".join(filter(None, (name, meta, stats, record.get("description")))))
+        return card
+
+    @staticmethod
+    def _stat_summary(record):
+        parts = []
+        for stat in record.get("stats", ()):
+            values = stat.get("values", ())
+            if len(values) == len(TIERS) and any(record["tiers"]):
+                values = [value for value, enabled in zip(values, record["tiers"]) if enabled]
+            if values:
+                unit = stat.get("unit", "")
+                numbers = " / ".join(f"{value}{unit}" for value in values)
+                qualifier = "每阶 " if "perRarity" in stat else ""
+                label = stat.get("label") or stat.get("key", "")
+                parts.append(f"{label} {qualifier}{numbers}")
+        return " · ".join(dict.fromkeys(parts)) or record.get("description", "")
+
+
 class _History(QWidget):
     def __init__(self, actions, icon):
         super().__init__()
@@ -1316,7 +1670,8 @@ class AssistantViews(QWidget):
         _layout(self).addWidget(self.stack)
         self.pages = (
             _Equipment(actions, icon), _Relics(actions, icon),
-            _Augments(actions, partial(self.set_page, 1)), _History(actions, icon),
+            _Augments(actions, partial(self.set_page, 1)),
+            _HeroSettings(actions, icon), _History(actions, icon),
         )
         for page in self.pages:
             self.stack.addWidget(page)

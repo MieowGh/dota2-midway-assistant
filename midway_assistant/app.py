@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 import json
 from pathlib import Path
@@ -24,9 +24,7 @@ from .qt_overlay import QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
     DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
 )
-from .screen import (
-    ClientArea, GlobalHotkeys, NormalizedRect, capture_client, get_dota_client_area,
-)
+from .screen import ClientArea, NormalizedRect, capture_client, get_dota_client_area
 from .shop_highlight import DetectedShopIcon, IconTemplate, ShopHighlighter
 from .shop_model import estimate_marginals, limited_offers, purchase_plan, shop_weights
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
@@ -75,6 +73,12 @@ def _overlaps(rect: NormalizedRect, blocked: NormalizedRect | None) -> bool:
     )
 
 
+@dataclass
+class HeroWatches:
+    relics: set[str] = field(default_factory=set)
+    affixes: set[str] = field(default_factory=set)
+
+
 @dataclass(frozen=True)
 class ScanRequest:
     area: ClientArea
@@ -104,7 +108,7 @@ class AssistantApp:
         self.data, self.settings = data, settings
         self._settings_path = settings_path
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
-        self.hero_key = next(iter(data["heroes"]))
+        self.hero_key = "lina" if demo and "lina" in data["heroes"] else next(iter(data["heroes"]))
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
         self.gold, self.luck, self.ascension, self.pity, self.rolls = 0, 0.0, 0, 0, 3
         self.shard = self.scepter = self.scroll_luck = self.manual_refresh = False
@@ -117,9 +121,16 @@ class AssistantApp:
             self.slot_override = 0
 
         self.items_watched = set(settings.get("watchedItems", ()))
-        self.relics_watched = set(settings.get("watchedRelics", ()))
-        self.affixes_watched = set(settings.get("watchedAffixes", ()))
         self._affix_by_id = {row["id"]: row for row in data["affixes"]}
+        hero_settings = settings.get("heroSettings")
+        self._hero_watches = {}
+        if isinstance(hero_settings, dict):
+            self._hero_watches = {
+                hero: HeroWatches(set(watches.get("watchedRelics") or ()), set(watches.get("watchedAffixes") or ()))
+                for hero, watches in hero_settings.items() if isinstance(watches, dict)
+            }
+        if "heroSettings" not in settings:
+            self._migrate_legacy_watches()
         self.affix_matches = ()
         self.inventory = Counter()
         self.manual_relics, self._screen_relics, self.gsi_relics, self._relic_exclusions = (
@@ -133,6 +144,8 @@ class AssistantApp:
         self.detected_slots = None
         self.scan_area = None
         self.plans = {}
+        self._missing_parts_by_item = {}
+        self._missing_parts_inventory = None
         self.forecast = None
         self._forecast_context = None
         self._shop_context = None
@@ -164,8 +177,8 @@ class AssistantApp:
         self.manual_until = 0.0
         self._ocr_error = ""
         self._hud_state = None
-        self.hotkeys = self.settings_window = self.calibration_dialog = None
-        self.hud_mode = self.hidden = self.demo = self.calibrating = self._closing = False
+        self.settings_window = self.calibration_dialog = None
+        self.hud_mode = self.demo = self.calibrating = self._closing = False
         self.overlay = QtClickThroughOverlay()
         self.hud = QtCompactHud()
         self.ui = AssistantUI(self, ROOT)
@@ -179,14 +192,6 @@ class AssistantApp:
             self.load_demo()
         else:
             self._start_gsi()
-        if sys.platform == "win32":
-            self.hotkeys = GlobalHotkeys(lambda action: self.inbox.put(("hotkey", action)))
-            try:
-                self.hotkeys.start()
-            except OSError as exc:
-                self.hotkeys.close()
-                self.hotkeys = None
-                self.ui.set_status(f"全局快捷键不可用　{exc}")
         self.refresh()
         self.tick_timer.start()
 
@@ -205,6 +210,29 @@ class AssistantApp:
     @property
     def relics(self):
         return self.manual_relics | self.auto_relics
+
+    def _migrate_legacy_watches(self):
+        initial = self._hero_watches.setdefault(self.hero_key, HeroWatches())
+        initial.relics.update(self.settings.get("watchedRelics", ()))
+        for key in self.settings.get("watchedAffixes", ()):
+            hero = self._affix_by_id.get(key, {}).get("hero") or self.hero_key
+            self._hero_watches.setdefault(hero, HeroWatches()).affixes.add(key)
+
+    def watched_relics_for(self, hero_key):
+        watches = self._hero_watches.get(hero_key)
+        return watches.relics if watches else set()
+
+    def watched_affixes_for(self, hero_key):
+        watches = self._hero_watches.get(hero_key)
+        return watches.affixes if watches else set()
+
+    @property
+    def relics_watched(self):
+        return self.watched_relics_for(self.hero_key)
+
+    @property
+    def affixes_watched(self):
+        return self.watched_affixes_for(self.hero_key)
 
     @property
     def visible_items(self):
@@ -225,10 +253,15 @@ class AssistantApp:
             self.gsi = server
 
     def _persist(self):
+        self.settings.pop("watchedRelics", None)
+        self.settings.pop("watchedAffixes", None)
         self.settings.update(
             watchedItems=sorted(self.items_watched),
-            watchedRelics=sorted(self.relics_watched),
-            watchedAffixes=sorted(self.affixes_watched),
+            heroSettings={
+                hero: {"watchedRelics": sorted(watches.relics), "watchedAffixes": sorted(watches.affixes)}
+                for hero, watches in sorted(self._hero_watches.items())
+                if watches.relics or watches.affixes
+            },
             regions={key: rect.as_list() for key, rect in self.rectangles.items()},
             **{key: getattr(self, name) for name, key in PREFERENCE_KEYS.items()},
         )
@@ -252,9 +285,6 @@ class AssistantApp:
                     self.connection = "GSI 令牌不匹配"
                     self.ui.refresh_header()
                     self.ui.set_status("收到 Dota 2 GSI 请求但令牌不匹配；请在设置中重新安装 GSI 配置并重启 Dota 2。")
-            else:
-                {"scan": self.read_screen, "toggle_hud": self.toggle_hud,
-                 "toggle_visibility": self.toggle_visibility}[arg]()
         now = time.monotonic()
         if self.gsi_connected and self.gsi_last is not None and now - self.gsi_last > GSI_TIMEOUT:
             self.gsi_connected = False
@@ -275,9 +305,9 @@ class AssistantApp:
         manual = now < self.manual_until
         if self.manual_until and not manual:
             self.manual_until = 0.0
-            self.ui.set_status("读屏等待超时。切到 Dota 2 后按 Ctrl+Alt+F8。")
+            self.ui.set_status("读屏等待超时。请再次点击「读屏」，然后切回 Dota 2。")
         interval = ACTIVE_SCAN_INTERVAL if (self.matches or self.affix_matches) else SCAN_INTERVAL
-        if (area is not None and not self.hidden and not self.calibrating and not self.demo
+        if (area is not None and not self.calibrating and not self.demo
                 and self.scan_task is None
                 and (manual or (self.auto_scan and now - self.last_scan >= interval))):
             self._start_scan(area, manual)
@@ -422,11 +452,33 @@ class AssistantApp:
 
     def item_name(self, key):
         row = self.data["items"].get(key) or self.data["relics"].get(key)
-        return row["name"] if row else "图纸" if key.startswith("recipe_scroll") else key
+        if row:
+            return row["name"]
+        if key.startswith("item_recipe_"):
+            result = self.data["items"].get("item_" + key.removeprefix("item_recipe_"))
+            return f"{result['name']}图纸" if result else "图纸"
+        return "图纸" if key.startswith("recipe_scroll") else key
 
     def _missing(self, key):
         plan = self.plan(key)
         return {**plan.purchases, **plan.required_offers, **plan.missing, **plan.scrolls}
+
+    def _missing_parts(self, key):
+        inventory = frozenset(self.inventory.items())
+        if inventory != self._missing_parts_inventory:
+            self._missing_parts_inventory = inventory
+            self._missing_parts_by_item.clear()
+        if key not in self._missing_parts_by_item:
+            plan = purchase_plan(self.data, key, self.inventory, available=())
+            parts = {*plan.purchases, *plan.required_offers, *plan.missing, *plan.scrolls}
+            parts.update(
+                item for item, action in plan.steps
+                if action == "craft" and item != key and not self.inventory.get(item, 0)
+            )
+            if plan.scrolls or any(part.startswith(("recipe_scroll", "item_recipe_")) for part in parts):
+                parts.add("recipe_scroll")
+            self._missing_parts_by_item[key] = parts
+        return self._missing_parts_by_item[key]
 
     def toggle_item(self, key):
         self.items_watched.symmetric_difference_update({key})
@@ -434,16 +486,26 @@ class AssistantApp:
         self.last_scan = 0.0
         self.schedule_refresh()
 
-    def toggle_affix(self, key):
-        self.affixes_watched.symmetric_difference_update({key})
-        self._persist()
-        self.last_scan = 0.0
-        self.schedule_refresh()
+    def toggle_affix(self, key, hero_key=None):
+        hero_key = self.hero_key if hero_key is None else hero_key
+        self._hero_watches.setdefault(hero_key, HeroWatches()).affixes.symmetric_difference_update({key})
+        self._hero_watches_changed(hero_key)
 
-    def toggle_watch_relic(self, key):
-        self.relics_watched.symmetric_difference_update({key})
+    def toggle_watch_relic(self, key, hero_key=None):
+        hero_key = self.hero_key if hero_key is None else hero_key
+        self._hero_watches.setdefault(hero_key, HeroWatches()).relics.symmetric_difference_update({key})
+        self._hero_watches_changed(hero_key)
+
+    def clear_hero_watches(self, hero_key):
+        self._hero_watches.pop(hero_key, None)
+        self._hero_watches_changed(hero_key)
+
+    def _hero_watches_changed(self, hero_key):
+        if hero_key == self.hero_key:
+            self._invalidate_scan()
+            self.last_ocr_scan = 0.0
+            self.affix_matches = tuple(hit for hit in self.affix_matches if hit[0] in self.affixes_watched)
         self._persist()
-        self.last_scan = 0.0
         self.schedule_refresh()
 
     def toggle_relic(self, key):
@@ -498,7 +560,7 @@ class AssistantApp:
             return
         self.manual_until = time.monotonic() + 8
         if get_dota_client_area() is None:
-            self.ui.set_status("请在 8 秒内切到 Dota 2，或在游戏中按 Ctrl+Alt+F8。")
+            self.ui.set_status("请在 8 秒内切到 Dota 2。")
 
     def _start_scan(self, area, manual):
         now = time.monotonic()
@@ -509,11 +571,9 @@ class AssistantApp:
         if scan_souvenirs:
             self.last_souvenir_scan = now
         hero = self.data["heroes"][self.hero_key]
-        wanted = set(self.items_watched & self.data["items"].keys())
+        wanted = set(self.items_watched)
         for key in self.items_watched & self.data["items"].keys():
-            wanted.update(self._missing(key))
-        if any(key.startswith("recipe_scroll") for key in wanted):
-            wanted.add("recipe_scroll")
+            wanted.update(self._missing_parts(key))
         watched_affix_records = tuple(
             self._affix_by_id[key] for key in self.affixes_watched if key in self._affix_by_id
         )
@@ -680,23 +740,22 @@ class AssistantApp:
             self.ui.set_status(f"商店 {len(result.icons)} 个图标  ·  纪念品 {len(result.souvenirs)} 件")
 
     def _highlight(self, area):
-        if (area is None or self.scan_area != area or self.hidden or self.calibrating
+        if (area is None or self.scan_area != area or self.calibrating
                 or not self.highlight_enabled or (not self.matches and not self.affix_matches)):
             self.overlay.hide()
             return
-        missing = set()
+        missing_parts = set()
         for key in self.items_watched & self.data["items"].keys():
-            missing.update(self._missing(key))
-        if any(key.startswith("recipe_scroll") for key in missing):
-            missing.add("recipe_scroll")
+            missing_parts.update(self._missing_parts(key))
         gold, cyan = [], []
         for icon in self.matches:
-            if icon.kind == "limited_relic" and icon.item in self.relics_watched:
+            if icon.kind in ("part", "limited"):
+                if icon.item in self.items_watched:
+                    gold.append(icon.rect)
+                elif icon.item in missing_parts:
+                    cyan.append(icon.rect)
+            elif icon.kind == "limited_relic" and icon.item in self.relics_watched:
                 gold.append(icon.rect)
-            elif icon.kind in ("product", "limited") and icon.item in self.items_watched:
-                gold.append(icon.rect)
-            elif icon.item in missing:
-                cyan.append(icon.rect)
         affix_boxes = [rect for _, rect in self.affix_matches]
         if gold or cyan or affix_boxes:
             self.overlay.show_for(area, gold, cyan, affix_boxes)
@@ -705,7 +764,7 @@ class AssistantApp:
 
     def _update_game_windows(self, area):
         self._highlight(area)
-        if area is None or not self.hud_mode or self.hidden or self.calibrating:
+        if area is None or not self.hud_mode or self.calibrating:
             self.hud.hide()
             self._hud_state = None
             return
@@ -720,6 +779,9 @@ class AssistantApp:
             odds = self.chances.get(key, self.limited.equipment_slot_probabilities.get(key, 0))
             missing = "、".join(f"{self.item_name(part)}×{count}" for part, count in self._missing(key).items())
             equipment.append(f"{self.item_name(key)}  {odds:.1%}  ·  {missing or '缺件已齐'}")
+        relic_offers = {icon.item for icon in self.matches if icon.kind == "limited_relic"} & self.relics_watched
+        if relic_offers:
+            equipment.append("关注纪念品特惠  " + "、".join(map(self.item_name, sorted(relic_offers))))
         hit, affixes = 0.0, []
         if self.forecast:
             hit = self.forecast.watched_hit_probability(self.affixes_watched)
@@ -730,27 +792,7 @@ class AssistantApp:
         self.hud.show_for(area, f"下一轮 {stage}", relic_icons, equipment, f"关注强化命中  {hit:.1%}", affixes)
 
     def toggle_hud(self):
-        if self.hotkeys is None:
-            self.ui.set_status("极简 HUD 需要全局快捷键 Ctrl+Alt+F9 切回面板。")
-            return
         self.hud_mode = not self.hud_mode
-        self.hidden = False
-        self._apply_visibility()
-
-    def toggle_visibility(self):
-        self.hidden = not self.hidden
-        self._apply_visibility()
-
-    def _apply_visibility(self):
-        if self.hidden or self.hud_mode:
-            self.ui.hide()
-            if self.settings_window:
-                self.settings_window.hide()
-        else:
-            self.hud.hide()
-            self.ui.show()
-            self.ui.raise_()
-            self.ui.activateWindow()
         self._update_game_windows(get_dota_client_area())
 
     def load_demo(self):
@@ -833,8 +875,8 @@ class AssistantApp:
     def _finish_calibration(self):
         self.calibration_dialog = None
         self.calibrating = False
-        self._apply_visibility()
-        if self.settings_window and not (self.hud_mode or self.hidden):
+        self.ui.show()
+        if self.settings_window:
             self.settings_window.show()
 
     def _save_calibration(self, rectangles):
@@ -856,8 +898,6 @@ class AssistantApp:
         self.tick_timer.stop()
         self.refresh_timer.stop()
         self._persist()
-        if self.hotkeys is not None:
-            self.hotkeys.close()
         if self.gsi is not None:
             self.gsi.stop()
         self.overlay.close()
@@ -890,8 +930,6 @@ def main(argv=None):
         return 1
     app = QApplication(sys.argv[:1])
     app.setApplicationName("Dota 2 迷乱奇境助手")
-    # Keep the event loop running when the hotkeys hide the main panel.
-    app.setQuitOnLastWindowClosed(False)
     controller = AssistantApp(data, settings, demo=args.demo)
     app.aboutToQuit.connect(controller.close)
     controller.ui.show()

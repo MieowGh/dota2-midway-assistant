@@ -5,12 +5,12 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QMainWindow, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .qt_views import AssistantViews
-from .screen import HOTKEYS, NormalizedRect
+from .screen import NormalizedRect
 
 
 ATTRIBUTES = {
@@ -162,9 +162,6 @@ class AssistantUI(QMainWindow):
         self.status = _subtle("")
         self.status.setWordWrap(True)
         footer.addWidget(self.status, 1)
-        keys = {action: key for key, (_, _, action) in HOTKEYS.items()}
-        shortcuts = f"{keys['scan']} 读屏  ·  {keys['toggle_hud']} 面板 / HUD  ·  {keys['toggle_visibility']} 显隐"
-        footer.addWidget(_subtle(shortcuts), alignment=Qt.AlignmentFlag.AlignBottom)
         body.addLayout(footer)
 
     def _banner(self):
@@ -197,10 +194,15 @@ class AssistantUI(QMainWindow):
         self.connection_label = _subtle("等待 GSI")
         row.addWidget(self.connection_label)
         row.addSpacing(9)
-        row.addWidget(_button("HUD", self.actions.toggle_hud))
+        self.hud_button = _button("开启 HUD", self._toggle_hud)
+        row.addWidget(self.hud_button)
         row.addWidget(_button("读屏", self.actions.read_screen, primary=True))
         row.addWidget(_button("设置", self.actions.open_settings))
         return frame
+
+    def _toggle_hud(self):
+        self.actions.toggle_hud()
+        self.hud_button.setText("关闭 HUD" if self.actions.hud_mode else "开启 HUD")
 
     def _inputs(self):
         frame = QFrame()
@@ -254,7 +256,8 @@ class AssistantUI(QMainWindow):
         row.setContentsMargins(3, 3, 3, 3)
         row.setSpacing(3)
         self.navigation = QButtonGroup(self)
-        for index, title in enumerate(("装备 && 古董池", "纪念品 && 词条", "下一轮强化概率", "商店记录")):
+        titles = ("装备 && 古董池", "纪念品 && 词条", "下一轮强化概率", "英雄设置", "商店记录")
+        for index, title in enumerate(titles):
             button = _button(title, lambda checked, index=index: self.views.set_page(index) if checked else None)
             button.setObjectName("segment")
             button.setCheckable(True)
@@ -368,7 +371,6 @@ class AssistantUI(QMainWindow):
         if not self._closing:
             self._closing = True
             self.actions.close()
-            QApplication.instance().quit()
         super().closeEvent(event)
 
 
