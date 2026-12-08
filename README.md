@@ -65,3 +65,17 @@ p1 = max(0, 1 - p4 - p3 - p2)
 ```
 
 默认读取旁边的伴随目录。池与禁用掉落标记优先根据该版本目录的获取条件归类，可用同版本客户端的 `npc_items_affixes.txt` 复核。灵魂之戒的装备数据已补齐，配套图鉴缺少该图标。
+
+## 打包与发布
+
+项目使用 PyInstaller 打包为单文件 Windows 可执行程序。每次更新或修复完成后，需重新打包并同步发布对应版本的 GitHub Release：
+
+```powershell
+.\.venv\Scripts\python.exe scripts/build_exe.py
+Copy-Item dist\Dota2MidwayAssistant.exe .\Dota2MidwayAssistant.exe -Force
+git tag <version>
+git push origin <version>
+gh release create <version> dist/Dota2MidwayAssistant.exe --title "<version>" --notes "<更新说明>"
+```
+
+构建产物默认输出至 `dist/Dota2MidwayAssistant.exe` 并同步至项目根目录（与 `settings.json` 同目录）；两者均在 `.gitignore` 中忽略，通过 GitHub Release 分发。详细协作与发版规范见 `AGENTS.md`。
