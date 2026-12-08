@@ -1,7 +1,8 @@
 import pytest
+from PIL import Image
 
 from midway_assistant.gsi import GSIState, parse_gsi_payload
-from midway_assistant.round_ocr import parse_round_text
+from midway_assistant.round_ocr import RoundOcr, _prepare_ocr_image, parse_header_texts, parse_round_text
 
 
 def test_gsi_reads_the_local_player_items_and_relics():
@@ -107,3 +108,42 @@ def test_gsi_distinguishes_zero_gold_and_empty_slots():
 )
 def test_parse_round_text(text, expected):
     assert parse_round_text(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "subtitle", "expected"),
+    [
+        ("後臺", "下一关 2−1", (5, "backstage")),
+        ("Backstage", "Sideshow 2", (9, "backstage")),
+        ("后台", "没有关卡编号", (None, "backstage")),
+        ("关卡 3-2", "", (11, "combat")),
+        ("Stage 1-1", "", (None, "combat")),
+        ("", "Stage 2-1", (None, "unknown")),
+    ],
+)
+def test_parse_default_midway_header(title, subtitle, expected):
+    assert parse_header_texts(title, subtitle) == expected
+
+
+def test_default_header_crops_and_prepares_the_tight_backstage_subtitle(monkeypatch):
+    screenshot = Image.new("RGB", (960, 540), (38, 38, 38))
+    screenshot.paste((185, 185, 185), (480, 35, 526, 41))
+    calls = []
+
+    def recognize(image, *, scale=4, border=16):
+        calls.append(_prepare_ocr_image(image, scale, border))
+        return "后台" if len(calls) == 1 else "关卡 1-3"
+
+    ocr = RoundOcr()
+    monkeypatch.setattr(ocr, "recognize", recognize)
+
+    assert ocr.read_default_header(screenshot) == (2, "backstage")
+    title, subtitle = calls
+    assert title.size == (400, 136)
+    assert subtitle.size == (485, 70)
+    assert subtitle.mode == "RGBA"
+    assert subtitle.getpixel((19, 21)) == (255, 255, 255, 255)
+    assert subtitle.getpixel((475, 22)) == (255, 255, 255, 255)
+    assert subtitle.getpixel((30, 35)) == (255, 255, 255, 255)
+    pixel = subtitle.getpixel((420, 35))
+    assert pixel[3] == 255 and max(pixel[:3]) <= 4

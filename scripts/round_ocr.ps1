@@ -58,8 +58,8 @@ while ($null -ne ($line = [Console]::ReadLine())) {
         $randomAccess = [System.IO.WindowsRuntimeStreamExtensions]::AsRandomAccessStream($stream)
         $decoder = Wait-WinRtOperation ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($randomAccess)) ([Windows.Graphics.Imaging.BitmapDecoder])
         $operation = $decoder.GetSoftwareBitmapAsync(
-            [Windows.Graphics.Imaging.BitmapPixelFormat]::Gray8,
-            [Windows.Graphics.Imaging.BitmapAlphaMode]::Ignore
+            [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8,
+            [Windows.Graphics.Imaging.BitmapAlphaMode]::Premultiplied
         )
         $bitmap = Wait-WinRtOperation $operation ([Windows.Graphics.Imaging.SoftwareBitmap])
         $result = Wait-WinRtOperation ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])

@@ -219,6 +219,26 @@ def test_upgrade_recipe_and_low_cost_component_weights():
     assert upgraded["small"] == pytest.approx(0.02)
 
 
+def test_stage_price_window_uses_the_cheapest_missing_recipe_component():
+    catalog = data(
+        {
+            "upgrade": item(3400, recipe(("held", 1), ("small", 1), ("large", 1)), offer=True),
+            "expensive": item(2800, recipe(("held", 1), ("large", 1)), offer=True),
+            "held": item(1500),
+            "small": item(600),
+            "large": item(1300),
+        },
+        normal=("upgrade", "expensive"),
+    )
+
+    affordable = shop_weights(catalog, "hero", 1, 650, inventory={"held": 1})
+    unaffordable = shop_weights(catalog, "hero", 1, 599, inventory={"held": 1})
+
+    assert affordable["upgrade"] == pytest.approx(12)
+    assert unaffordable["upgrade"] == pytest.approx(12 * SHOP_RULES["affordableAuto"])
+    assert "expensive" not in affordable
+
+
 def test_gumbel_top_k_marginal_probabilities():
     odds = estimate_marginals(
         {"one": 1, "two": 1, "three": 1, "zero": 0},

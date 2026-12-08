@@ -1,2 +1,3 @@
 pillow
 numpy
+PySide6==6.12.1

@@ -1,0 +1,1164 @@
+"""The four Midway assistant pages and their lightweight card layouts."""
+
+from collections import defaultdict
+from functools import partial
+
+from PySide6.QtCore import QRect, QSize, QSignalBlocker, Qt, QTimer
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout,
+    QLabel, QLayout, QLineEdit, QPlainTextEdit, QProgressBar, QPushButton,
+    QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QVBoxLayout,
+    QWidget,
+)
+
+from .augment_model import SKILL_POOLS, TIERS
+
+
+TEXT = "#fff4ed"
+MUTED = "#c8b8ce"
+PEACH = "#ffbd80"
+GOLD = "#ffe06a"
+CYAN = "#52ffcd"
+LAVENDER = "#d2b9fd"
+TIER_LABELS = ("普通", "罕见", "稀有", "传说")
+TIER_COLORS = ("#d6cadd", "#a5e6bd", "#98d4ff", "#ffbe85")
+POOL_LABELS = {
+    "standard": "英雄技能", "shard": "魔晶", "scepter": "神杖",
+    "scepter_only": "神杖专属", "souvenir": "纪念品", "item": "通用物品",
+    "eldritch": "邪异", "event": "奇遇",
+}
+LOCK_LABELS = {
+    "not_in_item_pool": "不在通用物品池", "requires_active_item": "需要主动装备",
+    "requires_souvenir": "需要对应纪念品", "requires_shard": "需要魔晶",
+    "requires_scepter": "需要神杖", "separate_source": "独立获取途径",
+    "drop_disabled": "禁用掉落", "tier_unavailable": "当前阶级未开放",
+    "no_eligible_affix": "暂无可出现词条",
+}
+
+VIEW_STYLE = """
+QScrollArea#dcScroll, QWidget#dcScrollBody, QWidget#dcScrollViewport {
+    background: #100d19;
+}
+QPlainTextEdit#dcDetails {
+    background: #1a1425;
+    border: 1px solid #3c2d4a;
+    border-radius: 6px;
+    color: #fff4ed;
+}
+QScrollBar:vertical { width: 9px; background: #1a1425; }
+QScrollBar::handle:vertical {
+    min-height: 24px;
+    background: #5d486c;
+    border-radius: 4px;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
+QFrame#dcCard, QPushButton#dcCard {
+    background-color: #231a30;
+    border: 1px solid #3c2d4a;
+    border-radius: 9px;
+}
+QPushButton#dcCard {
+    padding: 0px;
+}
+QPushButton#dcCard:hover, QPushButton#dcCard:focus {
+    background-color: #2e213e;
+    border-color: #5d486c;
+}
+QFrame#dcCard[dcState="watched"], QPushButton#dcCard[dcState="watched"] {
+    background-color: #30253a;
+    border-color: #c6a75c;
+}
+QPushButton#dcCard[dcState="owned"] {
+    background-color: #332547;
+    border-color: #a98ad0;
+}
+QPushButton#dcCard[dcState="detected"] {
+    background-color: #2a2540;
+    border-color: #58baaa;
+}
+QPushButton#dcCard[dcState="watched"]:hover,
+QPushButton#dcCard[dcState="owned"]:hover,
+QPushButton#dcCard[dcState="detected"]:hover {
+    background-color: #3b2c4c;
+}
+QLabel#dcBadge {
+    background-color: #312645;
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-weight: 600;
+}
+QLabel#dcBadge[dcState="detected"] {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #234742, stop:1 #453060);
+}
+QPushButton#dcCompact { padding: 1px 5px; min-width: 20px; min-height: 22px; }
+QPushButton#dcStar[dcState="watched"] {
+    color: #ffe06a;
+    border-color: #9f8050;
+    background-color: #362a36;
+}
+QPushButton#dcStar { padding: 1px 6px; min-width: 22px; min-height: 23px; }
+"""
+
+
+def _percent(value):
+    return f"{value:.2%}"
+
+
+def _money(value):
+    return f"{value:,.0f} 金" if value is not None else "—"
+
+
+def _layout(widget, horizontal=False, margin=0, spacing=6):
+    layout = (QHBoxLayout if horizontal else QVBoxLayout)(widget)
+    layout.setContentsMargins(margin, margin, margin, margin)
+    layout.setSpacing(spacing)
+    return layout
+
+
+def _label(text="", color=TEXT, *, bold=False, wrap=False):
+    label = QLabel(text)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setStyleSheet(f"color: {color}; background: transparent;{' font-weight: 600;' if bold else ''}")
+    label.setWordWrap(wrap)
+    return label
+
+
+class _Title(QLabel):
+    def __init__(self, title, color=TEXT, *, bold=True):
+        super().__init__()
+        self.title = title
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.setMinimumHeight(20)
+        self.setStyleSheet(f"color: {color}; background: transparent;{' font-weight: 600;' if bold else ''}")
+        self.setText(title)
+
+    def sizeHint(self):
+        return QSize(max(60, self.fontMetrics().horizontalAdvance(self.title)), max(20, self.fontMetrics().height() + 2))
+
+    def minimumSizeHint(self):
+        return QSize(32, max(20, self.fontMetrics().height() + 2))
+
+    def resizeEvent(self, event):
+        self.setText(self.fontMetrics().elidedText(self.title, Qt.TextElideMode.ElideRight, max(16, self.width())))
+        super().resizeEvent(event)
+
+
+def _badge(text, color=MUTED, state=""):
+    label = QLabel(text)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    label.setObjectName("dcBadge")
+    label.setProperty("dcState", state)
+    label.setStyleSheet(f"color: {color};")
+    return label
+
+
+def _icon(icon, path, width, height):
+    image = QLabel()
+    image.setFixedSize(width, height)
+    image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    pixmap = icon(path, width, height) if path else None
+    if pixmap is not None and not pixmap.isNull():
+        image.setPixmap(pixmap)
+    else:
+        image.setText("◇")
+        image.setStyleSheet("color: #d2b9fd; background-color: #312645; border-radius: 4px;")
+    return image
+
+
+def _button(text, action, *, compact=False):
+    button = QPushButton(text)
+    if compact:
+        button.setObjectName("dcCompact")
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda _checked=False: action())
+    return button
+
+
+def _card(state="", action=None):
+    card = QFrame() if action is None else _button("", action)
+    card.setObjectName("dcCard")
+    card.setProperty("dcState", state)
+    card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+    return card
+
+
+def _tile_content(card):
+    content = QWidget()
+    content.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+    _layout(card).addWidget(content)
+    return content
+
+
+def _right_click(widget, action):
+    widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+    widget.customContextMenuRequested.connect(lambda _position: action())
+
+
+def _matches(query, key, *values):
+    return query in " ".join((key, *(str(value) for value in values if value))).casefold()
+
+
+def _clear(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.hide()
+            widget.deleteLater()
+
+
+class _Tiles(QLayout):
+    """Lay out equal cards with columns determined by the current viewport."""
+
+    def __init__(self, parent, card_width, card_height):
+        super().__init__(parent)
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSpacing(8)
+        self.cards = []
+        self.card_width = card_width
+        self.card_height = card_height
+
+    def addItem(self, item):
+        self.cards.append(item)
+        self.invalidate()
+
+    def count(self):
+        return len(self.cards)
+
+    def itemAt(self, index):
+        return self.cards[index] if 0 <= index < self.count() else None
+
+    def takeAt(self, index):
+        if 0 <= index < self.count():
+            item = self.cards.pop(index)
+            self.invalidate()
+            return item
+        return None
+
+    def minimumSize(self):
+        return QSize(self.card_width, self.card_height if self.cards else 0)
+
+    def sizeHint(self):
+        width = 3 * self.card_width + 2 * self.spacing()
+        return QSize(width, self.heightForWidth(width))
+
+    def hasHeightForWidth(self):
+        return True
+
+    def _columns(self, width):
+        return max(1, (width + self.spacing()) // (self.card_width + self.spacing()))
+
+    def heightForWidth(self, width):
+        columns = self._columns(width)
+        rows = (self.count() + columns - 1) // columns
+        return rows * self.card_height + max(0, rows - 1) * self.spacing()
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        columns, gap = self._columns(rect.width()), self.spacing()
+        usable = rect.width() - gap * (columns - 1)
+        for index, item in enumerate(self.cards):
+            row, column = divmod(index, columns)
+            left = column * usable // columns
+            right = (column + 1) * usable // columns
+            item.setGeometry(QRect(
+                rect.x() + left + column * gap,
+                rect.y() + row * (self.card_height + gap),
+                right - left, self.card_height,
+            ))
+
+
+class _Grid(QWidget):
+    def __init__(self, card_width, card_height):
+        super().__init__()
+        self.tiles = _Tiles(self, card_width, card_height)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        self.setMinimumWidth(card_width)
+
+    def heightForWidth(self, width):
+        return self.tiles.heightForWidth(width)
+
+    def sizeHint(self):
+        return self.tiles.sizeHint()
+
+    def replace(self, cards):
+        _clear(self.tiles)
+        for card in cards:
+            self.tiles.addWidget(card)
+        self.updateGeometry()
+
+
+class _Section(QWidget):
+    def __init__(self, title, card_width=None, card_height=None):
+        super().__init__()
+        self.title = title
+        body = _layout(self, spacing=8)
+        self.heading = _label(title, PEACH, bold=True)
+        body.addWidget(self.heading)
+        self.intro = QWidget()
+        self.extra = _layout(self.intro, horizontal=True)
+        body.addWidget(self.intro)
+        self.intro.hide()
+        if card_width is None:
+            rows = QWidget()
+            self.rows = _layout(rows)
+        else:
+            self.grid = rows = _Grid(card_width, card_height)
+        body.addWidget(rows)
+        self.empty = _label("没有符合条件的结果", MUTED)
+        body.addWidget(self.empty)
+
+    def replace(self, cards, empty="没有符合条件的结果", *, show_count=True):
+        self.heading.setText(f"{self.title}  ·  {len(cards)}" if show_count else self.title)
+        self.empty.setText(empty)
+        self.empty.setVisible(not cards)
+        if hasattr(self, "grid"):
+            self.grid.setVisible(bool(cards))
+            self.grid.replace(cards)
+        else:
+            _clear(self.rows)
+            for card in cards:
+                self.rows.addWidget(card)
+
+
+class _Scroll(QScrollArea):
+    def __init__(self, *, list_mode=False):
+        super().__init__()
+        self.setObjectName("dcScroll")
+        self.viewport().setObjectName("dcScrollViewport")
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        content = QWidget()
+        content.setObjectName("dcScrollBody")
+        outer = _layout(content, spacing=0)
+        outer.setContentsMargins(1, 3, 7, 8)
+        if list_mode:
+            outer.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        self.body_widget = QWidget()
+        self.body_widget.setObjectName("dcScrollBody")
+        self.body = _layout(self.body_widget, spacing=10 if list_mode else 12)
+        if list_mode:
+            self.body.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
+        outer.addWidget(self.body_widget)
+        outer.addStretch(1)
+        self.setWidget(content)
+        self.restore_timer = QTimer(self, interval=0, singleShot=True)
+        self.restore_timer.timeout.connect(self._restore_position)
+        self.position = 0
+
+    def save_position(self):
+        if not self.restore_timer.isActive():
+            self.position = self.verticalScrollBar().value()
+
+    def restore_position(self):
+        self.restore_timer.start()
+
+    def _restore_position(self):
+        self.verticalScrollBar().setValue(self.position)
+
+
+class _Details(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setMinimumSize(460, 320)
+        self.resize(550, 400)
+        body = _layout(self, margin=12)
+        self.text = QPlainTextEdit()
+        self.text.setObjectName("dcDetails")
+        self.text.setReadOnly(True)
+        body.addWidget(self.text)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.button(QDialogButtonBox.StandardButton.Close).setText("关闭")
+        buttons.rejected.connect(self.close)
+        body.addWidget(buttons)
+
+    def update_text(self, title, body):
+        self.setWindowTitle(title)
+        if self.text.toPlainText() != body:
+            position = self.text.verticalScrollBar().value()
+            self.text.setPlainText(body)
+            self.text.verticalScrollBar().setValue(position)
+
+
+class _Equipment(QWidget):
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.actions, self.icon = actions, icon
+        self.signature = None
+        self.detail_key = None
+        self.details = None
+        body = _layout(self)
+        toolbar = QWidget()
+        controls = _layout(toolbar, horizontal=True)
+        self.filter = QComboBox()
+        self.filter.addItems(("全部装备", "已关注"))
+        self.filter.currentIndexChanged.connect(self.refresh)
+        controls.addWidget(self.filter)
+        self.search = QLineEdit(placeholderText="搜索装备、古董或限时特惠")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.refresh)
+        controls.addWidget(self.search, 1)
+        self.manual = QCheckBox("手动刷新权重")
+        self.manual.clicked.connect(partial(actions.set_input, "manual_refresh"))
+        controls.addWidget(self.manual)
+        body.addWidget(toolbar)
+        self.summary = _label(color=MUTED)
+        body.addWidget(self.summary)
+        self.scroll = _Scroll()
+        body.addWidget(self.scroll, 1)
+        self.routes = _Section("关注路线", 268, 108)
+        self.antique = _Section("古董池", 204, 72)
+        self.regular = _Section("常规装备池", 204, 72)
+        self.limited = _Section("限时特惠", 220, 72)
+        self.limited.intro.show()
+        self.classes = {}
+        for key, name in (
+            ("equipment", "装备"), ("souvenir", "纪念品"),
+            ("shard", "魔晶"), ("augment_tool", "强化工具"),
+        ):
+            chip = _badge(name, LAVENDER)
+            self.limited.extra.addWidget(chip)
+            self.classes[key] = (name, chip)
+        self.limited.extra.addStretch()
+        for section in (self.routes, self.antique, self.regular, self.limited):
+            self.scroll.body.addWidget(section)
+
+    def refresh(self, *_):
+        state = self.actions
+        self.manual.setChecked(state.manual_refresh)
+        query = self.search.text().strip().casefold()
+        watched_only = self.filter.currentIndex() == 1
+        watched, visible = frozenset(state.items_watched), frozenset(state.visible_items)
+        stage = state.current_stage or min(state.next_stage, len(state.stage_names))
+        signature = (
+            state.hero_key, stage, state.gold, state.manual_refresh, state.shop_slots,
+            state.chances, state.limited, frozenset(state.inventory.items()),
+            watched, visible, query, watched_only,
+        )
+        self.summary.setText(
+            f"商店 {state.stage_names.get(stage, '—')}  ·  金币 {state.gold:,}  ·  槽位 {state.shop_slots}"
+        )
+        if self.signature == signature:
+            return
+        self.signature = signature
+        self.scroll.save_position()
+        items = state.data["items"]
+        hero = state.data["heroes"][state.hero_key]
+        antique_keys = set(hero["antique"])
+
+        def matches(key):
+            item = items.get(key)
+            return item is not None and _matches(query, key, item["name"], item.get("english"))
+
+        route_keys = sorted((key for key in watched if matches(key)), key=state.item_name)
+        self.routes.replace(
+            [self._route(key, items[key], visible) for key in route_keys],
+            "点击装备卡可关注合成路线" if not watched else "没有符合条件的关注路线",
+        )
+        limited = state.limited
+        for key, (name, chip) in self.classes.items():
+            odds = limited.class_probabilities.get(key, 0) if limited else 0
+            chip.setText(f"{name} {odds:.0%}")
+        pools = (
+            (self.antique, hero["antique"]),
+            (self.regular, hero["normal"]),
+            (self.limited, state.data["limited"]),
+        )
+        for section, keys in pools:
+            section.replace([
+                self._item(key, items[key], key in watched, section is self.limited)
+                for key in dict.fromkeys(keys)
+                if matches(key) and (not watched_only or key in watched)
+            ])
+        self.scroll.restore_position()
+        if self.details is not None and self.details.isVisible():
+            self.details.update_text(state.item_name(self.detail_key), self._detail_text(self.detail_key))
+
+    def _item(self, key, item, watched, limited_pool):
+        state = self.actions
+        card = _card("watched" if watched else "", partial(state.toggle_item, key))
+        card.setAccessibleName(("取消关注 " if watched else "关注 ") + item["name"])
+        body = _layout(_tile_content(card), horizontal=True, margin=7)
+        body.addWidget(_icon(self.icon, item.get("icon"), 56, 42))
+        summary = QWidget()
+        values = _layout(summary, spacing=2)
+        values.addWidget(_Title(item["name"], GOLD if watched else TEXT))
+        if limited_pool:
+            limited = state.limited
+            price = limited.discounted_prices.get(key) if limited else None
+            odds = limited.equipment_slot_probabilities.get(key, 0) if limited else 0
+            fee = _money(price)
+            meta = f"折扣价 {fee}  ·  单槽总体概率 {_percent(odds)}"
+        else:
+            odds = state.chances.get(key, 0)
+            price = state.plan(key).total_cost
+            fee = _money(price) if price is not None else "待报价"
+            meta = f"剩余费用 {fee}  ·  刷出概率 {_percent(odds)}"
+        metrics = QWidget()
+        line = _layout(metrics, horizontal=True, spacing=3)
+        line.addWidget(_Title(f"折扣 {fee}" if limited_pool else fee, MUTED, bold=False), 1)
+        line.addWidget(_badge(_percent(odds), GOLD if watched else LAVENDER))
+        values.addWidget(metrics)
+        body.addWidget(summary, 1)
+
+        card.setToolTip(f"{meta}\n\n{self._detail_text(key)}\n\n点击{'取消关注' if watched else '关注'}")
+        _right_click(card, partial(self._show_details, key))
+        return card
+
+    def _route(self, key, item, visible):
+        state = self.actions
+        plan = state.plan(key)
+        missing = dict(plan.purchases)
+        for counts in (plan.required_offers, plan.scrolls, plan.missing):
+            for part, count in counts.items():
+                missing[part] = max(missing.get(part, 0), count)
+        card = _card("watched")
+        body = _layout(card, margin=7, spacing=3)
+        summary = QWidget()
+        header = _layout(summary, horizontal=True)
+        header.addWidget(_icon(self.icon, item.get("icon"), 38, 28))
+        header.addWidget(_Title(item["name"], GOLD), 1)
+        remove = _button("×", partial(state.toggle_item, key), compact=True)
+        remove.setToolTip("取消关注")
+        remove.setAccessibleName(f"取消关注 {item['name']}")
+        header.addWidget(remove)
+        body.addWidget(summary)
+        limited = state.limited
+        odds = limited.equipment_slot_probabilities.get(key, 0) if limited else 0
+        price = limited.discounted_prices.get(key) if limited else None
+        if key in state.chances or key not in state.data["limited"]:
+            odds = state.chances.get(key, 0)
+            price = plan.total_cost
+        body.addWidget(_label(
+            f"剩余 {_money(price) if price is not None else '待报价'}  ·  刷出 {_percent(odds)}", MUTED,
+        ))
+        pool = QWidget()
+        parts = _layout(pool, horizontal=True, spacing=3)
+        if not missing:
+            parts.addWidget(_label("配件齐全", CYAN))
+        for part, count in list(missing.items())[:5]:
+            part_widget = QWidget()
+            line = _layout(part_widget, horizontal=True, spacing=1)
+            info = state.data["items"].get(part, {})
+            path = state.data["meta"].get("recipeIcon") if part in plan.scrolls else info.get("icon")
+            part_icon = _icon(self.icon, path, 23, 18)
+            line.addWidget(part_icon)
+            if part in visible:
+                line.addWidget(_label("●", CYAN))
+            if count > 1:
+                line.addWidget(_label(f"×{count}", MUTED))
+            part_widget.setToolTip(f"{state.item_name(part)} ×{count}" + (" · 当前可购" if part in visible else ""))
+            parts.addWidget(part_widget)
+        if len(missing) > 5:
+            parts.addWidget(_label(f"+{len(missing) - 5}", MUTED))
+        parts.addStretch()
+        body.addWidget(pool)
+        card.setToolTip(self._detail_text(key))
+        _right_click(card, partial(self._show_details, key))
+        return card
+
+    def _detail_text(self, key):
+        state = self.actions
+        item, plan = state.data["items"][key], state.plan(key)
+
+        def names(quantities):
+            return "、".join(f"{state.item_name(part)} ×{count}" for part, count in quantities.items()) or "—"
+
+        step_names = {"use": "使用", "scroll": "购卷轴", "offer": "商店购买", "buy": "购买", "craft": "合成"}
+        route = " → ".join(f"{step_names[action]} {state.item_name(part)}" for part, action in plan.steps)
+        fee = _money(plan.total_cost) if plan.total_cost is not None else "待报价"
+        lines = [
+            item["name"], f"全价 {_money(item.get('cost'))}  ·  采购方案 {fee}",
+            f"待购装备  {names(plan.purchases)}", f"需商店报价  {names(plan.required_offers)}",
+            f"缺少卷轴  {names(plan.scrolls)}", f"已分配库存  {names(plan.used_inventory)}",
+            f"当前不可购  {names(plan.missing)}", f"合成路线  {route or '—'}",
+        ]
+        for index, recipe in enumerate(item.get("recipes", ()), 1):
+            parts = " + ".join(
+                f"{state.item_name(part['id'])} ×{part['quantity']}" for part in recipe["components"]
+            )
+            lines.append(f"配方 {index}  {parts}  ·  卷轴 {_money(recipe.get('scrollCost'))}")
+        return "\n".join(lines)
+
+    def _show_details(self, key):
+        if self.details is None:
+            self.details = _Details(self)
+        self.detail_key = key
+        self.details.update_text(self.actions.item_name(key), self._detail_text(key))
+        self.details.show()
+        self.details.raise_()
+        self.details.activateWindow()
+
+
+def _tier_range(record):
+    tiers = [tier for tier, enabled in zip(TIERS, record["tiers"]) if enabled]
+    if not tiers:
+        return "无可用阶级"
+    if len(tiers) > 1 and tiers == list(range(tiers[0], tiers[-1] + 1)):
+        return f"{tiers[0]}–{tiers[-1]} 阶"
+    return f"{'、'.join(map(str, tiers))} 阶"
+
+
+def _stat_grid(record):
+    widget = QWidget()
+    grid = QGridLayout(widget)
+    grid.setContentsMargins(0, 2, 0, 2)
+    grid.setHorizontalSpacing(10)
+    grid.setVerticalSpacing(4)
+    grid.setColumnStretch(0, 2)
+    grid.setRowMinimumHeight(0, 20)
+    for tier, color in zip(TIERS, TIER_COLORS):
+        grid.addWidget(_label(f"{tier} 阶", color, bold=True), 0, tier)
+        grid.setColumnStretch(tier, 1)
+    stats = record.get("stats", ())
+    for row, stat in enumerate(stats, 1):
+        grid.setRowMinimumHeight(row, 20)
+        grid.addWidget(_label(stat.get("label", stat.get("key", "")), MUTED), row, 0)
+        values = stat.get("values", ())
+        for tier, color, enabled in zip(TIERS, TIER_COLORS, record["tiers"]):
+            value = f"{values[tier - 1]}{stat.get('unit', '')}" if enabled and tier <= len(values) else "—"
+            grid.addWidget(_label(value, color), row, tier)
+    widget.setMinimumHeight((len(stats) + 1) * 24 + 6)
+    return widget
+
+
+def _star(actions, key, watched):
+    button = _button("★" if watched else "☆", partial(actions.toggle_affix, key))
+    button.setObjectName("dcStar")
+    button.setProperty("dcState", "watched" if watched else "")
+    button.setToolTip("取消关注" if watched else "关注词条")
+    button.setAccessibleName(button.toolTip())
+    return button
+
+
+class _Relics(QWidget):
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.actions, self.icon = actions, icon
+        self.records = defaultdict(list)
+        self.signature = None
+        self.pool_signature = None
+        self.details = None
+        for record in actions.data["affixes"]:
+            if record["pool"] == "souvenir":
+                for key in record["targetKeys"]:
+                    self.records[key].append(record)
+        body = _layout(self)
+        toolbar = QWidget()
+        controls = _layout(toolbar, horizontal=True)
+        self.count = _badge("", LAVENDER)
+        controls.addWidget(self.count)
+        self.search = QLineEdit(placeholderText="搜索纪念品")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.refresh)
+        controls.addWidget(self.search, 1)
+        body.addWidget(toolbar)
+        split = QSplitter(Qt.Orientation.Vertical)
+        split.setChildrenCollapsible(False)
+        self.scroll = _Scroll()
+        self.main = _Section("英雄主池", 178, 66)
+        self.flex = _Section("英雄补充池", 178, 66)
+        self.all = _Section("全部纪念品", 178, 66)
+        for section in (self.main, self.flex, self.all):
+            self.scroll.body.addWidget(section)
+        self.owned_scroll = _Scroll(list_mode=True)
+        self.owned = _Section("已拥有纪念品与对应词条")
+        self.owned_scroll.body.addWidget(self.owned)
+        split.addWidget(self.scroll)
+        split.addWidget(self.owned_scroll)
+        split.setSizes([320, 260])
+        body.addWidget(split, 1)
+
+    def refresh(self, *_):
+        state = self.actions
+        relics = state.data["relics"]
+        owned, detected = frozenset(state.relics), frozenset(state.auto_relics)
+        watched = frozenset(state.affixes_watched)
+        query = self.search.text().strip().casefold()
+        forecast = state.forecast
+        signature = (state.hero_key, owned, detected, watched, query, forecast)
+        if signature == self.signature:
+            return
+        self.signature = signature
+        self.scroll.save_position()
+        self.count.setText(f"✓ 已拥有 {len(owned)}  ·  自动识别 {len(owned & detected)}")
+        hero = state.data["heroes"][state.hero_key]
+
+        def matches(key):
+            relic = relics.get(key)
+            return relic is not None and _matches(query, key, relic["name"], relic.get("english"))
+
+        pool_signature = (state.hero_key, owned, detected, query)
+        if pool_signature != self.pool_signature:
+            self.pool_signature = pool_signature
+            for section, keys in ((self.main, hero["relic"]), (self.flex, hero["flex"]), (self.all, relics)):
+                section.replace([self._tile(key, relics[key], owned, detected) for key in keys if matches(key)])
+        odds = {row.id: row for row in forecast.affix_odds} if forecast else {}
+        self.owned.replace([
+            self._owned(key, relics[key], key in detected, odds, watched)
+            for key in sorted((key for key in owned if matches(key)), key=state.item_name)
+        ], "点击纪念品卡标记拥有" if not owned else "没有符合条件的纪念品")
+        self.scroll.restore_position()
+
+    def _tile(self, key, relic, owned, detected):
+        available = key in owned
+        state = ("detected" if key in detected else "owned") if available else ""
+        card = _card(state, partial(self.actions.toggle_relic, key))
+        card.setAccessibleName(("取消拥有 " if available else "标记拥有 ") + relic["name"])
+        body = _layout(_tile_content(card), horizontal=True, margin=7)
+        body.addWidget(_icon(self.icon, relic.get("icon"), 44, 44))
+        summary = QWidget()
+        caption = _layout(summary, spacing=2)
+        caption.addWidget(_Title(relic["name"], CYAN if state == "detected" else LAVENDER if available else TEXT))
+        if state == "detected":
+            caption.addWidget(_badge("✓ 自动识别", CYAN, "detected"), alignment=Qt.AlignmentFlag.AlignLeft)
+        elif available:
+            caption.addWidget(_badge("✓ 手动拥有", LAVENDER), alignment=Qt.AlignmentFlag.AlignLeft)
+        body.addWidget(summary, 1)
+        card.setToolTip(f"{relic['name']}\n{relic.get('description', '')}")
+        _right_click(card, partial(self._show_details, key))
+        return card
+
+    def _owned(self, key, relic, detected, odds, watched):
+        card = _card()
+        body = _layout(card, margin=9)
+        summary = QWidget()
+        header = _layout(summary, horizontal=True)
+        header.addWidget(_icon(self.icon, relic.get("icon"), 44, 44))
+        header.addWidget(_Title(relic["name"], LAVENDER), 1)
+        header.addWidget(_badge(
+            "✓ 自动识别" if detected else "✓ 手动拥有",
+            CYAN if detected else LAVENDER,
+            "detected" if detected else "",
+        ))
+        remove = _button("×", partial(self.actions.toggle_relic, key), compact=True)
+        remove.setToolTip("取消拥有")
+        remove.setAccessibleName(f"取消拥有 {relic['name']}")
+        header.addWidget(remove)
+        body.addWidget(summary)
+        description = relic.get("description")
+        if description:
+            body.addWidget(_label(description, MUTED, wrap=True))
+        records = self.records.get(key, ())
+        if not records:
+            body.addWidget(_label("暂无对应词条", MUTED))
+        for record in records:
+            row = odds.get(record["id"])
+            block = QWidget()
+            values = _layout(block, spacing=4)
+            line = QWidget()
+            heading = _layout(line, horizontal=True)
+            name = _Title(record["name"], GOLD if record["id"] in watched else TEXT)
+            name.setToolTip(record["name"])
+            heading.addWidget(name, 1)
+            heading.addWidget(_label(_tier_range(record), MUTED))
+            heading.addWidget(_label(f"下轮 {_percent(row.next_probability) if row else '—'}", GOLD))
+            heading.addWidget(_star(self.actions, record["id"], record["id"] in watched))
+            values.addWidget(line)
+            if record.get("description"):
+                values.addWidget(_label(record["description"], MUTED, wrap=True))
+            if record.get("stats"):
+                values.addWidget(_stat_grid(record))
+            body.addWidget(block)
+        return card
+
+    def _show_details(self, key):
+        if self.details is None:
+            self.details = _Details(self)
+        relic = self.actions.data["relics"][key]
+        lines = [relic["name"], relic.get("description", "")]
+        lines.extend(f"{record['name']}  ·  {_tier_range(record)}" for record in self.records[key])
+        self.details.update_text(relic["name"], "\n".join(lines))
+        self.details.show()
+        self.details.raise_()
+        self.details.activateWindow()
+
+
+class _Augments(QWidget):
+    FILTERS = ("可出现", "已关注", "英雄技能", "已拥有纪念品", "通用物品", "全部含锁定")
+
+    def __init__(self, actions, open_relics):
+        super().__init__()
+        self.actions = actions
+        self.signature = None
+        self.group_signature = None
+        self.expanded = set()
+        self.records = {record["id"]: record for record in actions.data["affixes"]}
+        body = _layout(self, spacing=8)
+        tiers = QWidget()
+        tier_cards = _layout(tiers, horizontal=True)
+        self.tiers = []
+        for tier, name, color in zip(TIERS, TIER_LABELS, TIER_COLORS):
+            card = _card()
+            layout = _layout(card, margin=8, spacing=3)
+            layout.addWidget(_label(f"{tier} 阶  {name}", color, bold=True))
+            shop, scroll = _label(color=MUTED), _label(color=MUTED)
+            layout.addWidget(shop)
+            bar = QProgressBar()
+            bar.setTextVisible(False)
+            bar.setRange(0, 1000)
+            bar.setFixedHeight(4)
+            bar.setStyleSheet(
+                "QProgressBar { border: none; border-radius: 2px; background: #3c2d4a; }"
+                f" QProgressBar::chunk {{ border-radius: 2px; background: {color}; }}"
+            )
+            layout.addWidget(bar)
+            layout.addWidget(scroll)
+            self.tiers.append((shop, scroll, bar))
+            tier_cards.addWidget(card, 1)
+        body.addWidget(tiers)
+
+        settings = QWidget()
+        controls = _layout(settings, horizontal=True)
+        self.checks = {}
+        for key, name in (
+            ("shard", "魔晶"), ("scepter", "神杖"),
+            ("active_item", "有主动装备"), ("scroll_luck", "卷轴受运气影响"),
+        ):
+            check = QCheckBox(name)
+            check.clicked.connect(partial(actions.set_input, key))
+            self.checks[key] = check
+            controls.addWidget(check)
+        controls.addStretch()
+        controls.addWidget(_button("已拥有纪念品", open_relics))
+        body.addWidget(settings)
+
+        knobs = QWidget()
+        controls = _layout(knobs, horizontal=True)
+        self.spins = {}
+        for key, label in (("rolls", "附魔槽"), ("pity", "传说递增")):
+            controls.addWidget(_label(label, MUTED))
+            spin = QSpinBox()
+            spin.setRange(0, 999)
+            spin.setKeyboardTracking(False)
+            spin.setAccessibleName(label)
+            spin.valueChanged.connect(partial(actions.set_input, key))
+            controls.addWidget(spin)
+            self.spins[key] = spin
+        self.vendor = QComboBox()
+        self.vendor.addItem("卷轴跟随关卡", None)
+        self.vendor.addItem("启用卷轴", True)
+        self.vendor.addItem("关闭卷轴", False)
+        self.vendor.currentIndexChanged.connect(lambda _: actions.set_input("vendor", self.vendor.currentData()))
+        controls.addWidget(self.vendor)
+        controls.addStretch()
+        body.addWidget(knobs)
+
+        summary = QWidget()
+        info = _layout(summary, horizontal=True)
+        info.addWidget(_label("下轮至少刷出 1 条关注强化", GOLD, bold=True))
+        self.hit = _label(color=GOLD, bold=True)
+        self.hit.setStyleSheet(f"color: {GOLD}; background: transparent; font-size: 18px; font-weight: 700;")
+        info.addWidget(self.hit)
+        self.hit_count = _label(color=MUTED)
+        info.addWidget(self.hit_count)
+        self.meta = _label(color=MUTED)
+        info.addWidget(self.meta, 0, Qt.AlignmentFlag.AlignRight)
+        body.addWidget(summary)
+
+        split = QSplitter(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)
+        left = QWidget()
+        groups = _layout(left)
+        groups.addWidget(_label("技能与纪念品权重", PEACH, bold=True))
+        self.group_scroll = _Scroll(list_mode=True)
+        groups.addWidget(self.group_scroll, 1)
+        split.addWidget(left)
+        right = QWidget()
+        affixes = _layout(right)
+        filters = QWidget()
+        toolbar = _layout(filters, horizontal=True)
+        self.filter = QComboBox()
+        self.filter.addItems(self.FILTERS)
+        self.filter.currentIndexChanged.connect(self.refresh)
+        toolbar.addWidget(self.filter)
+        self.search = QLineEdit(placeholderText="搜索词条、技能或纪念品")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.refresh)
+        toolbar.addWidget(self.search, 1)
+        self.row_count = _label(color=MUTED)
+        toolbar.addWidget(self.row_count)
+        affixes.addWidget(filters)
+        self.affix_scroll = _Scroll(list_mode=True)
+        self.affix_scroll.body.setSpacing(5)
+        affixes.addWidget(self.affix_scroll, 1)
+        split.addWidget(right)
+        split.setSizes([275, 545])
+        split.setStretchFactor(0, 1)
+        split.setStretchFactor(1, 2)
+        body.addWidget(split, 1)
+
+    def refresh(self, *_):
+        state = self.actions
+        for key, check in self.checks.items():
+            check.setChecked(getattr(state, key))
+        for key, spin in self.spins.items():
+            with QSignalBlocker(spin):
+                spin.setValue(getattr(state, key))
+        with QSignalBlocker(self.vendor):
+            self.vendor.setCurrentIndex({None: 0, True: 1, False: 2}[state.vendor])
+        forecast = state.forecast
+        watched, owned = frozenset(state.affixes_watched), frozenset(state.relics)
+        query = self.search.text().strip().casefold()
+        filter_index = self.filter.currentIndex()
+        signature = (forecast, state.next_stage, watched, owned, query, filter_index)
+        if signature == self.signature:
+            return
+        self.signature = signature
+        rows = forecast.affix_odds if forecast else ()
+        hit = forecast.watched_hit_probability(watched) if forecast else 0
+        self.hit.setText(_percent(hit))
+        self.hit_count.setText(f"{sum(row.id in watched for row in rows)} 条")
+        if forecast:
+            vendor = "有卷轴商人" if forecast.has_scroll_vendor else "无卷轴商人"
+            eldritch = "邪异已开放" if forecast.eldritch_active else "邪异未开放"
+            self.meta.setText(
+                f"{state.stage_names.get(state.next_stage, '—')}  ·  {vendor}  ·  "
+                f"协同上限 {forecast.synergy_cap:g}  ·  {eldritch}"
+            )
+        else:
+            self.meta.setText("下一轮超出已收录关卡")
+        for tier, (shop, scroll, bar) in zip(TIERS, self.tiers):
+            shop_odds = forecast.shop_tier_probs[tier] if forecast else 0
+            scroll_odds = forecast.scroll_tier_probs[tier] if forecast else 0
+            shop.setText(f"商店 {_percent(shop_odds)}")
+            scroll.setText(f"卷轴 {_percent(scroll_odds)}")
+            bar.setValue(round(shop_odds * 1000))
+        group_signature = (forecast, owned, state.shard, state.scepter)
+        if group_signature != self.group_signature:
+            self.group_signature = group_signature
+            self._render_groups(forecast, owned)
+
+        allowed = (
+            lambda row: not row.locked and row.next_probability > 0,
+            lambda row: row.id in watched,
+            lambda row: row.pool in SKILL_POOLS,
+            lambda row: row.pool == "souvenir" and bool(owned.intersection(row.target_keys)),
+            lambda row: row.pool == "item",
+            lambda row: True,
+        )[filter_index]
+
+        def matches(row):
+            record = self.records[row.id]
+            return allowed(row) and _matches(
+                query, row.id, row.name, record.get("target"), record.get("targetEnglish"), row.description,
+            )
+
+        self.affix_scroll.save_position()
+        _clear(self.affix_scroll.body)
+        selected = sorted((row for row in rows if matches(row)), key=lambda row: -row.next_probability)
+        self.row_count.setText(f"{len(selected)} 条")
+        for row in selected:
+            card = self._affix(row, self.records[row.id], row.id in watched)
+            card.setMinimumHeight(60)
+            self.affix_scroll.body.addWidget(card)
+        if not selected:
+            self.affix_scroll.body.addWidget(_label("没有符合条件的词条", MUTED))
+        self.affix_scroll.restore_position()
+
+    def _render_groups(self, forecast, owned):
+        self.group_scroll.save_position()
+        _clear(self.group_scroll.body)
+        by_group = defaultdict(list)
+        if forecast:
+            for row in forecast.affix_odds:
+                by_group[row.group_key].append(self.records[row.id])
+            for group in forecast.group_odds:
+                if group.category != "souvenir" or group.key in owned:
+                    card = self._group(group, by_group[group.key])
+                    card.setMinimumHeight(78)
+                    self.group_scroll.body.addWidget(card)
+        if not self.group_scroll.body.count():
+            self.group_scroll.body.addWidget(_label("暂无分组", MUTED))
+        self.group_scroll.restore_position()
+
+    def _group(self, group, records):
+        card = _card()
+        body = _layout(card, margin=8, spacing=4)
+        line = QWidget()
+        header = _layout(line, horizontal=True)
+        label = _Title(group.label, MUTED if group.locked else TEXT)
+        label.setToolTip(group.label)
+        header.addWidget(label, 1)
+        header.addWidget(_label(_percent(group.next_probability), GOLD if group.next_probability else MUTED))
+        body.addWidget(line)
+        statuses = []
+        pools = {record["pool"] for record in records}
+        if any(record.get("isInnate") for record in records):
+            statuses.append("先天")
+        if "shard" in pools:
+            statuses.append("魔晶已启用" if self.actions.shard else "魔晶未启用")
+        if pools & {"scepter", "scepter_only"}:
+            statuses.append("神杖已启用" if self.actions.scepter else "神杖未启用")
+        if group.category == "souvenir":
+            statuses.append("纪念品")
+        if group.locked:
+            statuses.append(LOCK_LABELS.get(group.lock_reason, "锁定"))
+        if statuses:
+            body.addWidget(_label("  ·  ".join(dict.fromkeys(statuses)), LAVENDER, wrap=True))
+        line = QWidget()
+        metrics = _layout(line, horizontal=True, spacing=3)
+        metrics.addWidget(_label(f"权重 {group.weight:g}", MUTED))
+        metrics.addStretch()
+        if group.category == "hero":
+            decrease = _button("−", partial(self.actions.change_stacks, group.key, -1), compact=True)
+            decrease.setEnabled(group.stacks > 0)
+            decrease.setAccessibleName(f"减少 {group.label} 词条层数")
+            metrics.addWidget(decrease)
+            metrics.addWidget(_label(f"{group.stacks} 层", LAVENDER))
+            increase = _button("+", partial(self.actions.change_stacks, group.key, 1), compact=True)
+            increase.setAccessibleName(f"增加 {group.label} 词条层数")
+            metrics.addWidget(increase)
+        body.addWidget(line)
+        return card
+
+    def _affix(self, odds, record, watched):
+        card = _card("watched" if watched else "")
+        body = _layout(card, margin=7, spacing=4)
+        line = QWidget()
+        header = _layout(line, horizontal=True, spacing=5)
+        opened = odds.id in self.expanded
+        detail = None
+        expander = _button("▾" if opened else "▸", lambda: toggle(), compact=True)
+        expander.setToolTip("展开或收起阶级费用和数值")
+        expander.setAccessibleName(f"展开或收起 {odds.name}")
+
+        def toggle():
+            nonlocal detail
+            self.expanded.symmetric_difference_update({odds.id})
+            expanded = odds.id in self.expanded
+            if detail is None:
+                detail = self._affix_detail(odds, record)
+                body.addWidget(detail)
+            detail.setVisible(expanded)
+            expander.setText("▾" if expanded else "▸")
+
+        header.addWidget(expander)
+        summary = QWidget()
+        labels = _layout(summary, spacing=2)
+        title = _Title(odds.name, GOLD if watched else MUTED if odds.locked else TEXT)
+        labels.addWidget(title)
+        category = POOL_LABELS.get(odds.pool, odds.category)
+        target = record.get("target")
+        status = LOCK_LABELS.get(odds.lock_reason)
+        meta = "  ·  ".join(filter(None, (target, category, status)))
+        labels.addWidget(_Title(meta, MUTED, bold=False))
+        header.addWidget(summary, 1)
+        chances = QWidget()
+        values = _layout(chances, spacing=2)
+        values.addWidget(_label(f"下轮 {_percent(odds.next_probability)}", GOLD, bold=True))
+        values.addWidget(_label(
+            f"商店 {_percent(odds.shop_probability)}  /  卷轴 {_percent(odds.scroll_probability)}", MUTED,
+        ))
+        header.addWidget(chances)
+        header.addWidget(_star(self.actions, odds.id, watched))
+        body.addWidget(line)
+        if opened:
+            detail = self._affix_detail(odds, record)
+            body.addWidget(detail)
+        card.setToolTip(f"{odds.name}\n{meta}")
+        return card
+
+    @staticmethod
+    def _affix_detail(odds, record):
+        pane = QWidget()
+        body = _layout(pane, spacing=3)
+        body.setContentsMargins(6, 4, 3, 3)
+        if odds.description:
+            body.addWidget(_label(odds.description, MUTED, wrap=True))
+        if odds.availability:
+            body.addWidget(_label(odds.availability, LAVENDER, wrap=True))
+        for tier, detail in odds.per_tier.items():
+            color = TIER_COLORS[tier - 1]
+            body.addWidget(_label(
+                f"{tier} 阶 {TIER_LABELS[tier - 1]}   "
+                f"商店 {_percent(detail.shop_probability)} / {_money(detail.shop_fee)}    "
+                f"卷轴 {_percent(detail.scroll_probability)} / {_money(detail.scroll_fee)}    "
+                f"下轮 {_percent(detail.next_probability)}",
+                color, wrap=True,
+            ))
+        if odds.stats:
+            body.addWidget(_stat_grid(record))
+        return pane
+
+
+class _History(QWidget):
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.actions, self.icon = actions, icon
+        self.signature = None
+        body = _layout(self)
+        toolbar = QWidget()
+        controls = _layout(toolbar, horizontal=True)
+        self.count = _label(color=MUTED)
+        controls.addWidget(self.count, 1)
+        controls.addWidget(_button("读取当前商店", actions.read_screen))
+        controls.addWidget(_button("设置", actions.open_settings))
+        body.addWidget(toolbar)
+        self.scroll = _Scroll(list_mode=True)
+        self.scroll.body.setSpacing(6)
+        body.addWidget(self.scroll, 1)
+
+    def refresh(self):
+        state = self.actions
+        history = tuple(state.history)
+        fixed, skipped = frozenset(state.fixed), frozenset(state.skipped)
+        signature = (history, fixed, skipped)
+        if signature == self.signature:
+            return
+        self.signature = signature
+        self.count.setText(f"{len(history)} 条记录  ·  固定 {len(fixed)}  ·  跳过 {len(skipped)}")
+        self.scroll.save_position()
+        _clear(self.scroll.body)
+        if not history:
+            self.scroll.body.addWidget(_label("暂无商店识别记录", MUTED))
+        for when, stage, slot, key, score in reversed(history):
+            self.scroll.body.addWidget(self._row(when, stage, slot, key, score, key in fixed, key in skipped))
+        self.scroll.restore_position()
+
+    def _row(self, when, stage, slot, key, score, fixed, skipped):
+        state = self.actions
+        item = state.data["items"].get(key) or state.data["relics"].get(key) or {}
+        card = _card("watched" if fixed else "")
+        body = _layout(card, horizontal=True, margin=8, spacing=8)
+        body.addWidget(_icon(self.icon, item.get("icon"), 44, 34))
+        summary = QWidget()
+        info = _layout(summary, spacing=2)
+        info.addWidget(_Title(state.item_name(key)))
+        info.addWidget(_label(f"{when}  ·  {stage}  ·  {slot}", MUTED, wrap=True))
+        body.addWidget(summary, 1)
+        body.addWidget(_badge(f"匹配度 {_percent(score)}", CYAN))
+        if key in state.data["items"]:
+            fix_button = _button("取消固定" if fixed else "固定", partial(state.mark_history, key, True))
+            skip_button = _button("取消跳过" if skipped else "跳过", partial(state.mark_history, key, False))
+            body.addWidget(fix_button)
+            body.addWidget(skip_button)
+        return card
+
+
+class AssistantViews(QWidget):
+    """Page stack indexed by the main window's navigation."""
+
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.setStyleSheet(VIEW_STYLE)
+        self.stack = QStackedWidget()
+        _layout(self).addWidget(self.stack)
+        self.pages = (
+            _Equipment(actions, icon), _Relics(actions, icon),
+            _Augments(actions, partial(self.set_page, 1)), _History(actions, icon),
+        )
+        for page in self.pages:
+            self.stack.addWidget(page)
+
+    def set_page(self, index):
+        self.stack.setCurrentIndex(index)
+        self.refresh()
+
+    def refresh(self):
+        self.stack.currentWidget().refresh()

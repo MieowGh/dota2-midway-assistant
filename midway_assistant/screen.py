@@ -92,7 +92,7 @@ def _kernel32():
 
 
 def enable_per_monitor_dpi() -> None:
-    """Call before creating Tk windows to keep capture and overlays in physical pixels."""
+    """Set Windows per-monitor DPI awareness for callers without a GUI toolkit."""
     if os.name != "nt":
         return
     try:
@@ -179,7 +179,7 @@ def capture_client(area: ClientArea) -> Image.Image:
 
 HOTKEYS = {
     "Ctrl+Alt+F8": (0x77, 0x0001 | 0x0002, "scan"),
-    "F9": (0x78, 0, "toggle_hud"),
+    "Ctrl+Alt+F9": (0x78, 0x0001 | 0x0002, "toggle_hud"),
     "F10": (0x79, 0, "toggle_visibility"),
 }
 _WM_HOTKEY = 0x0312
@@ -187,7 +187,7 @@ _WM_QUIT = 0x0012
 
 
 class GlobalHotkeys:
-    """Run Ctrl+Alt+F8, F9 and F10 callbacks on the hotkey thread."""
+    """Run Ctrl+Alt+F8, Ctrl+Alt+F9 and F10 callbacks on the hotkey thread."""
 
     def __init__(self, callback: Callable[[str], None]) -> None:
         self._callback = callback

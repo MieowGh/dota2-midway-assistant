@@ -1,445 +1,566 @@
-"""Tk views for the desktop panel, shop calibration, and in-game HUD."""
+"""Qt desktop panel, settings and screenshot calibration."""
 
 from pathlib import Path
-import tkinter as tk
-from tkinter import messagebox, ttk
 
-from PIL import Image, ImageTk
-from .screen import NormalizedRect
-from .shop_highlight import make_click_through
+from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
+    QHBoxLayout, QLabel, QMainWindow, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget,
+)
 
-BG = "#10151d"
-PANEL = "#181f2a"
-FIELD = "#222c39"
-TEXT = "#e7eef6"
-MUTED = "#a6b5c5"
-TEAL = "#62dfc9"
-GOLD = "#f3c476"
-TIERS = ("普通", "罕见", "稀有", "传说")
-TIER_COLORS = ("#8297ac", "#68cbad", "#87a4fa", GOLD)
-TAB_NAMES = ("下一轮强化概率", "常规装备", "古董", "限时特惠", "纪念品", "商店记录")
-POOLS = {
-    "standard": "英雄技能", "shard": "魔晶", "scepter": "神杖",
-    "scepter_only": "神杖专属", "souvenir": "纪念品",
-    "item": "通用物品", "eldritch": "邪异", "event": "奇遇",
+from .qt_views import AssistantViews
+from .screen import HOTKEYS, NormalizedRect
+
+
+ATTRIBUTES = {
+    "strength": ("力量", "#ffa69d"),
+    "agility": ("敏捷", "#a2e5b4"),
+    "intelligence": ("智力", "#a5d4ff"),
+    "universal": ("全才", "#d2b9fd"),
 }
 
+THEME = """
+QMainWindow, QDialog, QWidget#assistantRoot { background: #100d19; }
+QWidget {
+    color: #fff4ed;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+}
+QLabel[muted="true"] { color: #c8b8ce; }
+QFrame#banner {
+    background: qlineargradient(x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #201529, stop: 0.7 #24182e, stop: 1 #1a1425);
+    border: 1px solid #3c2d4a;
+    border-radius: 12px;
+}
+QFrame#inputs, QFrame#settingsCard {
+    background: #1a1425;
+    border: 1px solid #3c2d4a;
+    border-radius: 9px;
+}
+QLabel#heroName { font-size: 18px; font-weight: 700; }
+QLabel#dialogTitle { font-size: 20px; font-weight: 700; }
+QLabel#sectionTitle { color: #ffbd80; font-size: 14px; font-weight: 700; }
+QLabel#heroPortrait {
+    background: #100d19;
+    border: 1px solid #5d486c;
+    border-radius: 5px;
+}
+QPushButton, QToolButton, QComboBox, QAbstractSpinBox, QLineEdit {
+    background: #231a30;
+    border: 1px solid #5d486c;
+    border-radius: 6px;
+    padding: 4px 8px;
+}
+QPushButton, QToolButton { min-height: 24px; }
+QPushButton:hover, QToolButton:hover, QComboBox:hover {
+    border-color: #b38362;
+    color: #ffbd80;
+}
+QPushButton:focus, QToolButton:focus, QComboBox:focus, QAbstractSpinBox:focus,
+QLineEdit:focus { border-color: #ffbd80; }
+QPushButton:disabled, QToolButton:disabled { color: #8a788e; }
+QPushButton#primaryAction {
+    color: #ffbd80;
+    background: #382738;
+    border-color: #926449;
+    font-weight: 700;
+}
+QPushButton#primaryAction:hover { background: #503449; border-color: #ffbd80; }
+QComboBox { min-height: 22px; padding-right: 24px; }
+QComboBox::drop-down { width: 22px; border-left: 1px solid #3c2d4a; }
+QComboBox QAbstractItemView {
+    background: #231a30;
+    border: 1px solid #5d486c;
+    selection-color: #fff4ed;
+    selection-background-color: #593e50;
+    outline: 0;
+}
+QCheckBox { spacing: 6px; }
+QCheckBox::indicator {
+    width: 13px;
+    height: 13px;
+    background: #100d19;
+    border: 1px solid #826c92;
+    border-radius: 3px;
+}
+QCheckBox::indicator:checked { background: #ffbd80; border-color: #ffbd80; }
+QCheckBox::indicator:hover { border-color: #ffbd80; }
+QFrame#segments { background: #1a1425; border: 1px solid #3c2d4a; border-radius: 8px; }
+QPushButton#segment {
+    background: transparent;
+    color: #c8b8ce;
+    border-color: transparent;
+    font-weight: 600;
+}
+QPushButton#segment:hover, QPushButton#segment:focus { color: #ffbd80; }
+QPushButton#segment:focus { border-color: #926449; }
+QPushButton#segment:checked { background: #382738; color: #ffbd80; border-color: #73513c; }
+QToolButton#heroTile { background: #1a1425; border-color: #3c2d4a; }
+QToolButton#heroTile:hover, QToolButton#heroTile:focus, QToolButton#heroTile:checked {
+    background: #2c2037;
+    border-color: #ffbd80;
+}
+QToolTip { color: #fff4ed; background: #231a30; border: 1px solid #73513c; padding: 4px; }
+"""
 
-def percent(value):
-    return f"{value:.2%}"
+
+def _subtle(text):
+    label = QLabel(text)
+    label.setProperty("muted", True)
+    return label
 
 
-def table(parent, headings, widths, height=10, icons=False):
-    frame = ttk.Frame(parent)
-    columns = tuple(str(i) for i in range(len(headings)))
-    tree = ttk.Treeview(frame, columns=columns, show="tree headings" if icons else "headings",
-                        height=height, selectmode="browse")
-    for column, label, width in zip(columns, headings, widths):
-        tree.heading(column, text=label)
-        tree.column(column, width=width, minwidth=min(width, 60), stretch=column == "0",
-                    anchor="w" if column == "0" else "center")
-    if icons:
-        tree.heading("#0", text="")
-        tree.column("#0", width=50, stretch=False)
-    bar = ttk.Scrollbar(frame, command=tree.yview)
-    tree.configure(yscrollcommand=bar.set)
-    tree.pack(side="left", fill="both", expand=True)
-    bar.pack(side="right", fill="y")
-    return frame, tree
+def _button(text, callback, primary=False):
+    button = QPushButton(text)
+    button.setAutoDefault(False)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    if primary:
+        button.setObjectName("primaryAction")
+    button.clicked.connect(callback)
+    return button
 
 
-def replace_rows(tree, rows):
-    selection = tree.selection()
-    old = set(tree.get_children())
-    for position, (key, values, icon, tags) in enumerate(rows):
-        if key in old:
-            tree.item(key, values=values, image=icon, tags=tags)
-            tree.move(key, "", position)
-            old.remove(key)
-        else:
-            tree.insert("", position, iid=key, values=values, image=icon, tags=tags)
-    if old:
-        tree.delete(*old)
-    if selection and tree.exists(selection[0]) and tree.selection() != selection:
-        tree.selection_set(selection)
+def _card(name, margins=(10, 9, 10, 9)):
+    frame = QFrame()
+    frame.setObjectName(name)
+    layout = QVBoxLayout(frame)
+    layout.setContentsMargins(*margins)
+    return frame, layout
 
 
-def selected(tree):
-    selection = tree.selection()
-    return selection[0] if selection else ""
+class AssistantUI(QMainWindow):
+    status_changed = Signal(str)
 
+    def __init__(self, actions, assets_root):
+        super().__init__()
+        self.actions = actions
+        self.assets_root = Path(assets_root)
+        self._icons = {}
+        self._closing = False
+        self._displayed_hero = None
+        self.setWindowTitle("Dota 2 迷乱奇境助手")
+        self.resize(940, 680)
+        self.setMinimumSize(760, 560)
+        self.setStyleSheet(THEME)
 
-class AssistantUI:
-    def __init__(self, root, data, assets_root: Path, actions):
-        self.root, self.data, self.assets_root, self.actions = root, data, assets_root, actions
-        self._images = {}
-        self.root.title("Dota 2 迷乱奇境助手")
-        self.root.geometry("1110x750")
-        self.root.minsize(840, 600)
-        self.root.attributes("-topmost", True)
-        self.root.configure(bg=BG)
-        self._style()
+        root = QWidget()
+        root.setObjectName("assistantRoot")
+        self.setCentralWidget(root)
+        body = QVBoxLayout(root)
+        body.setContentsMargins(14, 12, 14, 9)
+        body.setSpacing(8)
+        body.addWidget(self._banner())
+        body.addWidget(self._inputs())
 
-        self.hero_labels = {f"{h['name']} · {key}": key for key, h in data["heroes"].items()}
-        self.stage_labels = {f"{s['index']:02d}  {s['name']}": s["index"] for s in data["stages"]}
-        self.hero = tk.StringVar(value=next(iter(self.hero_labels)))
-        self.current = tk.StringVar(value="未开始")
-        self.next_stage = tk.StringVar(value="自动")
-        self.gold = tk.StringVar(value="0")
-        self.luck = tk.StringVar(value="0")
-        self.ascension = tk.StringVar(value="0")
-        self.pity = tk.StringVar(value="0")
-        self.rolls = tk.StringVar(value="3")
-        self.vendor = tk.StringVar(value="跟随关卡")
-        self.shard = tk.BooleanVar()
-        self.scepter = tk.BooleanVar()
-        self.active_item = tk.BooleanVar(value=True)
-        self.scroll_luck = tk.BooleanVar()
-        self.manual_refresh = tk.BooleanVar()
-        self.search = tk.StringVar()
-        self.pool = tk.StringVar(value="全部分类")
-        self.forecast_note = tk.StringVar()
-        self.watch_rate = tk.StringVar()
-        self.connection = tk.StringVar(value="等待 GSI")
-        self.stage_summary = tk.StringVar()
-        self.footer = tk.StringVar(value="Ctrl+Alt+F8 读屏   ·   F9 面板 / HUD   ·   F10 显隐")
-        self.relic_count = tk.StringVar()
-        self._header()
+        self.views = AssistantViews(actions, self.icon)
+        body.addWidget(self._navigation())
+        body.addWidget(self.views, 1)
 
-        self.tabs = ttk.Notebook(root)
-        self.tabs.pack(fill="both", expand=True, padx=14)
-        self.predict = self._tab(TAB_NAMES[0])
-        self._build_predict()
-        self.equipment = {}
-        for title in TAB_NAMES[1:4]:
-            self._build_equipment(title)
-        self._build_relics()
-        self._build_history()
-        ttk.Label(root, textvariable=self.footer, style="Muted.TLabel").pack(anchor="w", padx=16, pady=7)
-        for v in (self.hero, self.current, self.next_stage, self.gold, self.luck, self.pity,
-                  self.ascension, self.rolls, self.vendor, self.shard, self.scepter,
-                  self.active_item, self.scroll_luck, self.search, self.pool, self.manual_refresh):
-            v.trace_add("write", lambda *_: self.actions.schedule_refresh())
-        self.hero_box.bind("<<ComboboxSelected>>", lambda _: self.actions.hero_changed())
-        self.current_box.bind("<<ComboboxSelected>>", lambda _: self.actions.stage_changed())
-        self.root.protocol("WM_DELETE_WINDOW", self.actions.close)
+        footer = QHBoxLayout()
+        self.status = _subtle("")
+        self.status.setWordWrap(True)
+        footer.addWidget(self.status, 1)
+        keys = {action: key for key, (_, _, action) in HOTKEYS.items()}
+        shortcuts = f"{keys['scan']} 读屏  ·  {keys['toggle_hud']} 面板 / HUD  ·  {keys['toggle_visibility']} 显隐"
+        footer.addWidget(_subtle(shortcuts), alignment=Qt.AlignmentFlag.AlignBottom)
+        body.addLayout(footer)
 
-    def _style(self):
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure(".", background=BG, foreground=TEXT, font=("Microsoft YaHei UI", 10))
-        style.configure("TButton", background=FIELD, padding=(9, 5))
-        style.configure("TCombobox", fieldbackground=FIELD, arrowcolor=TEXT)
-        style.configure("TEntry", fieldbackground=FIELD, foreground=TEXT, insertcolor=TEXT)
-        style.configure("TSpinbox", fieldbackground=FIELD, foreground=TEXT, insertcolor=TEXT)
-        style.map("TCombobox", fieldbackground=[("readonly", FIELD)], foreground=[("readonly", TEXT)])
-        style.map("TButton", background=[("active", "#33465b")])
-        style.configure("Title.TLabel", font=("Microsoft YaHei UI", 17, "bold"))
-        style.configure("Metric.TLabel", foreground=TEAL, font=("Microsoft YaHei UI", 13, "bold"))
-        style.configure("Muted.TLabel", foreground=MUTED)
-        style.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT, rowheight=29)
-        style.map("Treeview", background=[("selected", "#2e4e62")], foreground=[("selected", TEXT)])
-        style.configure("Treeview.Heading", background=FIELD, foreground=TEXT, padding=(5, 5))
-        style.configure("TNotebook.Tab", padding=(14, 8))
-        style.map("TNotebook.Tab", background=[("selected", FIELD)])
-        for i, color in enumerate(TIER_COLORS):
-            style.configure(f"Tier{i}.Horizontal.TProgressbar", background=color, troughcolor=PANEL,
-                            lightcolor=color, darkcolor=color)
+    def _banner(self):
+        frame = QFrame()
+        frame.setObjectName("banner")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(10, 8, 10, 8)
+        row.setSpacing(8)
 
-    def _header(self):
-        top = ttk.Frame(self.root)
-        top.pack(fill="x", padx=16, pady=(12, 7))
-        ttk.Label(top, text="迷乱奇境助手", style="Title.TLabel").pack(side="left")
-        ttk.Label(top, text="MIDWAY  /  7014", style="Muted.TLabel").pack(side="left", padx=12)
-        ttk.Button(top, text="设置", command=self.actions.open_settings).pack(side="right")
-        ttk.Button(top, text="极简 HUD", command=self.actions.toggle_hud).pack(side="right", padx=6)
-        ttk.Label(top, textvariable=self.connection, style="Metric.TLabel").pack(side="right", padx=12)
-        row = ttk.Frame(self.root)
-        row.pack(fill="x", padx=16, pady=(0, 10))
-        ttk.Label(row, text="英雄").pack(side="left")
-        self.hero_box = ttk.Combobox(row, textvariable=self.hero, values=tuple(self.hero_labels),
-                                     state="readonly", width=22)
-        self.hero_box.pack(side="left", padx=(4, 8))
-        ttk.Label(row, text="当前").pack(side="left")
-        self.current_box = ttk.Combobox(row, textvariable=self.current,
-                                        values=("未开始", *self.stage_labels), state="readonly", width=13)
-        self.current_box.pack(side="left", padx=(4, 8))
-        ttk.Label(row, text="下一轮").pack(side="left")
-        ttk.Combobox(row, textvariable=self.next_stage, values=("自动", *self.stage_labels),
-                     state="readonly", width=13).pack(side="left", padx=(4, 8))
-        for label, var, width in (("金币", self.gold, 7), ("运气 %", self.luck, 6),
-                                  ("升格", self.ascension, 4)):
-            self._entry(row, label, var, width)
+        self.hero_face = QLabel()
+        self.hero_face.setObjectName("heroPortrait")
+        self.hero_face.setFixedSize(50, 38)
+        self.hero_face.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        row.addWidget(self.hero_face)
 
-    @staticmethod
-    def _entry(parent, label, var, width):
-        ttk.Label(parent, text=label).pack(side="left")
-        ttk.Entry(parent, textvariable=var, width=width).pack(side="left", padx=(4, 8))
+        identity = QVBoxLayout()
+        identity.setSpacing(1)
+        self.hero_name = QLabel("英雄")
+        self.hero_name.setObjectName("heroName")
+        identity.addWidget(self.hero_name)
+        self.hero_attribute = QLabel()
+        identity.addWidget(self.hero_attribute)
+        row.addLayout(identity)
+        row.addWidget(_button("选英雄", self._pick_hero))
+        row.addStretch()
 
-    def _tab(self, title):
-        frame = ttk.Frame(self.tabs, padding=10)
-        self.tabs.add(frame, text=title)
+        self.connection_dot = QFrame()
+        self.connection_dot.setFixedSize(8, 8)
+        row.addWidget(self.connection_dot)
+        self.connection_label = _subtle("等待 GSI")
+        row.addWidget(self.connection_label)
+        row.addSpacing(9)
+        row.addWidget(_button("HUD", self.actions.toggle_hud))
+        row.addWidget(_button("读屏", self.actions.read_screen, primary=True))
+        row.addWidget(_button("设置", self.actions.open_settings))
         return frame
 
-    def _build_predict(self):
-        page = self.predict
-        controls = ttk.Frame(page)
-        controls.pack(fill="x", pady=(0, 7))
-        for label, var in (("魔晶", self.shard), ("神杖", self.scepter), ("有主动装备", self.active_item),
-                           ("卷轴受运气影响", self.scroll_luck)):
-            ttk.Checkbutton(controls, text=label, variable=var).pack(side="left", padx=(0, 8))
-        self._entry(controls, "附魔槽", self.rolls, 4)
-        self._entry(controls, "传说递增", self.pity, 4)
-        ttk.Combobox(controls, textvariable=self.vendor, values=("跟随关卡", "启用卷轴", "关闭卷轴"),
-                     state="readonly", width=12).pack(side="left")
+    def _inputs(self):
+        frame = QFrame()
+        frame.setObjectName("inputs")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(9, 6, 9, 6)
+        row.setSpacing(7)
+        self.current = QComboBox()
+        self.current.addItem("未开始", 0)
+        self.following = QComboBox()
+        self.following.addItem("自动", None)
+        for stage in self.actions.data["stages"]:
+            index, label = stage["index"], stage["name"]
+            self.current.addItem(label, index)
+            self.following.addItem(label, index)
+        for box in (self.current, self.following):
+            box.setMinimumWidth(110)
+        self.following.setMinimumWidth(157)
+        self.current.activated.connect(lambda index: self.actions.set_input("current_stage", self.current.itemData(index)))
+        self.following.activated.connect(lambda index: self.actions.set_input("next_override", self.following.itemData(index)))
 
-        ttk.Button(controls, text="已拥有纪念品", command=lambda: self.tabs.select(self.relic_page)).pack(side="left", padx=5)
+        self.gold = QSpinBox()
+        self.gold.setRange(0, 999_999_999)
+        self.gold.setMinimumWidth(83)
+        self.luck = QDoubleSpinBox()
+        self.luck.setDecimals(2)
+        self.luck.setRange(0, 99_999)
+        self.luck.setMinimumWidth(82)
+        self.ascension = QSpinBox()
+        self.ascension.setRange(0, 999)
+        self.ascension.setMinimumWidth(56)
+        numbers = (("gold", self.gold), ("luck", self.luck), ("ascension", self.ascension))
+        for name, field in numbers:
+            field.setKeyboardTracking(False)
+            field.valueChanged.connect(lambda value, name=name: self.actions.set_input(name, value))
 
-        metrics = ttk.Frame(page)
-        metrics.pack(fill="x", pady=(0, 7))
-        self.tier_vars, self.tier_bars = [], []
-        for i, tier in enumerate(TIERS):
-            block = ttk.Frame(metrics)
-            block.pack(side="left", fill="x", expand=True, padx=(0, 10))
-            ttk.Label(block, text=f"{i + 1} 阶  {tier}").pack(anchor="w")
-            bar = ttk.Progressbar(block, maximum=100, style=f"Tier{i}.Horizontal.TProgressbar")
-            bar.pack(fill="x")
-            value = tk.StringVar()
-            ttk.Label(block, textvariable=value, style="Muted.TLabel").pack(anchor="w", pady=(3, 0))
-            self.tier_vars.append(value)
-            self.tier_bars.append(bar)
-        note = ttk.Frame(page)
-        note.pack(fill="x", pady=(0, 7))
-        ttk.Label(note, textvariable=self.watch_rate, style="Metric.TLabel").pack(side="left")
-        ttk.Label(note, textvariable=self.forecast_note, style="Muted.TLabel").pack(side="right")
+        row.addStretch(1)
+        for label, field in (("当前", self.current), ("下一轮", self.following), ("金币", self.gold),
+                             ("运气 %", self.luck), ("升格", self.ascension)):
+            caption = _subtle(label)
+            caption.setBuddy(field)
+            row.addWidget(caption)
+            row.addWidget(field)
+        row.addStretch(1)
+        return frame
 
-        split = ttk.Panedwindow(page, orient="horizontal")
-        split.pack(fill="both", expand=True)
-        groups, affixes = ttk.Frame(split, padding=(0, 0, 8, 0)), ttk.Frame(split)
-        split.add(groups, weight=1)
-        split.add(affixes, weight=2)
-        ttk.Label(groups, text="目标与已有词条").pack(anchor="w")
-        group_actions = ttk.Frame(groups)
-        group_actions.pack(fill="x", pady=3)
-        ttk.Button(group_actions, text="+ 层数", command=lambda: self.actions.change_stacks(selected(self.groups), 1)).pack(side="left")
-        ttk.Button(group_actions, text="− 层数", command=lambda: self.actions.change_stacks(selected(self.groups), -1)).pack(side="left", padx=4)
-        group_frame, self.groups = table(groups, ("技能 / 分组", "层", "权重", "下轮"),
-                                        (108, 35, 57, 62), height=8)
-        group_frame.pack(fill="both", expand=True)
-        self.groups.tag_configure("locked", foreground=MUTED)
+    def _navigation(self):
+        frame = QFrame()
+        frame.setObjectName("segments")
+        row = QHBoxLayout(frame)
+        row.setContentsMargins(3, 3, 3, 3)
+        row.setSpacing(3)
+        self.navigation = QButtonGroup(self)
+        for index, title in enumerate(("装备 && 古董池", "纪念品 && 词条", "下一轮强化概率", "商店记录")):
+            button = _button(title, lambda checked, index=index: self.views.set_page(index) if checked else None)
+            button.setObjectName("segment")
+            button.setCheckable(True)
+            button.setChecked(index == 0)
+            self.navigation.addButton(button, index)
+            row.addWidget(button, 1)
+        self.views.stack.currentChanged.connect(
+            lambda index: self.navigation.button(index).setChecked(True)
+        )
+        return frame
 
-        filters = ttk.Frame(affixes)
-        filters.pack(fill="x", pady=(0, 4))
-        ttk.Entry(filters, textvariable=self.search, width=15).pack(side="left")
-        ttk.Combobox(filters, textvariable=self.pool, values=("全部分类", *POOLS.values(), "已关注"),
-                     state="readonly", width=12).pack(side="left", padx=5)
-        ttk.Button(filters, text="关注 / 取消", command=lambda: self.actions.toggle_affix(selected(self.affixes))).pack(side="left")
-        affix_frame, self.affixes = table(affixes, ("强化", "分类", "商店", "卷轴", "下轮"),
-                                         (155, 70, 62, 62, 62), height=8)
-        affix_frame.pack(fill="both", expand=True)
-        self.affixes.tag_configure("watched", foreground=GOLD)
-        self.affixes.bind("<<TreeviewSelect>>", lambda _: self.actions.show_affix_detail(selected(self.affixes)))
-        self.affix_detail = self._details(page, 6)
+    def _pick_hero(self):
+        picker = QDialog(self)
+        picker.setWindowTitle("选择英雄")
+        layout = QVBoxLayout(picker)
+        layout.setContentsMargins(14, 12, 14, 14)
+        layout.setSpacing(10)
+        heroes = self.actions.data["heroes"]
+        selected = self.actions.hero_key
+        for attribute, (label, color) in ATTRIBUTES.items():
+            heading = QLabel(label)
+            heading.setStyleSheet(f"color: {color}; font-weight: 700;")
+            layout.addWidget(heading)
+            tiles = QGridLayout()
+            tiles.setSpacing(6)
+            group = ((key, hero) for key, hero in heroes.items() if hero["attribute"] == attribute)
+            for index, (key, hero) in enumerate(group):
+                tile = QToolButton()
+                tile.setObjectName("heroTile")
+                tile.setText(hero["name"])
+                tile.setToolTip(hero["name"])
+                tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+                tile.setFixedSize(96, 60)
+                tile.setIcon(QIcon(self.icon(hero.get("icon"), 60, 33)))
+                tile.setIconSize(QSize(60, 33))
+                tile.setCheckable(True)
+                tile.setChecked(key == selected)
+                tile.setCursor(Qt.CursorShape.PointingHandCursor)
+                tile.clicked.connect(lambda _checked, key=key: self._select_hero(picker, key))
+                tiles.addWidget(tile, index // 8, index % 8)
+            tiles.setColumnStretch(8, 1)
+            layout.addLayout(tiles)
+        picker.exec()
 
-    @staticmethod
-    def _details(parent, height):
-        frame = ttk.Frame(parent)
-        frame.pack(fill="x", pady=(6, 0))
-        widget = tk.Text(frame, height=height, wrap="word", background=PANEL, foreground=TEXT,
-                         relief="flat", borderwidth=0, padx=8, pady=6, font=("Microsoft YaHei UI", 10))
-        bar = ttk.Scrollbar(frame, command=widget.yview)
-        widget.configure(state="disabled", yscrollcommand=bar.set)
-        widget.pack(side="left", fill="both", expand=True)
-        bar.pack(side="right", fill="y")
-        return widget
+    def _select_hero(self, picker, key):
+        picker.accept()
+        self.actions.set_hero(key)
 
-    @staticmethod
-    def write_details(widget, value):
-        if widget.get("1.0", "end-1c") == value:
-            return
-        widget.configure(state="normal")
-        widget.delete("1.0", "end")
-        widget.insert("1.0", value)
-        widget.configure(state="disabled")
+    def refresh_header(self):
+        actions = self.actions
+        if self._displayed_hero != actions.hero_key:
+            self._displayed_hero = actions.hero_key
+            hero = actions.data["heroes"][actions.hero_key]
+            attribute, color = ATTRIBUTES[hero["attribute"]]
+            self.hero_face.setPixmap(self.icon(hero.get("icon"), 48, 36))
+            self.hero_name.setText(hero["name"])
+            self.hero_name.setStyleSheet(f"color: {color};")
+            self.hero_attribute.setText(attribute)
+            self.hero_attribute.setStyleSheet(f"color: {color};")
 
-    def _build_equipment(self, title):
-        page = self._tab(title)
-        controls = ttk.Frame(page)
-        controls.pack(fill="x", pady=(0, 5))
-        ttk.Label(controls, textvariable=self.stage_summary, style="Muted.TLabel").pack(side="left")
-        ttk.Checkbutton(controls, text="手动刷新权重", variable=self.manual_refresh).pack(side="right")
-        headings = ("装备", "价格", "装备分支", "单槽边际", "关注") if title == "限时特惠" else (
-            "装备", "全价", "缺件费用", "刷新边际", "关注")
-        frame, tree = table(page, headings, (200, 80, 105, 110, 75), icons=True)
-        tree.tag_configure("watched", foreground=GOLD)
-        ttk.Button(controls, text="关注 / 取消", command=lambda: self.actions.toggle_item(selected(tree))).pack(side="right", padx=5)
-        if title == "限时特惠":
-            self.limited_note = tk.StringVar()
-            ttk.Label(page, textvariable=self.limited_note, style="Metric.TLabel").pack(anchor="w", pady=(0, 5))
-        frame.pack(fill="both", expand=True)
-        detail = self._details(page, 6)
-        tree.bind("<<TreeviewSelect>>", lambda _: self.actions.show_item_detail(title, selected(tree)))
-        tree.bind("<Double-1>", lambda _: self.actions.toggle_item(selected(tree)))
-        self.equipment[title] = (tree, detail)
+        dot_color = "#a2e5b4" if actions.gsi_connected else "#827889"
+        self.connection_dot.setStyleSheet(f"background: {dot_color}; border-radius: 4px;")
+        self.connection_label.setText(actions.connection)
+        next_name = actions.stage_names.get(actions.next_stage, "已结束")
+        self.following.setItemText(0, f"自动 · {next_name}")
+        selections = ((self.current, actions.current_stage), (self.following, actions.next_override))
+        for combo, value in selections:
+            index = combo.findData(value)
+            if combo.currentIndex() != index:
+                with QSignalBlocker(combo):
+                    combo.setCurrentIndex(max(index, 0))
+        for field, value in ((self.gold, actions.gold), (self.luck, actions.luck),
+                             (self.ascension, actions.ascension)):
+            if field.value() != value:
+                with QSignalBlocker(field):
+                    field.setValue(value)
 
-    def _build_relics(self):
-        page = self.relic_page = self._tab("纪念品")
-        row = ttk.Frame(page)
-        row.pack(fill="x", pady=(0, 6))
-        ttk.Label(row, textvariable=self.relic_count, style="Metric.TLabel").pack(side="left")
-        ttk.Button(row, text="切换已拥有", command=lambda: self.actions.toggle_relic(selected(self.relics))).pack(side="right")
-        self.relic_search = tk.StringVar()
-        self.relic_search.trace_add("write", lambda *_: self.actions.schedule_refresh())
-        self._entry(row, "搜索", self.relic_search, 20)
-        frame, self.relics = table(page, ("纪念品", "英雄池", "已拥有"), (210, 100, 85), icons=True)
-        frame.pack(fill="both", expand=True)
-        self.relics.tag_configure("owned", foreground=TEAL)
-        self.relics.bind("<<TreeviewSelect>>", lambda _: self.actions.show_relic_detail(selected(self.relics)))
-        self.relics.bind("<Double-1>", lambda _: self.actions.toggle_relic(selected(self.relics)))
-        self.relic_detail = self._details(page, 6)
+    def set_status(self, text):
+        self.status.setText(text)
+        self.status_changed.emit(text)
 
-    def _build_history(self):
-        page = self._tab("商店记录")
-        row = ttk.Frame(page)
-        row.pack(fill="x", pady=(0, 7))
-        ttk.Button(row, text="读取当前商店", command=self.actions.read_screen).pack(side="left")
-        ttk.Button(row, text="标记 / 取消跳过", command=lambda: self.actions.mark_history(selected(self.history), False)).pack(side="left", padx=5)
-        ttk.Button(row, text="标记 / 取消固定", command=lambda: self.actions.mark_history(selected(self.history), True)).pack(side="left")
-        frame, self.history = table(page, ("识别物品", "时间", "关卡", "位置", "匹配度", "标签"),
-                                    (195, 85, 105, 95, 90, 90), icons=True)
-        frame.pack(fill="both", expand=True)
+    def set_topmost(self, topmost):
+        flag = Qt.WindowType.WindowStaysOnTopHint
+        if bool(self.windowFlags() & flag) != topmost:
+            visible = self.isVisible()
+            self.setWindowFlag(flag, topmost)
+            if visible:
+                self.show()
 
-    def icon(self, path):
+    def icon(self, path, width=36, height=24):
         if not path:
-            return ""
-        if path not in self._images:
-            try:
-                with Image.open(self.assets_root / path) as image:
-                    self._images[path] = ImageTk.PhotoImage(image.convert("RGBA").resize((36, 24), Image.Resampling.LANCZOS))
-            except OSError:
-                self._images[path] = ""
-        return self._images[path]
+            return QPixmap()
+        dpr = self.devicePixelRatioF()
+        key = path, width, height, dpr
+        if key not in self._icons:
+            pixmap = QPixmap(str(self.assets_root / path))
+            if not pixmap.isNull():
+                size = QSize(round(width * dpr), round(height * dpr))
+                pixmap = pixmap.scaled(size, Qt.AspectRatioMode.KeepAspectRatio,
+                                       Qt.TransformationMode.SmoothTransformation)
+                pixmap.setDevicePixelRatio(dpr)
+            self._icons[key] = pixmap
+        return self._icons[key]
+
+    def closeEvent(self, event):
+        if not self._closing:
+            self._closing = True
+            self.actions.close()
+            QApplication.instance().quit()
+        super().closeEvent(event)
 
 
-class CalibrationDialog:
+class SettingsDialog(QDialog):
+    def __init__(self, actions, parent):
+        super().__init__(parent)
+        self.setWindowTitle("迷乱奇境助手设置")
+        self.setMinimumWidth(450)
+        body = QVBoxLayout(self)
+        body.setContentsMargins(14, 12, 14, 12)
+        body.setSpacing(10)
+        title = QLabel("设置")
+        title.setObjectName("dialogTitle")
+        body.addWidget(title)
+
+        connection, controls = self._section("游戏连接")
+        controls.addWidget(_button("安装 GSI 配置", lambda: actions.install_gsi(self)), 0, 0)
+        controls.addWidget(_button("复制 Steam 启动选项", actions.copy_launch_arg), 0, 1)
+        controls.addWidget(_button("载入离线演示", actions.load_demo), 1, 0)
+        controls.addWidget(_button("恢复 GSI 输入", actions.resume_gsi), 1, 1)
+        body.addWidget(connection)
+
+        capture, controls = self._section("读屏与显示")
+        for i, (key, label) in enumerate((
+            ("auto_scan", "游戏前台自动读屏"),
+            ("highlight_enabled", "游戏内高亮"),
+            ("topmost", "面板置顶"),
+        )):
+            checkbox = QCheckBox(label)
+            checkbox.setChecked(bool(getattr(actions, key)))
+            checkbox.toggled.connect(lambda value, key=key: actions.set_setting(key, value))
+            controls.addWidget(checkbox, i, 0)
+        slots = QComboBox()
+        for label, value in (("自动识别", 0), ("固定 3 个成品槽", 3), ("固定 4 个成品槽", 4)):
+            slots.addItem(label, value)
+        slots.setCurrentIndex(max(0, slots.findData(actions.slot_override)))
+        slots.activated.connect(lambda index: actions.set_setting("slot_override", slots.itemData(index)))
+        controls.addWidget(_subtle("商店布局"), 1, 1)
+        controls.addWidget(slots, 2, 1)
+        controls.addWidget(_button("开始校准", actions.begin_calibration, primary=True), 3, 0)
+        controls.addWidget(_button("清除校准", actions.clear_calibration), 3, 1)
+        controls.addWidget(_subtle("校准开始后请在 3 秒内切回 Dota 2 并打开商店。"), 4, 0, 1, 2)
+        body.addWidget(capture)
+
+        status = _subtle(parent.status.text())
+        status.setWordWrap(True)
+        parent.status_changed.connect(status.setText)
+        body.addWidget(status)
+        body.addWidget(_button("关闭", self.accept), alignment=Qt.AlignmentFlag.AlignRight)
+
+    @staticmethod
+    def _section(title):
+        frame, body = _card("settingsCard")
+        label = QLabel(title)
+        label.setObjectName("sectionTitle")
+        body.addWidget(label)
+        controls = QGridLayout()
+        controls.setSpacing(6)
+        controls.setColumnStretch(0, 1)
+        controls.setColumnStretch(1, 1)
+        body.addLayout(controls)
+        return frame, controls
+
+
+class _CalibrationCanvas(QWidget):
+    region_changed = Signal(object)
+
+    def __init__(self, image, rectangles, labels):
+        super().__init__()
+        image = image.convert("RGB")
+        width, height = image.size
+        self.preview = QPixmap.fromImage(QImage(image.tobytes(), width, height, width * 3,
+                                               QImage.Format.Format_RGB888).copy())
+        self.rectangles = rectangles
+        self.labels = labels
+        self.selected = "product_1"
+        self.start = None
+        self.end = None
+        self.setMinimumSize(420, 245)
+        self.setCursor(Qt.CursorShape.CrossCursor)
+
+    def _image_bounds(self):
+        size = self.preview.size().scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        return QRectF((self.width() - size.width()) / 2, (self.height() - size.height()) / 2,
+                      size.width(), size.height())
+
+    @staticmethod
+    def _clamp(position, bounds):
+        return QPointF(min(bounds.right(), max(bounds.left(), position.x())),
+                       min(bounds.bottom(), max(bounds.top(), position.y())))
+
+    def mousePressEvent(self, event):
+        bounds = self._image_bounds()
+        if event.button() == Qt.MouseButton.LeftButton and bounds.contains(event.position()):
+            self.start = self.end = event.position()
+
+    def mouseMoveEvent(self, event):
+        if self.start is not None:
+            self.end = self._clamp(event.position(), self._image_bounds())
+            self.update()
+
+    def mouseReleaseEvent(self, event):
+        if self.start is None or event.button() != Qt.MouseButton.LeftButton:
+            return
+        bounds = self._image_bounds()
+        box = QRectF(self.start, self._clamp(event.position(), bounds)).normalized()
+        self.start = self.end = None
+        if box.width() >= 4 and box.height() >= 4:
+            self.region_changed.emit(NormalizedRect(
+                (box.left() - bounds.left()) / bounds.width(), (box.top() - bounds.top()) / bounds.height(),
+                box.width() / bounds.width(), box.height() / bounds.height(),
+            ))
+        self.update()
+
+    def paintEvent(self, event):
+        bounds = self._image_bounds()
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#100d19"))
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawPixmap(bounds, self.preview, QRectF(self.preview.rect()))
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        for key, rect in self.rectangles.items():
+            color = QColor("#ffbd80" if key.startswith(("product_", "limited_")) else "#a2e5b4")
+            x, y, w, h = rect.as_list()
+            region = QRectF(bounds.x() + x * bounds.width(), bounds.y() + y * bounds.height(),
+                            w * bounds.width(), h * bounds.height())
+            painter.setPen(QPen(QColor("#100d19"), 4))
+            painter.drawRect(region)
+            painter.setPen(QPen(color, 2 if key == self.selected else 1))
+            painter.drawRect(region)
+            caption = self.labels.get(key, key)
+            font = painter.fontMetrics()
+            tag = QRectF(region.left(), region.top(), font.horizontalAdvance(caption) + 10, font.height() + 3)
+            painter.fillRect(tag, QColor("#100d19"))
+            painter.drawText(tag, Qt.AlignmentFlag.AlignCenter, caption)
+        if self.start is not None:
+            painter.setPen(QPen(QColor("#fff4ed"), 2, Qt.PenStyle.DashLine))
+            painter.drawRect(QRectF(self.start, self.end).normalized())
+
+
+class CalibrationDialog(QDialog):
     REGIONS = {
-        "product_1": "成品 1", "product_2": "成品 2", "product_3": "成品 3",
+        "product_1": "成品 1", "product_2": "成品 2", "product_3": "成品 3", "product_4": "成品 4",
+        "limited_1": "特惠 1", "limited_2": "特惠 2",
         "round_foreground": "战斗关卡文字", "round_background": "后台关卡文字",
     }
 
-    def __init__(self, root, image, rectangles, on_save):
-        self.win = tk.Toplevel(root, bg=BG)
-        self.win.title("商店与关卡截图校准")
-        self.win.attributes("-topmost", True)
-        self.rectangles = dict(rectangles)
+    def __init__(self, parent, image, rectangles, on_save):
+        super().__init__(parent)
+        self.setWindowTitle("商店与关卡截图校准")
+        self.setModal(True)
+        self.rectangles = {key: NormalizedRect.from_value(value) for key, value in rectangles.items()}
+        self.labels = dict(self.REGIONS)
+        self.labels.update((key, f"小图标 {key[6:]}") for key in sorted(rectangles) if key.startswith("small_"))
         self.on_save = on_save
-        preview = image.copy()
-        preview.thumbnail((min(1000, root.winfo_screenwidth() - 100),
-                           min(660, root.winfo_screenheight() - 220)))
-        self.width, self.height = preview.size
-        self.preview = ImageTk.PhotoImage(preview)
-        row = ttk.Frame(self.win, padding=7)
-        row.pack(fill="x")
-        self.key = tk.StringVar(value=self.REGIONS["product_1"])
-        self.selector = ttk.Combobox(row, textvariable=self.key, state="readonly", width=17)
-        self.selector.pack(side="left")
-        self._update_choices()
-        ttk.Button(row, text="添加小图标", command=self._add_small).pack(side="left", padx=5)
-        ttk.Button(row, text="清除选区", command=self._remove).pack(side="left")
-        ttk.Button(row, text="保存", command=self._save).pack(side="right")
-        ttk.Label(row, text="拖动框选单个图标或关卡文字", style="Muted.TLabel").pack(side="right", padx=10)
-        self.canvas = tk.Canvas(self.win, width=self.width, height=self.height, highlightthickness=0)
-        self.canvas.pack()
-        self.canvas.create_image(0, 0, image=self.preview, anchor="nw")
-        self.start = None
-        self.canvas.bind("<ButtonPress-1>", self._press)
-        self.canvas.bind("<B1-Motion>", self._drag)
-        self.canvas.bind("<ButtonRelease-1>", self._release)
-        self._draw()
 
-    def _update_choices(self):
-        small = sorted(key for key in self.rectangles if key.startswith("small_"))
-        self.names = {**self.REGIONS, **{key: f"小图标 {key[6:]}" for key in small}}
-        self.selector.configure(values=tuple(self.names.values()))
+        layout = QVBoxLayout(self)
+        row = QHBoxLayout()
+        self.selector = QComboBox()
+        for key, label in self.labels.items():
+            self.selector.addItem(label, key)
+        row.addWidget(self.selector)
+        row.addWidget(_button("添加小图标", self._add_small))
+        row.addWidget(_button("清除选区", self._remove))
+        row.addStretch()
+        row.addWidget(_button("取消", self.reject))
+        row.addWidget(_button("保存", self._save, primary=True))
+        layout.addLayout(row)
+        layout.addWidget(_subtle("选择一个区域，然后在截图上拖动框选单个图标或关卡文字。"))
+        self.canvas = _CalibrationCanvas(image, self.rectangles, self.labels)
+        layout.addWidget(self.canvas, 1)
+        self.selector.currentIndexChanged.connect(self._selection_changed)
+        self.canvas.region_changed.connect(self._set_region)
 
-    def _id(self):
-        return next(key for key, value in self.names.items() if value == self.key.get())
+        available = parent.screen().availableGeometry()
+        self.resize(min(1040, available.width() - 70), min(700, available.height() - 95))
+
+    def _selection_changed(self):
+        self.canvas.selected = self.selector.currentData()
+        self.canvas.update()
 
     def _add_small(self):
-        index = next(i for i in range(1, 1000) if f"small_{i}" not in self.names)
+        index = 1
+        while f"small_{index}" in self.labels:
+            index += 1
         key = f"small_{index}"
-        self.names[key] = f"小图标 {index}"
-        self.selector.configure(values=tuple(self.names.values()))
-        self.key.set(self.names[key])
+        self.labels[key] = f"小图标 {index}"
+        self.selector.addItem(self.labels[key], key)
+        self.selector.setCurrentIndex(self.selector.count() - 1)
 
     def _remove(self):
-        self.rectangles.pop(self._id(), None)
-        self._draw()
+        self.rectangles.pop(self.selector.currentData(), None)
+        self.canvas.update()
 
-    def _press(self, event):
-        self.start = (event.x, event.y)
-
-    def _drag(self, event):
-        if self.start is None:
-            return
-        self.canvas.delete("draft")
-        self.canvas.create_rectangle(*self.start, event.x, event.y, outline=GOLD, width=2, tags="draft")
-
-    def _release(self, event):
-        if self.start is None:
-            return
-        x0, x1 = sorted((self.start[0], max(0, min(self.width, event.x))))
-        y0, y1 = sorted((self.start[1], max(0, min(self.height, event.y))))
-        if x1 - x0 >= 4 and y1 - y0 >= 4:
-            self.rectangles[self._id()] = NormalizedRect(x0 / self.width, y0 / self.height,
-                                                         (x1 - x0) / self.width, (y1 - y0) / self.height)
-        self.start = None
-        self._draw()
-
-    def _draw(self):
-        self.canvas.delete("region", "draft")
-        for key, rect in self.rectangles.items():
-            x, y, w, h = rect.as_list()
-            color = GOLD if key.startswith("product") else TEAL
-            self.canvas.create_rectangle(x * self.width, y * self.height, (x + w) * self.width,
-                                         (y + h) * self.height, outline=color, width=2, tags="region")
-            self.canvas.create_text(x * self.width + 4, y * self.height + 2, text=self.names[key],
-                                    fill=color, anchor="nw", tags="region")
+    def _set_region(self, rect):
+        self.rectangles[self.selector.currentData()] = rect
 
     def _save(self):
-        self.on_save(self.rectangles)
-        self.win.destroy()
-
-
-class Hud:
-    def __init__(self, root):
-        self.window = tk.Toplevel(root, bg=PANEL)
-        self.window.withdraw()
-        self.window.overrideredirect(True)
-        self.window.attributes("-topmost", True)
-        self.window.attributes("-alpha", 0.94)
-        self.title = tk.Label(self.window, background=PANEL, foreground=TEAL, anchor="w",
-                              font=("Microsoft YaHei UI", 11, "bold"))
-        self.title.pack(fill="x", padx=10, pady=(6, 0))
-        self.text = tk.Label(self.window, background=PANEL, foreground=TEXT, justify="left", anchor="w",
-                             font=("Microsoft YaHei UI", 10), wraplength=335)
-        self.text.pack(fill="x", padx=10, pady=(2, 7))
-        self.visible = False
-
-    def show(self, area, title, value):
-        self.title.configure(text=title)
-        self.text.configure(text=value)
-        x = area.left + max(0, area.width - 365)
-        y = area.top + min(80, max(0, area.height - 140))
-        self.window.geometry(f"{min(350, area.width)}x{self.window.winfo_reqheight()}{x:+d}{y:+d}")
-        if not self.visible:
-            self.window.update_idletasks()
-            make_click_through(self.window)
-            self.window.state("normal")
-            make_click_through(self.window)
-            self.visible = True
-
-    def hide(self):
-        if self.visible:
-            self.window.withdraw()
-            self.visible = False
+        self.on_save(dict(self.rectangles))
+        self.accept()

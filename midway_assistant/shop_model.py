@@ -174,6 +174,29 @@ def _component_pool(items: Mapping[str, Any], roots: Iterable[str]) -> dict[str,
     return all_items
 
 
+def _min_offer_price(
+    data: Mapping[str, Any],
+    item: str,
+    plan: PurchasePlan,
+    fallback_cost: int | None,
+) -> int | None:
+    items = data["items"]
+    prices: list[int] = []
+    for part in (*plan.purchases, *plan.required_offers, *plan.missing):
+        cost = items.get(part, {}).get("cost")
+        if isinstance(cost, int) and cost > 0:
+            prices.append(cost)
+    for recipe in items.get(item, {}).get("recipes", ()):
+        scroll_cost = recipe.get("scrollCost")
+        if isinstance(scroll_cost, int) and scroll_cost > 0 and recipe_scroll_id(item, recipe) in plan.scrolls:
+            prices.append(scroll_cost)
+    if prices:
+        return min(prices)
+    if plan.total_cost is not None and plan.total_cost > 0:
+        return plan.total_cost
+    return fallback_cost
+
+
 def shop_weights(
     data: Mapping[str, Any],
     hero: str,
@@ -200,18 +223,26 @@ def shop_weights(
     weights = dict.fromkeys(fixed, 0.0)
     for item in candidates:
         definition = items.get(item, {})
-        price = definition.get("cost")
-        if item in weights or not _in_stage(price, stage_rules):
+        raw_cost = definition.get("cost")
+        if item in weights:
+            continue
+
+        usable = {key: count for key, count in inventory.items() if key != item}
+        plan = purchase_plan(data, item, usable, available=())
+        # An item enters the stage price window when its cheapest missing component fits.
+        min_price = _min_offer_price(data, item, plan, raw_cost)
+        if not _in_stage(min_price, stage_rules):
             continue
 
         is_antique = item in antiques
         weight = rules["antique"] if is_antique else 1.0
         recipes = [Counter(_components(recipe)) for recipe in definition.get("recipes", ())]
-        has_component = any(parts.keys() & inventory.keys() for parts in recipes)
+        has_component = any(parts.keys() & inventory.keys() for parts in recipes) or bool(plan.used_inventory)
         complete = any(
             parts and all(inventory.get(part, 0) >= count for part, count in parts.items())
             for parts in recipes
         )
+        price = min_price if min_price is not None else raw_cost
         if has_component:
             upgrade_weight = rules["upgrade"]
             if is_antique:
@@ -221,19 +252,21 @@ def shop_weights(
                 excluded = definition.get("excludedInCraftables", False)
                 weight *= rules["craft"] if excluded else rules["recipe"]
 
-            # Existing copies are not payment for another offer of the same item.
-            usable = {key: count for key, count in inventory.items() if key != item}
-            plan = purchase_plan(data, item, usable, available=(item,))
-            if plan.total_cost is not None:
-                price = plan.total_cost
+            direct_plan = purchase_plan(data, item, usable, available=(item,))
+            if direct_plan.total_cost is not None:
+                price = min(price, direct_plan.total_cost) if price is not None else direct_plan.total_cost
 
-        if price > gold:
+        if price is not None and price > gold:
             weight *= rules["affordableManual"] if manual else rules["affordableAuto"]
         if item in skipped:
             weight *= rules["skipped"]
         elif item in seen:
             weight *= rules["seen"]
-        if item in upgraded_components and price * 100 <= gold * rules["lowCostPct"]:
+        if (
+            (item in upgraded_components or (has_component and raw_cost is not None))
+            and raw_cost is not None
+            and raw_cost * 100 <= gold * rules["lowCostPct"]
+        ):
             weight *= rules["lowCost"]
         weights[item] = weight
     return weights

@@ -1,26 +1,42 @@
-"""Match shop icons and draw their calibrated outlines on a click-through overlay."""
+"""Recognize Midway shop items and the souvenir HUD."""
 
 from __future__ import annotations
 
-import ctypes
-import os
-import tkinter as tk
+import math
 from collections.abc import Iterable, Mapping
-from ctypes import wintypes
 from dataclasses import dataclass
-from functools import cache
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-from .screen import ClientArea, NormalizedRect, _signature, _user32
+from .screen import NormalizedRect
 
 
 ICON_SIZE = (24, 16)
-TRANSPARENT_COLOR = "#010203"
-GOLD = "#ffc847"
-CYAN = "#48e8f2"
+SOUVENIR_SIZE = 24
+SOUVENIR_ROI = NormalizedRect(0.71, 0.89, 0.23, 0.105)
+_RELIC_PREFIX = "item_dark_carnival_relic_"
+_SOUVENIR_GRID = np.arange(SOUVENIR_SIZE) - (SOUVENIR_SIZE - 1) / 2
+_SOUVENIR_MASK = _SOUVENIR_GRID[:, None] ** 2 + _SOUVENIR_GRID[None, :] ** 2 <= 9 ** 2
+_MASK_Y, _MASK_X = np.nonzero(_SOUVENIR_MASK)
+_SAMPLE_Y, _SAMPLE_X = np.nonzero(_SOUVENIR_MASK & (np.arange(SOUVENIR_SIZE)[:, None] % 3 == 1)
+                                  & (np.arange(SOUVENIR_SIZE)[None, :] % 3 == 1))
+
+# Measured on 16:9 Midway shop captures (normalized to 960x540 base coordinates).
+LAYOUT_3_SLOTS = tuple((x / 960.0, 106.0 / 540.0, 36.0 / 960.0, 26.0 / 540.0) for x in (253.0, 404.0, 555.0))
+LAYOUT_4_SLOTS = tuple((x / 960.0, 106.0 / 540.0, 36.0 / 960.0, 26.0 / 540.0) for x in (177.0, 328.0, 479.0, 630.0))
+
+
+def _icon_background(rgba: Image.Image) -> Image.Image:
+    bg = Image.new("RGBA", rgba.size, (15, 12, 20, 255))
+    bg.alpha_composite(rgba)
+    return bg.convert("RGB")
+
+
+def _thumbnail_rgb(image: Image.Image, size: tuple[int, int]) -> np.ndarray:
+    resized = image.resize(size, Image.Resampling.BILINEAR)
+    return np.asarray(resized, dtype=np.float32) / 255.0
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -30,16 +46,23 @@ class IconTemplate:
     visible: np.ndarray
     centered: np.ndarray
     magnitude: float
+    rgb: np.ndarray
+    souvenir_rgb: np.ndarray | None = None
 
     @classmethod
     def from_image(cls, name: str, image: Image.Image) -> IconTemplate:
-        sample = np.asarray(image.convert("RGBA").resize(ICON_SIZE, Image.Resampling.LANCZOS))
+        rgba = image.convert("RGBA")
+        sample = np.asarray(rgba.resize(ICON_SIZE, Image.Resampling.LANCZOS))
         visible = sample[:, :, 3] >= 128
         if not visible.any():
             raise ValueError(f"Icon template {name!r} has no visible pixels.")
         pixels = sample[:, :, :3][visible].astype(np.float32) / 255.0
         centered = pixels - pixels.mean(axis=0)
-        return cls(name, pixels, visible, centered, float(np.linalg.norm(centered)))
+        rgb = _icon_background(rgba)
+        return cls(
+            name, pixels, visible, centered, float(np.linalg.norm(centered)),
+            _thumbnail_rgb(rgb, ICON_SIZE), _thumbnail_rgb(rgb, (SOUVENIR_SIZE, SOUVENIR_SIZE)),
+        )
 
     @classmethod
     def load(cls, name: str, path: str | Path) -> IconTemplate:
@@ -63,9 +86,110 @@ class IconMatch:
     score: float
 
 
+@dataclass(frozen=True, slots=True)
+class DetectedShopIcon:
+    slot: str
+    item: str
+    rect: NormalizedRect
+    score: float
+    kind: str  # "product" | "part" | "limited" | "souvenir"
+
+
+@dataclass(frozen=True, slots=True)
+class ShopScanResult:
+    slot_count: int
+    icons: tuple[DetectedShopIcon, ...]
+
+    @property
+    def products(self) -> tuple[DetectedShopIcon, ...]:
+        return tuple(icon for icon in self.icons if icon.kind == "product")
+
+
+def _overlaps(a: NormalizedRect, b: NormalizedRect | None) -> bool:
+    if b is None:
+        return False
+    return (
+        a.x < b.x + b.width
+        and a.x + a.width > b.x
+        and a.y < b.y + b.height
+        and a.y + a.height > b.y
+    )
+
+
+def _mean_squared_errors(samples: np.ndarray, templates: np.ndarray) -> np.ndarray:
+    sample_energy = np.einsum("ij,ij->i", samples, samples)
+    template_energy = np.einsum("ij,ij->i", templates, templates)
+    errors = samples @ templates.T
+    errors *= -2
+    errors += sample_energy[:, None]
+    errors += template_energy
+    return np.maximum(errors / samples.shape[1], 0.0)
+
+
+def _souvenir_refine_positions(
+    errors: np.ndarray, grid_shape: tuple[int, int], preferred: list[int], pixels_shape: tuple[int, int],
+) -> np.ndarray:
+    """Keep spatially distinct coarse hits and refine around their two-pixel grid positions."""
+    best = errors.min(axis=1)
+    if preferred:
+        rank = np.minimum(best, errors[:, preferred].min(axis=1) - 0.004)
+    else:
+        rank = best
+
+    viable = np.flatnonzero(best <= 0.21 ** 2)
+    available = np.ones(grid_shape, dtype=bool)
+    refine = np.zeros(pixels_shape, dtype=bool)
+    remaining = 24
+    for index in viable[np.argsort(rank[viable])]:
+        y, x = divmod(int(index), grid_shape[1])
+        if not available[y, x]:
+            continue
+        available[max(0, y - 2):y + 3, max(0, x - 2):x + 3] = False
+        refine[max(0, 2 * y - 1):2 * y + 2, max(0, 2 * x - 1):2 * x + 2] = True
+        remaining -= 1
+        if remaining == 0:
+            break
+    return np.argwhere(refine)
+
+
 class ShopHighlighter:
-    def __init__(self, templates: Iterable[IconTemplate]) -> None:
-        self.templates = tuple(templates)
+    def __init__(
+        self, templates: Iterable[IconTemplate], *, relic_templates: Iterable[IconTemplate] | None = None,
+    ) -> None:
+        original = tuple(templates)
+        supplied_relics = tuple(relic_templates) if relic_templates is not None else ()
+        self.templates = (*original, *supplied_relics)
+        relics = {tpl.name: tpl for tpl in original if tpl.name.startswith(_RELIC_PREFIX)}
+        self._by_name = {tpl.name: tpl for tpl in original if tpl.name not in relics}
+        if relic_templates is not None:
+            relics.update((tpl.name, tpl) for tpl in supplied_relics)
+        elif not relics:
+            relics = self._by_name
+        self._atlas_cache: dict[tuple[str, ...], tuple[tuple[str, ...], np.ndarray]] = {}
+        self._souvenir_keys = tuple(key for key, tpl in relics.items() if tpl.souvenir_rgb is not None)
+        self._souvenir_atlas = None
+        if self._souvenir_keys:
+            stack = np.stack([relics[key].souvenir_rgb for key in self._souvenir_keys])
+            self._souvenir_atlas = (
+                np.ascontiguousarray(stack[:, _SAMPLE_Y, _SAMPLE_X].reshape(len(stack), -1)),
+                np.ascontiguousarray(stack[:, _MASK_Y, _MASK_X].reshape(len(stack), -1)),
+            )
+
+    def _atlas(self, candidate_names: Iterable[str] | None = None) -> tuple[tuple[str, ...], np.ndarray | None]:
+        if candidate_names is None:
+            keys = tuple(sorted(self._by_name))
+        else:
+            keys = tuple(sorted(set(candidate_names) & self._by_name.keys()))
+        if not keys:
+            return (), None
+        cached = self._atlas_cache.get(keys)
+        if cached is None:
+            if len(self._atlas_cache) > 12:
+                self._atlas_cache.clear()
+            stack = np.stack([self._by_name[k].rgb for k in keys]).astype(np.float32)
+            cached = (keys, stack)
+            self._atlas_cache[keys] = cached
+        return cached
 
     def find_matches(
         self,
@@ -87,97 +211,325 @@ class ShopHighlighter:
                 matches[name] = best
         return matches
 
-
-@cache
-def _native_style_functions():
-    user32 = _user32()
-    pointer_suffix = "LongPtrW" if ctypes.sizeof(ctypes.c_void_p) == 8 else "LongW"
-    return (
-        _signature(user32, "GetAncestor", wintypes.HWND, wintypes.HWND, wintypes.UINT),
-        _signature(user32, f"GetWindow{pointer_suffix}", ctypes.c_ssize_t, wintypes.HWND, ctypes.c_int),
-        _signature(user32, f"SetWindow{pointer_suffix}", ctypes.c_ssize_t, wintypes.HWND, ctypes.c_int,
-                   ctypes.c_ssize_t),
-        _signature(user32, "SetLayeredWindowAttributes", wintypes.BOOL, wintypes.HWND, wintypes.DWORD,
-                   wintypes.BYTE, wintypes.DWORD),
-        _signature(user32, "SetWindowPos", wintypes.BOOL, wintypes.HWND, wintypes.HWND, ctypes.c_int,
-                   ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT),
-    )
-
-
-def make_click_through(window: tk.Tk | tk.Toplevel, transparent_color: str | None = None) -> int | None:
-    """Apply non-activating click-through styles to a Windows Tk toplevel."""
-    if os.name != "nt":
-        return None
-    if transparent_color is not None:
-        window.attributes("-transparentcolor", transparent_color)
-    window.update_idletasks()
-    client = window.winfo_id()
-    get_ancestor, get_style, set_style, set_layered, _ = _native_style_functions()
-    hwnd = get_ancestor(client, 2) or client
-    ex_style = -20
-    layered, transparent, no_activate, tool_window, app_window = 0x80000, 0x20, 0x08000000, 0x80, 0x40000
-    style = get_style(hwnd, ex_style)
-    desired = (style | layered | transparent | no_activate | tool_window) & ~app_window
-    ctypes.set_last_error(0)
-    if not set_style(hwnd, ex_style, desired) and ctypes.get_last_error():
-        raise ctypes.WinError(ctypes.get_last_error())
-    if transparent_color is None and not style & layered:
-        if not set_layered(hwnd, 0, 255, 0x02):  # LWA_ALPHA
-            raise ctypes.WinError(ctypes.get_last_error())
-    return hwnd
-
-
-class ClickThroughOverlay:
-    """Keep a color-key canvas above the active game client without capturing clicks."""
-
-    def __init__(self, root: tk.Tk) -> None:
-        self._window = tk.Toplevel(root, background=TRANSPARENT_COLOR)
-        self._window.withdraw()
-        self._window.overrideredirect(True)
-        self._window.attributes("-topmost", True)
-        self._canvas = tk.Canvas(self._window, background=TRANSPARENT_COLOR, highlightthickness=0, borderwidth=0)
-        self._canvas.pack(fill="both", expand=True)
-        self._visible = False
-        self._rendered: tuple | None = None
-
-    def show(
+    def scan_souvenirs(
         self,
-        area: ClientArea,
-        gold_boxes: Iterable[NormalizedRect] = (),
-        cyan_boxes: Iterable[NormalizedRect] = (),
-    ) -> None:
-        gold, cyan = tuple(gold_boxes), tuple(cyan_boxes)
-        if os.name != "nt" or not (gold or cyan):
-            self.hide()
-            return
-        rendered = area, gold, cyan
-        if rendered == self._rendered:
-            return
+        image: Image.Image,
+        candidate_relics: Iterable[str] | None = None,
+        blocked: NormalizedRect | None = None,
+    ) -> list[DetectedShopIcon]:
+        """Find souvenirs across the bottom-right HUD, including a second row."""
+        width, height = image.size
+        if self._souvenir_atlas is None or height <= 0 or abs(width / height - 16.0 / 9.0) > 0.08:
+            return []
 
-        if not self._visible:
-            self._window.geometry(f"{area.width}x{area.height}+0+0")
-            make_click_through(self._window, TRANSPARENT_COLOR)
-            # Tk's normal state maps the wrapper without transferring focus.
-            self._window.state("normal")
-        hwnd = make_click_through(self._window, TRANSPARENT_COLOR)
-        set_position = _native_style_functions()[-1]
-        no_activate_show = 0x0010 | 0x0040
-        if not set_position(hwnd, -1, area.left, area.top, area.width, area.height, no_activate_show):
-            self.hide()
-            raise ctypes.WinError(ctypes.get_last_error())
+        preferred_names = set(candidate_relics or ())
+        preferred = [idx for idx, name in enumerate(self._souvenir_keys) if name in preferred_names]
+        coarse_atlas, dense_atlas = self._souvenir_atlas
+        left, top, right, bottom = SOUVENIR_ROI.pixel_bounds(width, height)
+        roi = image.crop((left, top, right, bottom)).convert("RGB")
+        base_left, base_top, base_right, base_bottom = SOUVENIR_ROI.pixel_bounds(960, 540)
+        scales = []
+        coarse = []
+        for diameter in range(18, 30):
+            scale = SOUVENIR_SIZE / diameter
+            scaled_w = round((base_right - base_left) * scale)
+            scaled_h = round((base_bottom - base_top) * scale)
+            pixels = _thumbnail_rgb(roi, (scaled_w, scaled_h))
+            ys = np.arange(0, scaled_h - SOUVENIR_SIZE + 1, 2)
+            xs = np.arange(0, scaled_w - SOUVENIR_SIZE + 1, 2)
+            samples = pixels[ys[:, None, None] + _SAMPLE_Y, xs[None, :, None] + _SAMPLE_X]
+            coarse.append(samples.reshape(len(ys) * len(xs), -1))
+            scales.append((pixels, (len(ys), len(xs))))
 
-        self._canvas.delete("all")
-        for boxes, color in ((gold, GOLD), (cyan, CYAN)):
-            for region in boxes:
-                left, top, right, bottom = region.pixel_bounds(area.width, area.height)
-                self._canvas.create_rectangle(left, top, right - 1, bottom - 1, outline=color, width=2)
-        self._visible = True
-        self._rendered = rendered
+        locations: list[NormalizedRect] = []
+        dense = []
+        coarse_errors = _mean_squared_errors(np.concatenate(coarse), coarse_atlas)
+        offset = 0
+        for coarse_samples, (pixels, grid_shape) in zip(coarse, scales):
+            next_offset = offset + len(coarse_samples)
+            scaled_h, scaled_w = pixels.shape[:2]
+            positions = _souvenir_refine_positions(
+                coarse_errors[offset:next_offset], grid_shape, preferred,
+                (scaled_h - SOUVENIR_SIZE + 1, scaled_w - SOUVENIR_SIZE + 1),
+            )
+            offset = next_offset
+            dx, dy = (right - left) / scaled_w, (bottom - top) / scaled_h
+            for y, x in positions:
+                rect = NormalizedRect(
+                    (left + x * dx) / width, (top + y * dy) / height,
+                    SOUVENIR_SIZE * dx / width, SOUVENIR_SIZE * dy / height,
+                )
+                if not _overlaps(rect, blocked):
+                    locations.append(rect)
+                    dense.append(pixels[y + _MASK_Y, x + _MASK_X].ravel())
 
-    def hide(self) -> None:
-        self._window.withdraw()
-        self._visible = False
-        self._rendered = None
+        if not dense:
+            return []
+        errors = _mean_squared_errors(np.stack(dense), dense_atlas)
+        first = errors.argmin(axis=1)
+        samples = np.arange(len(locations))
+        best_error = np.sqrt(errors[samples, first])
+        errors[samples, first] = np.inf
+        gap = np.sqrt(errors.min(axis=1)) - best_error
 
-    def close(self) -> None:
-        self._window.destroy()
+        # Suppress duplicate windows across sizes using both center coordinates.
+        accepted: list[tuple[int, float, NormalizedRect]] = []
+        centers: list[tuple[float, float, float]] = []
+        for idx in np.argsort(best_error):
+            if best_error[idx] > 0.145:
+                break
+            if gap[idx] < 0.017:
+                continue
+            rect = locations[idx]
+            cx = (rect.x + rect.width / 2) * width
+            cy = (rect.y + rect.height / 2) * height
+            radius = rect.width * width / 2
+            if any(math.hypot(cx - x, cy - y) < max(radius, r) for x, y, r in centers):
+                continue
+            centers.append((cx, cy, radius))
+            accepted.append((int(first[idx]), float(best_error[idx]), rect))
+
+        accepted.sort(key=lambda match: (match[2].y, match[2].x))
+        return [
+            DetectedShopIcon(f"souvenir_{idx}", self._souvenir_keys[key], rect, 1.0 - error, "souvenir")
+            for idx, (key, error, rect) in enumerate(accepted, 1)
+        ]
+
+    def _match_top_slot(
+        self,
+        image: Image.Image,
+        cx: float,
+        cy: float,
+        rw: float,
+        rh: float,
+        keys: tuple[str, ...],
+        atlas: np.ndarray,
+        max_error: float = 0.135,
+        min_gap: float = 0.018,
+    ) -> tuple[str, float, NormalizedRect] | None:
+        width, height = image.size
+        x, y, w, h = cx * width, cy * height, rw * width, rh * height
+        patches: list[tuple[np.ndarray, tuple[int, int, int, int]]] = []
+        for scale in (0.94, 1.0, 1.06):
+            hw, hh = w * scale / 2.0, h * scale / 2.0
+            for dx, dy in ((0.0, 0.0), (-0.08, 0.0), (0.08, 0.0), (0.0, -0.07), (0.0, 0.07)):
+                px, py = x + dx * w, y + dy * h
+                left = max(0, round(px - hw))
+                top = max(0, round(py - hh))
+                right = min(width, round(px + hw))
+                bottom = min(height, round(py + hh))
+                if right - left < 8 or bottom - top < 8:
+                    continue
+                crop = image.crop((left, top, right, bottom)).convert("RGB").resize(ICON_SIZE, Image.Resampling.BILINEAR)
+                patches.append((np.asarray(crop, dtype=np.float32) / 255.0, (left, top, right, bottom)))
+        if not patches:
+            return None
+
+        best_per_item = np.full(len(keys), np.inf, dtype=np.float32)
+        best_box_per_item = [patches[0][1]] * len(keys)
+        for patch, box in patches:
+            errors = np.sqrt(np.mean((atlas - patch) ** 2, axis=(1, 2, 3)))
+            improved = errors < best_per_item
+            if np.any(improved):
+                best_per_item = np.where(improved, errors, best_per_item)
+                for idx in np.flatnonzero(improved):
+                    best_box_per_item[int(idx)] = box
+
+        order = np.argsort(best_per_item)
+        first = int(order[0])
+        second = int(order[1]) if len(order) > 1 else first
+        best_err = float(best_per_item[first])
+        runner_err = float(best_per_item[second]) if second != first else 1.0
+        if best_err > max_error or (runner_err - best_err) < min_gap:
+            return None
+        left, top, right, bottom = best_box_per_item[first]
+        rect = NormalizedRect(left / width, top / height, (right - left) / width, (bottom - top) / height)
+        return keys[first], max(0.0, 1.0 - best_err), rect
+
+    def _scan_vertical_strip(
+        self,
+        image: Image.Image,
+        strip_cx: float,
+        y_start: float,
+        y_end: float,
+        candidate_items: Iterable[str],
+        all_keys: tuple[str, ...],
+        all_atlas: np.ndarray,
+        slot_prefix: str,
+        kind: str,
+        blocked: NormalizedRect | None = None,
+        max_per_item: int = 3,
+    ) -> list[DetectedShopIcon]:
+        """Slide vertically along a shop column to find component or limited-time icons."""
+        wanted = sorted(set(candidate_items) & self._by_name.keys())
+        if not wanted:
+            return []
+        width, height = image.size
+        unit = width / 960.0
+        if unit < 0.5:
+            return []
+        strip_w = 38
+        x0 = max(0, round(strip_cx * width - 19.0 * unit))
+        x1 = min(width, x0 + round(strip_w * unit))
+        y0 = max(0, round(y_start * height))
+        y1 = min(height, round(y_end * height))
+        if x1 - x0 < 16 or y1 - y0 < 24 * unit:
+            return []
+
+        strip_h = max(24, round((y1 - y0) / unit))
+        strip = image.crop((x0, y0, x1, y1)).convert("RGB").resize((strip_w, strip_h), Image.Resampling.BILINEAR)
+        pixels = np.asarray(strip, dtype=np.float32) / 255.0
+
+        # Limited-time icons are smaller than the recipe component icons.
+        icon_w, icon_h = (28, 20) if kind == "limited" else (31, 22)
+        if strip_h <= icon_h + 1:
+            return []
+        sy = ((np.arange(1, 16, 3) + 0.5) * icon_h / 16.0).astype(int)
+        sx = ((np.arange(1, 24, 3) + 0.5) * icon_w / 24.0).astype(int)
+        ys = np.arange(strip_h - icon_h)[:, None] + sy
+        x_offsets = np.arange(1, strip_w - icon_w)
+        windows = pixels[ys[:, :, None], sx[None, None, :] + x_offsets[:, None, None, None]]
+
+        found: list[DetectedShopIcon] = []
+        for item_key in wanted:
+            ref = self._by_name[item_key].rgb
+            diff = windows - ref[1::3, 1::3]
+            coarse_mse = np.mean(diff * diff, axis=(2, 3, 4))
+            for hit_idx in range(max_per_item):
+                ox, yy = np.unravel_index(int(coarse_mse.argmin()), coarse_mse.shape)
+                if float(coarse_mse[ox, yy]) > 0.165 ** 2:
+                    break
+                coarse_mse[:, max(0, yy - 20) : yy + 21] = np.inf
+                best_refine = None
+                base_left = int(x_offsets[ox])
+                for left in range(max(0, base_left - 1), min(strip_w - icon_w, base_left + 2) + 1):
+                    for top in range(max(0, yy - 2), min(strip_h - icon_h, yy + 2) + 1):
+                        patch_img = strip.crop((left, top, left + icon_w, top + icon_h)).resize(
+                            ICON_SIZE, Image.Resampling.BILINEAR
+                        )
+                        patch = np.asarray(patch_img, dtype=np.float32) / 255.0
+                        mse = float(np.mean((ref - patch) ** 2))
+                        if best_refine is None or mse < best_refine[0]:
+                            best_refine = (mse, left, top, patch)
+                if best_refine is None:
+                    continue
+                mse, left, top, patch = best_refine
+                if mse > 0.138 ** 2:
+                    continue
+                # Verify against the full item atlas so unrelated icons don't false-trigger.
+                errs = np.sqrt(np.mean((all_atlas - patch) ** 2, axis=(1, 2, 3)))
+                order = np.argsort(errs)
+                first = int(order[0])
+                second = int(order[1]) if len(order) > 1 else first
+                if all_keys[first] != item_key:
+                    continue
+                gap = float(errs[second] - errs[first]) if second != first else 1.0
+                if gap < 0.016:
+                    continue
+                nx = max(0.0, (x0 + left * unit) / width)
+                ny = max(0.0, (y0 + top * unit) / height)
+                nw = min(1.0 - nx, (icon_w * unit) / width)
+                nh = min(1.0 - ny, (icon_h * unit) / height)
+                rect = NormalizedRect(nx, ny, nw, nh)
+                if _overlaps(rect, blocked):
+                    continue
+                found.append(
+                    DetectedShopIcon(
+                        slot=f"{slot_prefix}_{item_key}_{hit_idx}",
+                        item=item_key,
+                        rect=rect,
+                        score=max(0.0, 1.0 - float(errs[first])),
+                        kind=kind,
+                    )
+                )
+        found.sort(key=lambda icon: icon.rect.y)
+        return found
+
+    def scan_shop(
+        self,
+        image: Image.Image,
+        *,
+        product_candidates: Iterable[str],
+        items_catalog: Mapping[str, Mapping],
+        limited_candidates: Iterable[str],
+        wanted_components: Iterable[str] = (),
+        blocked: NormalizedRect | None = None,
+        slot_count: int | None = None,
+    ) -> ShopScanResult | None:
+        """Read a 16:9 shop, optionally restricting detection to one slot count."""
+        width, height = image.size
+        if height <= 0 or abs(width / height - 16.0 / 9.0) > 0.08:
+            return None
+        prod_keys, prod_atlas = self._atlas(product_candidates)
+        all_keys, all_atlas = self._atlas()
+        if prod_atlas is None or all_atlas is None or len(prod_keys) < 2:
+            return None
+
+        best_layout: tuple[int, list[tuple[int, float, float, str, float, NormalizedRect]]] | None = None
+        for count, layout in ((4, LAYOUT_4_SLOTS), (3, LAYOUT_3_SLOTS)):
+            if slot_count is not None and count != slot_count:
+                continue
+            hits: list[tuple[int, float, float, str, float, NormalizedRect]] = []
+            for idx, (cx, cy, rw, rh) in enumerate(layout):
+                probe = NormalizedRect(cx - rw / 2, cy - rh / 2, rw, rh)
+                if _overlaps(probe, blocked):
+                    continue
+                matched = self._match_top_slot(image, cx, cy, rw, rh, prod_keys, prod_atlas)
+                if matched is not None:
+                    item_key, score, rect = matched
+                    hits.append((idx, cx, cy, item_key, score, rect))
+            if not hits:
+                continue
+            avg_score = sum(hit[4] for hit in hits) / len(hits)
+            if best_layout is None or (len(hits), avg_score) > (
+                len(best_layout[1]),
+                sum(hit[4] for hit in best_layout[1]) / len(best_layout[1]),
+            ):
+                best_layout = (count, hits)
+
+        if best_layout is None:
+            return None
+
+        slot_count, prod_hits = best_layout
+        layout = LAYOUT_4_SLOTS if slot_count == 4 else LAYOUT_3_SLOTS
+        detected: list[DetectedShopIcon] = []
+        wanted_set = set(wanted_components)
+
+        for idx, _cx, _cy, item_key, score, rect in prod_hits:
+            detected.append(DetectedShopIcon(f"product_{idx + 1}", item_key, rect, score, "product"))
+
+        # Wanted base parts can appear under products with different immediate recipe parts.
+        if wanted_set:
+            for idx, (cx, _cy, _rw, _rh) in enumerate(layout):
+                detected.extend(
+                    self._scan_vertical_strip(
+                        image,
+                        strip_cx=cx - 46.0 / 960.0,
+                        y_start=140.0 / 540.0,
+                        y_end=450.0 / 540.0,
+                        candidate_items=wanted_set,
+                        all_keys=all_keys,
+                        all_atlas=all_atlas,
+                        slot_prefix=f"part_{idx + 1}",
+                        kind="part",
+                        blocked=blocked,
+                    )
+                )
+
+        detected.extend(
+            self._scan_vertical_strip(
+                image,
+                strip_cx=layout[-1][0] + 107.5 / 960.0,
+                y_start=152.0 / 540.0,
+                y_end=350.0 / 540.0,
+                candidate_items=set(limited_candidates) | {"item_aghanims_shard"},
+                all_keys=all_keys,
+                all_atlas=all_atlas,
+                slot_prefix="limited",
+                kind="limited",
+                blocked=blocked,
+                max_per_item=1,
+            )
+        )
+
+        return ShopScanResult(slot_count=slot_count, icons=tuple(detected))

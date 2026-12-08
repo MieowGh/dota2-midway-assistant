@@ -95,8 +95,43 @@ def parse_round_text(text: str, stage_names: Mapping[int, str] | None = None) ->
     return candidates.pop() or None
 
 
+DEFAULT_HEADER_TITLE = NormalizedRect(0.452, 0.003, 0.096, 0.049)
+DEFAULT_HEADER_SUBTITLE = NormalizedRect(0.455, 0.0656, 0.093, 0.0109)
+
+
+def _is_backstage(text: str) -> bool:
+    compact = _compact_label(text)
+    return "后台" in compact or "backstage" in compact
+
+
+def parse_header_texts(
+    title_text: str,
+    subtitle_text: str,
+    stage_names: Mapping[int, str] | None = None,
+) -> tuple[int | None, str]:
+    """Return (completed_stage_index, phase) from the Midway top header."""
+    if _is_backstage(title_text):
+        upcoming = parse_round_text(subtitle_text, stage_names)
+        if upcoming is not None and upcoming > 1:
+            return upcoming - 1, "backstage"
+        return None, "backstage"
+    active = parse_round_text(title_text, stage_names)
+    if active is not None:
+        return (active - 1 if active > 1 else None), "combat"
+    return None, "unknown"
+
+
 class OcrUnavailable(RuntimeError):
     pass
+
+
+def _prepare_ocr_image(image: Image.Image, scale: int, border: int) -> Image.Image:
+    grayscale = ImageOps.invert(ImageOps.autocontrast(image.convert("L")))
+    resize_factor = min(scale, 2500 / max(grayscale.size))
+    if resize_factor != 1:
+        size = tuple(max(1, round(dimension * resize_factor)) for dimension in grayscale.size)
+        grayscale = grayscale.resize(size, Image.Resampling.BICUBIC)
+    return ImageOps.expand(grayscale, border=border, fill=255).convert("RGBA")
 
 
 class RoundOcr:
@@ -115,15 +150,10 @@ class RoundOcr:
         self._process: subprocess.Popen[str] | None = None
         self._responses: queue.Queue[str | None] = queue.Queue()
 
-    def recognize(self, image: Image.Image) -> str:
+    def recognize(self, image: Image.Image, *, scale: int = 4, border: int = 16) -> str:
         """Return raw OCR text from a calibrated round label image."""
-        grayscale = ImageOps.autocontrast(ImageOps.grayscale(image))
-        scale = min(3, 2500 / max(grayscale.size))
-        if scale != 1:
-            size = tuple(max(1, round(dimension * scale)) for dimension in grayscale.size)
-            grayscale = grayscale.resize(size, Image.Resampling.BICUBIC)
         png = io.BytesIO()
-        grayscale.save(png, format="PNG")
+        _prepare_ocr_image(image, scale, border).save(png, format="PNG")
         request = json.dumps({"png": base64.b64encode(png.getvalue()).decode("ascii")})
 
         with self._lock:
@@ -147,6 +177,17 @@ class RoundOcr:
         background_region: NormalizedRect | None,
     ) -> tuple[int | None, int | None]:
         return self._read_region(image, foreground_region), self._read_region(image, background_region)
+
+    def read_default_header(self, image: Image.Image) -> tuple[int | None, str]:
+        """Read the built-in 16:9 Midway header without manual calibration."""
+        width, height = image.size
+        if height <= 0 or abs(width / height - 16.0 / 9.0) > 0.08:
+            return None, "unknown"
+        title_text = self.recognize(DEFAULT_HEADER_TITLE.crop(image))
+        if _is_backstage(title_text):
+            subtitle_text = self.recognize(DEFAULT_HEADER_SUBTITLE.crop(image), scale=5, border=20)
+            return parse_header_texts(title_text, subtitle_text, self._stage_names)
+        return parse_header_texts(title_text, "", self._stage_names)
 
     def read_round(
         self,
