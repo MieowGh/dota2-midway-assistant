@@ -124,7 +124,7 @@ class AssistantApp:
         if self.slot_override not in (3, 4):
             self.slot_override = 0
 
-        self.items_watched = set(settings.get("watchedItems", ()))
+        self.items_watched = set()
         self._affix_by_id = {row["id"]: row for row in data["affixes"]}
         self._positive_labels = {
             label for row in data["affixes"] if row.get("category") != "eldritch"
@@ -281,10 +281,10 @@ class AssistantApp:
             self.gsi = server
 
     def _persist(self):
+        self.settings.pop("watchedItems", None)
         self.settings.pop("watchedRelics", None)
         self.settings.pop("watchedAffixes", None)
         self.settings.update(
-            watchedItems=sorted(self.items_watched),
             commonWatches={"watchedRelics": sorted(self.common_watched_relics()),
                            "watchedAffixes": sorted(self.common_watched_affixes())},
             heroSettings={
@@ -349,6 +349,13 @@ class AssistantApp:
             self.connection = "GSI 已连接"
             self.ui.refresh_header()
         changed = False
+        if self.gsi_hero and state.hero_id is None and not state.items_available and state.gold is None:
+            self.gsi_hero = None
+            self.gsi_has_shard = self.gsi_has_scepter = None
+            self.shard = self.scepter = False
+            self.gold = 0
+            self._reset_match()
+            changed = True
         if state.hero_id and state.hero_id != self.gsi_hero:
             if self.gsi_hero:
                 self._reset_match()
@@ -381,6 +388,7 @@ class AssistantApp:
     def set_hero(self, key):
         if key != self.hero_key and key in self.data["heroes"]:
             self.hero_key = key
+            self.items_watched.clear()
             self._invalidate_scan()
             self._reset_shop()
             self.schedule_refresh()
@@ -429,6 +437,7 @@ class AssistantApp:
     def _reset_match(self):
         self._invalidate_scan()
         self._reset_shop()
+        self.items_watched.clear()
         self.inventory.clear()
         self.stacks.clear()
         self.history.clear()
@@ -515,7 +524,6 @@ class AssistantApp:
 
     def toggle_item(self, key):
         self.items_watched.symmetric_difference_update({key})
-        self._persist()
         self.last_scan = 0.0
         self.schedule_refresh()
 

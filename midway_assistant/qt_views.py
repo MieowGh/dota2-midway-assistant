@@ -116,6 +116,41 @@ QPushButton#dcRelicTab[dcState="active_manual"] {
     background-color: #36264d;
     border: 1.5px solid #d2b9fd;
 }
+QPushButton#dcSkillTab {
+    background-color: #1c1529;
+    border: 1px solid #3c2d4a;
+    border-radius: 8px;
+    padding: 0px;
+    min-height: 56px;
+    max-height: 56px;
+}
+QPushButton#dcSkillTab:hover {
+    background-color: #291e3a;
+    border-color: #6b5280;
+}
+QPushButton#dcSkillTab[dcState="active"] {
+    background-color: #342549;
+    border: 1.5px solid #52ffcd;
+}
+QPushButton#dcHeroCard {
+    background-color: #231a30;
+    border: 1px solid #3c2d4a;
+    border-radius: 9px;
+    padding: 0px;
+    min-height: 56px;
+    max-height: 56px;
+}
+QPushButton#dcHeroCard:hover, QPushButton#dcHeroCard:focus {
+    background-color: #2e213e;
+    border-color: #5d486c;
+}
+QPushButton#dcHeroCard[dcState="owned"] {
+    background-color: #332547;
+    border: 1.5px solid #a98ad0;
+}
+QPushButton#dcHeroCard[dcState="owned"]:hover {
+    background-color: #3b2c4c;
+}
 QTabWidget#dcHeroTabs::pane {
     border: 1px solid #3c2d4a;
     background: #100d19;
@@ -1255,15 +1290,15 @@ class _Augments(QWidget):
 
     def _skill_tab(self, index, name, keys, probability, active):
         button = _button("", partial(self._select_skill, index))
-        button.setObjectName("dcRelicTab")
+        button.setObjectName("dcSkillTab")
         button.setProperty("dcState", "active" if active else "")
         button.setFixedHeight(58)
         button.setAccessibleName(f"切换到技能 {name}")
-        row = _layout(_tile_content(button), horizontal=True, margin=4, spacing=3)
+        row = _layout(_tile_content(button), horizontal=True, margin=6, spacing=6)
         if keys:
-            row.addWidget(_icon(self.icon, _skill_icon_path(keys[0]), 32, 32))
+            row.addWidget(_icon(self.icon, _skill_icon_path(keys[0]), 34, 34))
         text = QWidget()
-        labels = _layout(text, spacing=0)
+        labels = _layout(text, spacing=2)
         labels.addWidget(_Title(name, CYAN if active else TEXT))
         odds = _percent(probability) if probability is not None else "—"
         labels.addWidget(_Title(f"下轮 {odds}", MUTED, bold=False))
@@ -1568,26 +1603,25 @@ class _HeroSettings(QWidget):
             if key != self.common_key and not self._hero_matches(key, query):
                 continue
             selected = key == self.selected_key
-            card = _card("owned" if selected else "", partial(self._select_hero, key))
-            card.setFixedHeight(56)
+            card = _button("", partial(self._select_hero, key))
+            card.setObjectName("dcHeroCard")
+            card.setProperty("dcState", "owned" if selected else "")
+            card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            card.setFixedHeight(58)
             card.setAccessibleName(f"编辑 {hero['name']} 的关注配置")
             card.setToolTip(hero["name"])
-            row = _layout(_tile_content(card), horizontal=True, margin=3)
+            row = _layout(_tile_content(card), horizontal=True, margin=6, spacing=8)
             if key == self.common_key:
                 row.addWidget(_badge("全", CYAN))
             else:
                 row.addWidget(_icon(self.icon, hero.get("icon"), 42, 28))
             summary = QWidget()
-            labels = _layout(summary, spacing=1)
+            labels = _layout(summary, spacing=2)
             labels.addWidget(_Title(hero["name"], LAVENDER if selected else TEXT))
             relic_count, affix_count = counts[key]
-            labels.addWidget(
-                _badge(
-                    f"纪念品 {relic_count} · 词条 {affix_count}",
-                    GOLD if (relic_count or affix_count) else MUTED,
-                ),
-                alignment=Qt.AlignmentFlag.AlignLeft,
-            )
+            count_color = GOLD if (relic_count or affix_count) else MUTED
+            count_label = _Title(f"纪念品 {relic_count} · 词条 {affix_count}", count_color, bold=bool(relic_count or affix_count))
+            labels.addWidget(count_label)
             row.addWidget(summary, 1)
             if key == current:
                 row.addWidget(_badge("当前", CYAN))

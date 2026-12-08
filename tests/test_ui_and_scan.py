@@ -225,8 +225,10 @@ def test_per_hero_watches_migration_isolation_and_hero_settings_dialog(tmp_path)
         page = ctrl.ui._hero_settings_dialog.page
         assert page.selected_key == "void_spirit"
         assert next(iter(page.hero_cards)) == COMMON_HERO_KEY
-        assert page.hero_cards[COMMON_HERO_KEY].height() >= 44
-        assert page.hero_cards["void_spirit"].height() >= 44
+        assert page.hero_cards[COMMON_HERO_KEY].height() >= 56
+        assert page.hero_cards[COMMON_HERO_KEY].minimumHeight() >= 56
+        assert page.hero_cards["void_spirit"].height() >= 56
+        assert page.hero_cards["void_spirit"].minimumHeight() >= 56
 
         page._select_hero("hoodwink")
         app.processEvents()
@@ -279,7 +281,7 @@ def test_innate_skill_has_dedicated_tab_and_no_vertical_squish():
         assert not hasattr(aug, "extra")
         tabs = [aug.skill_tabs.itemAt(i).widget() for i in range(aug.skill_tabs.count())]
         assert len(tabs) == 5
-        assert all(tab.height() >= 48 for tab in tabs)
+        assert all(tab.height() >= 56 and tab.minimumHeight() >= 56 for tab in tabs)
         assert "内在优势" in tabs[-1].accessibleName()
         tabs[-1].click()
         app.processEvents()
@@ -363,3 +365,41 @@ def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
         assert relic_key in ctrl._screen_relics
     finally:
         ctrl.close()
+
+
+def test_watched_items_are_match_scoped_and_never_persisted(tmp_path):
+    from midway_assistant.gsi import GSIState
+
+    _qt_app()
+    settings_file = tmp_path / "match_only_items.json"
+    ctrl = AssistantApp(
+        DATA,
+        {"token": "test", "watchedItems": ["item_dc_trident"]},
+        demo=True,
+        settings_path=settings_file,
+    )
+    try:
+        # Stale watchedItems in settings.json are ignored on startup.
+        assert ctrl.items_watched == set()
+
+        ctrl.demo = False
+        ctrl._on_gsi(GSIState(hero_id="arc_warden", gold=500, items_available=True))
+        ctrl.toggle_item("item_dc_trident")
+        assert ctrl.items_watched == {"item_dc_trident"}
+
+        # Switching to another hero clears watched items.
+        ctrl.set_hero("void_spirit")
+        assert ctrl.items_watched == set()
+
+        # Returning to lobby (empty GSI state) resets match and clears watched items even for same hero next game.
+        ctrl._on_gsi(GSIState(hero_id="void_spirit", gold=800, items_available=True))
+        ctrl.toggle_item("item_yasha")
+        assert ctrl.items_watched == {"item_yasha"}
+        ctrl._on_gsi(GSIState())
+        assert ctrl.items_watched == set()
+        assert ctrl.gsi_hero is None
+    finally:
+        ctrl.close()
+
+    saved = json.loads(settings_file.read_text(encoding="utf-8"))
+    assert "watchedItems" not in saved

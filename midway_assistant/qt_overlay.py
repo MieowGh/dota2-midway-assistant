@@ -7,24 +7,26 @@ import os
 from ctypes import wintypes
 from functools import cache
 
-from PySide6.QtCore import QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetricsF, QPainter, QPen
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QLinearGradient, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .screen import ClientArea, NormalizedRect, _set_thread_dpi, _signature, _user32
 
 
-INK = QColor("#110e19")
+INK = QColor("#0d0a14")
+# Dark-Carnival 6-tier visual hierarchy (worst -> best) plus limited offers & standalone affixes:
+# (start_hex, end_hex, label, stroke_width, dashed, glow_alpha, badge_pos)
 _OUTLINES = {
-    "eldritch_only": ("#e05263", "邪异"),
-    "eldritch_with_affix": ("#eb8946", "邪+词"),
-    "eldritch_with_watched": ("#df73f5", "邪+★"),
-    "unwanted_affix": ("#88a4c4", "杂词"),
-    "pure": ("#46e6b8", "纯净"),
-    "watched_clean": ("#ffd95a", "★优"),
-    "missing": ("#52daca", "缺件"),
-    "watched_affix": ("#ee72ce", "★词"),
-    "limited_watched": ("#ffd95a", "★特惠"),
+    "eldritch_only":        ("#ee6072", "#a82a3e", "邪异",  1.8, True,  0,  "br"),
+    "eldritch_with_affix":  ("#f5a05e", "#c7592c", "邪·词", 1.9, False, 0,  "br"),
+    "eldritch_with_watched":("#f28fff", "#e34660", "邪·★",  2.2, False, 40, "br"),
+    "unwanted_affix":       ("#9db4ce", "#647b96", "杂词",  1.6, False, 0,  "br"),
+    "pure":                 ("#88ffe3", "#26cc9e", "纯净",  2.1, False, 30, "br"),
+    "watched_clean":        ("#fff5b8", "#e8a524", "★优",   2.6, False, 64, "br"),
+    "missing":              ("#7cf7e5", "#29baa8", "缺件",  2.0, False, 22, "br"),
+    "watched_affix":        ("#f9b5ff", "#c758e3", "★词",   2.0, False, 38, "tr"),
+    "limited_watched":      ("#fff5b8", "#e8a524", "★特惠", 2.6, False, 64, "br"),
 }
 _PRIORITY = {style: rank for rank, style in enumerate(_OUTLINES)}
 
@@ -157,34 +159,93 @@ class _ClickThroughWindow(QWidget):
 
 def _draw_outline(painter, box, style, area):
     left, top, right, bottom = box
-    color_hex, caption = _OUTLINES[style]
-    color = QColor(color_hex)
-    edge = QRectF(left, top, right-left, bottom-top)
-    radius = min(5, edge.width()/4, edge.height()/4)
-    stroke = 2.4 if style == "watched_clean" else 1.8
-    pen_style = Qt.PenStyle.DashLine if style == "eldritch_only" else Qt.PenStyle.SolidLine
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(INK, stroke+1))
-    painter.drawRoundedRect(edge, radius, radius)
-    painter.setPen(QPen(color, stroke, pen_style))
-    painter.drawRoundedRect(edge, radius, radius)
-    if style == "watched_clean":
-        painter.setPen(QPen(QColor(255, 248, 197, 135), 0.7))
-        painter.drawRoundedRect(edge.adjusted(0.8, 0.8, -0.8, -0.8), radius, radius)
+    start_hex, end_hex, caption, base_stroke, dashed, glow_alpha, badge_pos = _OUTLINES[style]
+    c_start, c_end = QColor(start_hex), QColor(end_hex)
+    scale = max(0.9, min(1.8, area.height / 1080.0))
+    pad = 2.5 * scale
+    edge = QRectF(left - pad, top - pad, (right - left) + 2 * pad, (bottom - top) + 2 * pad)
+    radius = min(4.5 * scale, edge.width() / 5.0, edge.height() / 5.0)
+    stroke = base_stroke * scale
 
-    font = painter.font()
-    font.setPixelSize(11)
+    # 1. Soft dark drop-halo + optional gentle colored ambient glow for high-value tiers.
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    if glow_alpha > 0:
+        for spread, factor in ((4.2 * scale, 0.35), (2.0 * scale, 0.72)):
+            glow = QColor(c_start)
+            glow.setAlpha(int(glow_alpha * factor))
+            painter.setPen(QPen(glow, stroke + spread))
+            painter.drawRoundedRect(edge, radius + 1, radius + 1)
+
+    shadow = QColor(8, 6, 14, 195)
+    painter.setPen(QPen(shadow, stroke + 2.4 * scale))
+    painter.drawRoundedRect(edge, radius, radius)
+
+    # 2. Primary beveled gradient border.
+    grad = QLinearGradient(edge.topLeft(), edge.bottomRight())
+    grad.setColorAt(0.0, c_start)
+    grad.setColorAt(1.0, c_end)
+    pen = QPen(grad, stroke, Qt.PenStyle.DashLine if dashed else Qt.PenStyle.SolidLine)
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    if dashed:
+        pen.setDashPattern([4.5, 3.2])
+    painter.setPen(pen)
+    painter.drawRoundedRect(edge, radius, radius)
+
+    # 3. Delicate inner top-edge sheen + subtle gold filigree glints on top-tier frames.
+    if style in ("watched_clean", "limited_watched", "pure"):
+        inset = stroke * 0.6
+        sheen = QColor(255, 255, 255, 130 if style != "pure" else 75)
+        painter.setPen(QPen(sheen, max(0.8, 0.85 * scale)))
+        painter.drawLine(
+            QPointF(edge.left() + radius, edge.top() + inset),
+            QPointF(edge.right() - radius, edge.top() + inset),
+        )
+    if style in ("watched_clean", "limited_watched"):
+        glint = 5.5 * scale
+        painter.setPen(QPen(QColor("#fffbe0"), max(1.2, 1.4 * scale), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QPointF(edge.left() + 1, edge.top() + glint), QPointF(edge.left() + 1, edge.top() + 1))
+        painter.drawLine(QPointF(edge.left() + 1, edge.top() + 1), QPointF(edge.left() + glint, edge.top() + 1))
+
+    # 4. Crisp frosted micro-ribbon cleanly anchored without colliding with neighboring cards.
+    font = QFont("Microsoft YaHei UI")
+    font.setPixelSize(max(10, round(11.5 * scale)))
+    font.setWeight(QFont.Weight.DemiBold)
     painter.setFont(font)
     metrics = QFontMetricsF(font)
-    w, h = metrics.horizontalAdvance(caption) + 6, metrics.height() + 1
-    x = max(0., min(right-w, area.width-w))
-    y = top-h if top >= h else top
-    badge = QRectF(x, max(0., min(y, area.height-h)), w, h)
-    painter.setPen(QPen(color, 1))
-    painter.setBrush(INK)
-    painter.drawRoundedRect(badge, h/2, h/2)
-    painter.setPen(color)
-    painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, caption)
+    accent_w = 2.6 * scale
+    pad_x = 5.0 * scale
+    bw = accent_w + metrics.horizontalAdvance(caption) + 2 * pad_x
+    bh = metrics.height() + 3.5 * scale
+    if badge_pos == "tr":
+        bx = edge.right() - bw - 2.0 * scale
+        by = edge.top() + 2.0 * scale
+    else:
+        bx = edge.right() - bw + 2.0 * scale
+        by = edge.bottom() - bh * 0.62
+    bx = max(0.0, min(bx, area.width - bw))
+    by = max(0.0, min(by, area.height - bh))
+    badge = QRectF(bx, by, bw, bh)
+    br = 3.2 * scale
+
+    bg = QColor(14, 10, 22, 232)
+    border_col = QColor(c_start)
+    border_col.setAlpha(205)
+    painter.setPen(QPen(border_col, max(0.8, 0.9 * scale)))
+    painter.setBrush(bg)
+    painter.drawRoundedRect(badge, br, br)
+
+    # Left colored micro-bar inside the frosted ribbon.
+    bar_path = QPainterPath()
+    bar_path.addRoundedRect(QRectF(bx + 0.5, by + 0.5, accent_w, bh - 1.0), br * 0.5, br * 0.5)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(c_start)
+    painter.drawPath(bar_path)
+
+    text_rect = QRectF(bx + accent_w + 1.0, by, bw - accent_w - 1.0, bh)
+    text_col = QColor("#fff7d6") if style in ("watched_clean", "limited_watched") else c_start
+    painter.setPen(text_col)
+    painter.drawText(text_rect, Qt.AlignmentFlag.AlignCenter, caption)
 
 
 class QtClickThroughOverlay(_ClickThroughWindow):
