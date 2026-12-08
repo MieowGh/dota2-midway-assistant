@@ -1,0 +1,297 @@
+"""Purchase planning and 7014 midway shop probability estimates."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from functools import cache
+from math import isfinite
+from typing import Any, NamedTuple
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class PurchasePlan:
+    total_cost: int | None
+    purchases: dict[str, int]
+    used_inventory: dict[str, int]
+    scrolls: dict[str, int]
+    required_offers: dict[str, int]
+    steps: list[tuple[str, str]]
+    missing: dict[str, int]
+
+
+@dataclass(frozen=True)
+class LimitedOffers:
+    class_probabilities: dict[str, float]
+    equipment_probabilities: dict[str, float]
+    equipment_slot_probabilities: dict[str, float]
+    discounted_prices: dict[str, int]
+
+
+class _Requirement(NamedTuple):
+    item: str
+    action: str = "item"
+    cost: int | None = None
+    ancestors: frozenset[str] = frozenset()
+
+
+class _Step(NamedTuple):
+    item: str
+    action: str
+    cost: int = 0
+    blocked: bool = False
+
+
+class _Plan(NamedTuple):
+    cost: int
+    blocked: int
+    steps: tuple[_Step, ...]
+
+    def prepend(self, step: _Step) -> _Plan:
+        return _Plan(self.cost + step.cost, self.blocked + step.blocked, (step, *self.steps))
+
+
+def _components(recipe: Mapping[str, Any]) -> tuple[str, ...]:
+    return tuple(
+        part["id"] for part in recipe["components"] for _ in range(part["quantity"])
+    )
+
+
+def recipe_scroll_id(item: str, recipe: Mapping[str, Any]) -> str:
+    """Return the inventory ID for a recipe's scroll."""
+    short_name = item.removeprefix("item_")
+    base_name, _, level = short_name.rpartition("_")
+    if level.isdigit() and base_name in {"dagon", "necronomicon"}:
+        short_name = base_name
+    return recipe.get("scrollId") or recipe.get("id") or f"item_recipe_{short_name}"
+
+
+def purchase_plan(
+    data: Mapping[str, Any],
+    target: str,
+    inventory: Mapping[str, int],
+    *,
+    available: Iterable[str] | Mapping[str, int] | None = None,
+) -> PurchasePlan:
+    """Minimize new purchases for one target, with one shared inventory.
+
+    ``available`` identifies current offers and can also specify their prices.
+    A plan with unavailable offers or unknown prices reports its blocking items.
+    """
+    items = data["items"]
+    offered_items = set(available) if available is not None else set()
+    offer_prices = available if isinstance(available, Mapping) else {}
+    owned_ids = tuple(item for item, count in inventory.items() if count > 0)
+    owned_indices = {item: index for index, item in enumerate(owned_ids)}
+    owned_quantity = tuple(inventory[item] for item in owned_ids)
+
+    @cache
+    def solve(requirements: tuple[_Requirement, ...], owned: tuple[int, ...]) -> _Plan:
+        if not requirements:
+            return _Plan(0, 0, ())
+
+        current, *later = requirements
+        rest = tuple(later)
+        item = current.item
+        if current.action == "craft":
+            return solve(rest, owned).prepend(_Step(item, "craft"))
+
+        index = owned_indices.get(item)
+        if index is not None and owned[index]:
+            remaining = (*owned[:index], owned[index] - 1, *owned[index + 1 :])
+            return solve(rest, remaining).prepend(_Step(item, "use"))
+
+        if current.action == "scroll":
+            return solve(rest, owned).prepend(
+                _Step(item, "scroll", current.cost or 0, blocked=current.cost is None)
+            )
+
+        definition = items.get(item, {})
+        price = offer_prices.get(item, definition.get("cost"))
+        needs_offer = definition.get("requiresOffer", False)
+        buy = _Step(
+            item,
+            "offer" if needs_offer else "buy",
+            price or 0,
+            blocked=price is None or (needs_offer and item not in offered_items),
+        )
+        alternatives = [solve(rest, owned).prepend(buy)]
+        if item not in current.ancestors:
+            ancestors = current.ancestors | {item}
+            for recipe in definition.get("recipes", ()):
+                parts = _components(recipe)
+                if not parts:
+                    continue
+                expanded = tuple(_Requirement(part, ancestors=ancestors) for part in parts)
+                scroll_cost = recipe.get("scrollCost")
+                if scroll_cost != 0:
+                    scroll = recipe_scroll_id(item, recipe)
+                    expanded += (_Requirement(scroll, "scroll", scroll_cost),)
+                finish = _Requirement(item, "craft")
+                alternatives.append(solve((*expanded, finish, *rest), owned))
+
+        return min(alternatives, key=lambda plan: (plan.blocked, plan.cost, len(plan.steps)))
+
+    plan = solve((_Requirement(target),), owned_quantity)
+    purchases = Counter(step.item for step in plan.steps if step.action in {"buy", "offer"})
+    used = Counter(step.item for step in plan.steps if step.action == "use")
+    scrolls = Counter(step.item for step in plan.steps if step.action == "scroll")
+    offers = Counter(step.item for step in plan.steps if step.action == "offer")
+    missing = Counter(step.item for step in plan.steps if step.blocked)
+    return PurchasePlan(
+        total_cost=None if plan.blocked else plan.cost,
+        purchases=dict(purchases),
+        used_inventory=dict(used),
+        scrolls=dict(scrolls),
+        required_offers=dict(offers),
+        steps=[(step.item, step.action) for step in plan.steps],
+        missing=dict(missing),
+    )
+
+
+def _shop_stage(data: Mapping[str, Any], stage: int) -> Mapping[str, Any]:
+    if not 1 <= stage <= len(data["stages"]):
+        raise ValueError(f"Unknown shop stage: {stage}")
+    return data["stages"][stage - 1]
+
+
+def _in_stage(cost: int | None, stage: Mapping[str, Any]) -> bool:
+    return cost is not None and stage.get("shopMinCost", 0) <= cost <= stage["shopMaxCost"]
+
+
+def _component_pool(items: Mapping[str, Any], roots: Iterable[str]) -> dict[str, None]:
+    all_items = dict.fromkeys(roots)
+    pending = list(all_items)
+    for parent in pending:
+        for recipe in items.get(parent, {}).get("recipes", ()):
+            for part in _components(recipe):
+                if part not in all_items:
+                    all_items[part] = None
+                    pending.append(part)
+    return all_items
+
+
+def shop_weights(
+    data: Mapping[str, Any],
+    hero: str,
+    stage: int,
+    gold: int,
+    *,
+    inventory: Mapping[str, int] | None = None,
+    seen: Iterable[str] = (),
+    skipped: Iterable[str] = (),
+    fixed: Iterable[str] = (),
+    manual: bool = False,
+) -> dict[str, float]:
+    """Compute relative weights for one roll of the ordinary equipment slots."""
+    items = data["items"]
+    rules = data["shopRules"]
+    stage_rules = _shop_stage(data, stage)
+    hero_items = data["heroes"][hero]
+    antiques = set(hero_items["antique"])
+    candidates = _component_pool(items, (*hero_items["normal"], *hero_items["antique"]))
+    inventory = {item: count for item, count in (inventory or {}).items() if count > 0}
+    upgraded_components = _component_pool(items, inventory).keys() - inventory.keys()
+    seen, skipped, fixed = set(seen), set(skipped), tuple(dict.fromkeys(fixed))
+
+    weights = dict.fromkeys(fixed, 0.0)
+    for item in candidates:
+        definition = items.get(item, {})
+        price = definition.get("cost")
+        if item in weights or not _in_stage(price, stage_rules):
+            continue
+
+        is_antique = item in antiques
+        weight = rules["antique"] if is_antique else 1.0
+        recipes = [Counter(_components(recipe)) for recipe in definition.get("recipes", ())]
+        has_component = any(parts.keys() & inventory.keys() for parts in recipes)
+        complete = any(
+            parts and all(inventory.get(part, 0) >= count for part, count in parts.items())
+            for parts in recipes
+        )
+        if has_component:
+            upgrade_weight = rules["upgrade"]
+            if is_antique:
+                upgrade_weight = 1 + (upgrade_weight - 1) * rules["antiqueUpgrade"]
+            weight *= upgrade_weight
+            if complete:
+                excluded = definition.get("excludedInCraftables", False)
+                weight *= rules["craft"] if excluded else rules["recipe"]
+
+            # Existing copies are not payment for another offer of the same item.
+            usable = {key: count for key, count in inventory.items() if key != item}
+            plan = purchase_plan(data, item, usable, available=(item,))
+            if plan.total_cost is not None:
+                price = plan.total_cost
+
+        if price > gold:
+            weight *= rules["affordableManual"] if manual else rules["affordableAuto"]
+        if item in skipped:
+            weight *= rules["skipped"]
+        elif item in seen:
+            weight *= rules["seen"]
+        if item in upgraded_components and price * 100 <= gold * rules["lowCostPct"]:
+            weight *= rules["lowCost"]
+        weights[item] = weight
+    return weights
+
+
+def estimate_marginals(
+    weights: Mapping[str, float],
+    slots: int = 3,
+    *,
+    fixed: Iterable[str] = (),
+    trials: int = 20_000,
+    seed: int | None = 0,
+) -> dict[str, float]:
+    """Estimate at-least-once probabilities by weighted draws without replacement."""
+    fixed = tuple(dict.fromkeys(fixed))
+    if slots < len(fixed) or trials < 1:
+        raise ValueError("The fixed offers must fit the shop and trials must be positive.")
+    if any(not isfinite(weight) or weight < 0 for weight in weights.values()):
+        raise ValueError("Shop weights must be finite and nonnegative.")
+
+    probabilities = dict.fromkeys(weights, 0.0)
+    probabilities.update(dict.fromkeys(fixed, 1.0))
+    candidates = [item for item, weight in weights.items() if weight > 0 and item not in fixed]
+    draw_count = min(slots - len(fixed), len(candidates))
+    if not draw_count:
+        return probabilities
+    if draw_count == len(candidates):
+        probabilities.update(dict.fromkeys(candidates, 1.0))
+        return probabilities
+
+    log_weights = np.log([weights[item] for item in candidates])
+    counts = np.zeros(len(candidates), dtype=np.int64)
+    generator = np.random.default_rng(seed)
+    cutoff = len(candidates) - draw_count
+    batch_size = max(1, 1_000_000 // len(candidates))
+    for start in range(0, trials, batch_size):
+        scores = generator.gumbel(size=(min(batch_size, trials - start), len(candidates)))
+        scores += log_weights
+        selected = np.argpartition(scores, cutoff, axis=1)[:, cutoff:]
+        counts += np.bincount(selected.ravel(), minlength=len(candidates))
+    probabilities.update(zip(candidates, (counts / trials).tolist()))
+    return probabilities
+
+
+def limited_offers(data: Mapping[str, Any], stage: int, gold: int) -> LimitedOffers:
+    """Compute slot class odds and uniform equipment odds within that class."""
+    rules = data["shopRules"]
+    stage_rules = _shop_stage(data, stage)
+    slot_weights = rules["limitedSlotWeights"]
+    total = sum(slot_weights.values())
+    classes = {key: weight / total for key, weight in slot_weights.items()}
+    minimum = rules["lateMin"] if stage >= rules["lateRound"] else 0
+    gold_limit = gold * rules["limitedGoldPct"] / 100
+    prices = {}
+    for item in data["limited"]:
+        cost = data["items"].get(item, {}).get("cost")
+        if _in_stage(cost, stage_rules) and minimum <= cost <= gold_limit:
+            prices[item] = int(cost * (100 - rules["limitedDiscount"]) / 100)
+    conditional = dict.fromkeys(prices, 1 / len(prices)) if prices else {}
+    unconditional = {item: odds * classes["equipment"] for item, odds in conditional.items()}
+    return LimitedOffers(classes, conditional, unconditional, prices)
