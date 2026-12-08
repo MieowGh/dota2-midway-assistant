@@ -35,7 +35,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SETTINGS = ROOT / "settings.json"
 DATA = ROOT / "data" / "midway_data.json"
 GSI_TIMEOUT = 10
-SCAN_INTERVAL = 1.2
+SCAN_INTERVAL = 0.55
+ACTIVE_SCAN_INTERVAL = 0.25
+SOUVENIR_SCAN_INTERVAL = 1.8
+OCR_SCAN_INTERVAL = 1.2
 SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠", "limited_relic": "特惠纪念品"}
 PREFERENCE_KEYS = {
     "highlight_enabled": "highlight",
@@ -83,6 +86,7 @@ class ScanRequest:
     watched_relics: frozenset[str]
     watched_affix_records: tuple[dict, ...]
     slot_override: int
+    scan_souvenirs: bool = True
 
 
 @dataclass(frozen=True)
@@ -152,6 +156,8 @@ class AssistantApp:
         self.ocr_task = self.ocr_request = None
         self.scan_generation = 0
         self.last_scan = 0.0
+        self.last_souvenir_scan = 0.0
+        self.last_ocr_scan = 0.0
         self.manual_until = 0.0
         self._ocr_error = ""
         self._hud_state = None
@@ -163,7 +169,7 @@ class AssistantApp:
         self.ui.set_topmost(self.topmost)
         self.refresh_timer = QTimer(self.ui, singleShot=True, interval=80)
         self.refresh_timer.timeout.connect(self.refresh)
-        self.tick_timer = QTimer(self.ui, interval=140)
+        self.tick_timer = QTimer(self.ui, interval=80)
         self.tick_timer.timeout.connect(self._tick)
 
         if demo:
@@ -257,9 +263,10 @@ class AssistantApp:
         if self.manual_until and not manual:
             self.manual_until = 0.0
             self.ui.set_status("读屏等待超时。切到 Dota 2 后按 Ctrl+Alt+F8。")
+        interval = ACTIVE_SCAN_INTERVAL if (self.matches or self.affix_matches) else SCAN_INTERVAL
         if (area is not None and not self.hidden and not self.calibrating and not self.demo
                 and self.scan_task is None
-                and (manual or (self.auto_scan and now - self.last_scan >= SCAN_INTERVAL))):
+                and (manual or (self.auto_scan and now - self.last_scan >= interval))):
             self._start_scan(area, manual)
 
     def _on_gsi(self, state):
@@ -340,7 +347,7 @@ class AssistantApp:
         self.seen.clear()
         self.skipped.clear()
         self.fixed.clear()
-        self.matches = self.last_signature = ()
+        self.matches = self.last_signature = self.affix_matches = ()
         self.scan_area = None
         self.overlay.hide()
 
@@ -481,9 +488,13 @@ class AssistantApp:
             self.ui.set_status("请在 8 秒内切到 Dota 2，或在游戏中按 Ctrl+Alt+F8。")
 
     def _start_scan(self, area, manual):
-        self.last_scan = time.monotonic()
+        now = time.monotonic()
+        self.last_scan = now
         if manual:
             self.manual_until = 0.0
+        scan_souvenirs = manual or (now - self.last_souvenir_scan >= SOUVENIR_SCAN_INTERVAL)
+        if scan_souvenirs:
+            self.last_souvenir_scan = now
         hero = self.data["heroes"][self.hero_key]
         wanted = set(self.items_watched & self.data["items"].keys())
         for key in self.items_watched & self.data["items"].keys():
@@ -498,7 +509,7 @@ class AssistantApp:
             tuple(self.data["items"].keys()),
             frozenset((*hero["relic"], *hero["flex"], *self.relics)), frozenset(wanted),
             frozenset(self.relics_watched), watched_affix_records,
-            self.slot_override,
+            self.slot_override, scan_souvenirs,
         )
         self.scan_request = request
         self.scan_task = self.work.submit(self._scan, request)
@@ -533,10 +544,14 @@ class AssistantApp:
             icons = layout.icons if layout else ()
             slots = layout.slot_count if layout else None
 
-        souvenirs = tuple(self.matcher.scan_souvenirs(image, request.relics, blocked))
+        souvenirs = (
+            tuple(self.matcher.scan_souvenirs(image, request.relics, blocked))
+            if request.scan_souvenirs
+            else ()
+        )
         return ScreenReading(image, icons, souvenirs, slots)
 
-    def _read_stage(self, image, request):
+    def _read_stage(self, image, request, shop_open=False):
         regions, blocked = request.regions, request.blocked
         round_regions = regions.get("round_foreground"), regions.get("round_background")
         stage, phase = None, "unknown"
@@ -553,7 +568,7 @@ class AssistantApp:
             stage = (completed or 0) + 1 if phase == "combat" else completed
 
         affix_hits = ()
-        if request.watched_affix_records and (phase == "backstage" or request.manual or self.matches):
+        if request.watched_affix_records and (shop_open or request.manual):
             lines = self.ocr.recognize_lines(image, SHOP_OCR_REGION)
             affix_hits = tuple(match_watched_affixes(lines, request.watched_affix_records, blocked=blocked))
         return stage, phase, affix_hits
@@ -571,7 +586,8 @@ class AssistantApp:
             return
         changed = False
         if affix_hits != self.affix_matches:
-            self.affix_matches = affix_hits
+            # Never show stale shop-affix boxes if the shop already closed while OCR was running.
+            self.affix_matches = affix_hits if (self.matches or request.manual) else ()
             self._highlight(area)
         if phase != "unknown" and (stage is None or stage >= self.current_stage):
             changed |= self.phase != phase
@@ -604,9 +620,19 @@ class AssistantApp:
                 self.ui.set_status(f"读屏未完成　{exc}")
             return
 
-        if self.ocr_task is None:
+        signature = tuple(sorted((icon.slot, icon.item) for icon in result.icons))
+        shop_changed = signature != self.last_signature
+        shop_open = bool(result.icons)
+        self.matches = result.icons
+        if not shop_open and self.affix_matches:
+            self.affix_matches = ()
+        now = time.monotonic()
+        if self.ocr_task is None and (
+            request.manual or shop_changed or now - self.last_ocr_scan >= OCR_SCAN_INTERVAL
+        ):
+            self.last_ocr_scan = now
             self.ocr_request = request
-            self.ocr_task = self.ocr_work.submit(self._read_stage, result.image, request)
+            self.ocr_task = self.ocr_work.submit(self._read_stage, result.image, request, shop_open)
         changed = False
         self.scan_area = area
         if result.slots and result.slots != self.detected_slots:
@@ -618,8 +644,7 @@ class AssistantApp:
         self._screen_relics.update(icon.item for icon in result.souvenirs)
         changed |= before_relics != self.auto_relics
 
-        signature = tuple(sorted((icon.slot, icon.item) for icon in result.icons))
-        if signature != self.last_signature:
+        if shop_changed:
             old_products = {item for slot, item in self.last_signature if slot.startswith("product_")}
             visible_products = {icon.item for icon in result.icons if icon.kind == "product"}
             self.seen.update(old_products - visible_products)
@@ -635,7 +660,7 @@ class AssistantApp:
                         slot = f"{slot} {index}"
                     self.history.append((when, stage_label, slot, icon.item, icon.score))
             changed = True
-        self.matches = result.icons
+        self._highlight(area)
         if changed:
             self.schedule_refresh()
         if request.manual:

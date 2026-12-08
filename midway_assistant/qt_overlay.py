@@ -41,7 +41,24 @@ def _window_api():
         _signature(user32, "SetWindowPos", wintypes.BOOL, wintypes.HWND, wintypes.HWND, ctypes.c_int,
                    ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT),
         _signature(user32, "GetWindowRect", wintypes.BOOL, wintypes.HWND, ctypes.POINTER(wintypes.RECT)),
+        _signature(user32, "GetWindow", wintypes.HWND, wintypes.HWND, wintypes.UINT),
     )
+
+
+def _is_window_above(candidate_hwnd: int, target_hwnd: int) -> bool:
+    """Return True when candidate_hwnd sits strictly above target_hwnd in Z-order."""
+    if os.name != "nt" or not candidate_hwnd or not target_hwnd or candidate_hwnd == target_hwnd:
+        return False
+    get_window = _window_api()[4]
+    gw_hwndprev = 3
+    current = get_window(target_hwnd, gw_hwndprev)
+    steps = 0
+    while current and steps < 512:
+        if current == candidate_hwnd:
+            return True
+        current = get_window(current, gw_hwndprev)
+        steps += 1
+    return False
 
 
 @cache
@@ -65,7 +82,10 @@ def blocked_rect(window: QWidget, area: ClientArea) -> NormalizedRect | None:
         return None
     if os.name == "nt":
         _set_thread_dpi()
-        bounds = _physical_window_rect(int(window.winId()))
+        hwnd = int(window.winId())
+        if not _is_window_above(hwnd, area.hwnd):
+            return None
+        bounds = _physical_window_rect(hwnd)
         if bounds is None:
             return None
         left, top, right, bottom = bounds
@@ -93,7 +113,7 @@ class _ClickThroughWindow(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
-    def _show_at(self, x, y, width, height):
+    def _show_at(self, x, y, width, height, *, above_hwnd: int | None = None):
         if os.name != "nt":
             bounds = QRect(x, y, width, height)
             if self.geometry() != bounds:
@@ -104,7 +124,7 @@ class _ClickThroughWindow(QWidget):
 
         _set_thread_dpi()
         hwnd = int(self.winId())
-        read_style, write_style, set_position, _ = _window_api()
+        read_style, write_style, set_position, _, _ = _window_api()
         style = read_style(hwnd, _WINDOW_EXSTYLE)
         desired = (style | _EX_LAYERED | _EX_TRANSPARENT | _EX_NOACTIVATE | _EX_TOOLWINDOW) & ~_EX_APPWINDOW
         if style != desired:
@@ -114,13 +134,14 @@ class _ClickThroughWindow(QWidget):
                 raise ctypes.WinError(ctypes.get_last_error())
         expected = x, y, x + width, y + height
         visible = self.isVisible()
-        if not visible or _physical_window_rect(hwnd) != expected:
+        needs_raise = above_hwnd is not None and not _is_window_above(hwnd, above_hwnd)
+        if not visible or needs_raise or _physical_window_rect(hwnd) != expected:
             if not set_position(hwnd, _TOPMOST, x, y, width, height, _NOACTIVATE | _NOOWNERZORDER):
                 self.hide()
                 raise ctypes.WinError(ctypes.get_last_error())
         if not visible:
             self.show()
-            if _physical_window_rect(hwnd) != expected:
+            if _physical_window_rect(hwnd) != expected or (above_hwnd is not None and not _is_window_above(hwnd, above_hwnd)):
                 if not set_position(hwnd, _TOPMOST, x, y, width, height, _NOACTIVATE | _NOOWNERZORDER):
                     self.hide()
                     raise ctypes.WinError(ctypes.get_last_error())
@@ -186,10 +207,13 @@ class QtClickThroughOverlay(_ClickThroughWindow):
             self.hide()
             return
         rendered = area, gold, cyan, affix
-        if rendered != self._rendered:
+        changed = rendered != self._rendered
+        if changed:
             self._rendered = rendered
+        was_visible = self.isVisible()
+        self._show_at(area.left, area.top, area.width, area.height, above_hwnd=area.hwnd)
+        if changed or not was_visible:
             self.update()
-        self._show_at(area.left, area.top, area.width, area.height)
 
     def paintEvent(self, event):
         if self._rendered is None:
@@ -271,7 +295,7 @@ class QtCompactHud(_ClickThroughWindow):
         height = min(round(height_hint * density), area.height)
         preferred_y = area.top + round(52 * density)
         y = max(area.top, min(preferred_y, area.top + area.height - height))
-        self._show_at(area.left + area.width - width - inset, y, width, height)
+        self._show_at(area.left + area.width - width - inset, y, width, height, above_hwnd=area.hwnd)
 
     def paintEvent(self, event):
         painter = QPainter(self)

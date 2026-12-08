@@ -98,6 +98,24 @@ QPushButton#dcStar[dcState="watched"] {
     background-color: #362a36;
 }
 QPushButton#dcStar { padding: 1px 6px; min-width: 22px; min-height: 23px; }
+QPushButton#dcRelicTab {
+    background-color: #1c1529;
+    border: 1px solid #3c2d4a;
+    border-radius: 8px;
+    padding: 0px;
+}
+QPushButton#dcRelicTab:hover {
+    background-color: #291e3a;
+    border-color: #6b5280;
+}
+QPushButton#dcRelicTab[dcState="active"] {
+    background-color: #342549;
+    border: 1.5px solid #52ffcd;
+}
+QPushButton#dcRelicTab[dcState="active_manual"] {
+    background-color: #36264d;
+    border: 1.5px solid #d2b9fd;
+}
 """
 
 
@@ -643,12 +661,42 @@ class _Relics(QWidget):
         self.records = defaultdict(list)
         self.signature = None
         self.pool_signature = None
+        self.selected_owned_key = None
+        self._had_owned = None
         self.details = None
         for record in actions.data["affixes"]:
             if record["pool"] == "souvenir":
                 for key in record["targetKeys"]:
                     self.records[key].append(record)
         body = _layout(self)
+        self.split = QSplitter(Qt.Orientation.Vertical)
+        self.split.setChildrenCollapsible(False)
+
+        # Top pane: auto-detected / owned souvenirs with clickable tabs + active affix detail card
+        self.owned_scroll = _Scroll(list_mode=True)
+        self.owned_scroll.body.setSpacing(6)
+        owned_header = QWidget()
+        oh_row = _layout(owned_header, horizontal=True, spacing=8)
+        self.owned_heading = _label("已识别 / 已拥有纪念品", PEACH, bold=True)
+        oh_row.addWidget(self.owned_heading)
+        self.owned_hint = _label("点击标签切换 · 点击下方词条关注商店高亮", MUTED)
+        oh_row.addWidget(self.owned_hint, 1)
+        self.owned_scroll.body.addWidget(owned_header)
+        self.owned_tabs = _Grid(168, 38)
+        self.owned_scroll.body.addWidget(self.owned_tabs)
+        self.owned_detail = QWidget()
+        self.owned_detail_layout = _layout(self.owned_detail, spacing=4)
+        self.owned_scroll.body.addWidget(self.owned_detail)
+        self.owned_empty = _label(
+            "游戏右下角自动识别或点下方卡片右上角 + 标记已拥有后，这里会置顶以标签展示并列出专属强化词条",
+            MUTED,
+            wrap=True,
+        )
+        self.owned_scroll.body.addWidget(self.owned_empty)
+
+        # Bottom pane: pool filter toolbar + hero/all souvenir pools for watching limited-time discounts
+        pool_pane = QWidget()
+        pool_body = _layout(pool_pane, spacing=6)
         toolbar = QWidget()
         controls = _layout(toolbar, horizontal=True)
         self.filter = QComboBox()
@@ -657,26 +705,28 @@ class _Relics(QWidget):
         controls.addWidget(self.filter)
         self.count = _badge("", LAVENDER)
         controls.addWidget(self.count)
-        self.search = QLineEdit(placeholderText="搜索纪念品（单击卡片关注特惠高亮，点 ✓ 标记拥有）")
+        self.search = QLineEdit(placeholderText="搜索纪念品（单击卡片关注特惠高亮，点 + 标记拥有）")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.refresh)
         controls.addWidget(self.search, 1)
-        body.addWidget(toolbar)
-        split = QSplitter(Qt.Orientation.Vertical)
-        split.setChildrenCollapsible(False)
+        pool_body.addWidget(toolbar)
         self.scroll = _Scroll()
         self.main = _Section("英雄主池", 206, 74)
         self.flex = _Section("英雄补充池", 206, 74)
         self.all = _Section("全部纪念品", 206, 74)
         for section in (self.main, self.flex, self.all):
             self.scroll.body.addWidget(section)
-        self.owned_scroll = _Scroll(list_mode=True)
-        self.owned = _Section("已识别 / 已拥有纪念品 → 点击词条图标关注（商店刷出即高亮）")
-        self.owned_scroll.body.addWidget(self.owned)
-        split.addWidget(self.scroll)
-        split.addWidget(self.owned_scroll)
-        split.setSizes([310, 270])
-        body.addWidget(split, 1)
+        pool_body.addWidget(self.scroll, 1)
+
+        self.split.addWidget(self.owned_scroll)
+        self.split.addWidget(pool_pane)
+        self.split.setSizes([285, 295])
+        body.addWidget(self.split, 1)
+
+    def _select_owned(self, key):
+        if key != self.selected_owned_key:
+            self.selected_owned_key = key
+            self.refresh()
 
     def refresh(self, *_):
         state = self.actions
@@ -687,7 +737,17 @@ class _Relics(QWidget):
         query = self.search.text().strip().casefold()
         filter_idx = self.filter.currentIndex()
         forecast = state.forecast
-        signature = (state.hero_key, owned, detected, watched_relics, watched_affixes, query, filter_idx, forecast)
+        owned_keys = sorted(
+            (key for key in owned if key in relics),
+            key=lambda key: (0 if key in detected else 1, state.item_name(key)),
+        )
+        if self.selected_owned_key not in owned_keys:
+            self.selected_owned_key = owned_keys[0] if owned_keys else None
+
+        signature = (
+            state.hero_key, owned, detected, watched_relics, watched_affixes,
+            query, filter_idx, forecast, self.selected_owned_key,
+        )
         if signature == self.signature:
             return
         self.signature = signature
@@ -714,13 +774,57 @@ class _Relics(QWidget):
                     self._tile(key, relics[key], owned, detected, watched_relics)
                     for key in keys if matches(key)
                 ])
+
+        has_owned = bool(owned_keys)
+        self.owned_heading.setText(f"已识别 / 已拥有纪念品  ·  {len(owned_keys)}")
+        self.owned_hint.setVisible(has_owned)
+        self.owned_tabs.setVisible(has_owned)
+        self.owned_detail.setVisible(has_owned)
+        self.owned_empty.setVisible(not has_owned)
+        if self._had_owned is not has_owned:
+            self._had_owned = has_owned
+            self.split.setSizes([285, 295] if has_owned else [68, 512])
+
         odds = {row.id: row for row in forecast.affix_odds} if forecast else {}
-        self.owned.replace([
-            self._owned(key, relics[key], key in detected, odds, watched_affixes)
-            for key in sorted((key for key in owned if key in relics), key=state.item_name)
-        ], "游戏右下角自动识别或点右上角 ✓ 标记已拥有纪念品后，这里会列出对应可关注的强化词条" if not owned else "暂无已拥有纪念品")
+        if has_owned:
+            self.owned_tabs.replace([
+                self._owned_tab(
+                    key, relics[key], key == self.selected_owned_key, key in detected, watched_affixes,
+                )
+                for key in owned_keys
+            ])
+            _clear(self.owned_detail_layout)
+            active_key = self.selected_owned_key
+            if active_key and active_key in relics:
+                self.owned_detail_layout.addWidget(
+                    self._owned(active_key, relics[active_key], active_key in detected, odds, watched_affixes)
+                )
+        else:
+            self.owned_tabs.replace([])
+            _clear(self.owned_detail_layout)
+
         self.scroll.restore_position()
         self.owned_scroll.restore_position()
+
+    def _owned_tab(self, key, relic, active, detected, watched_affixes):
+        btn = _button("", partial(self._select_owned, key))
+        btn.setObjectName("dcRelicTab")
+        btn.setProperty("dcState", ("active" if detected else "active_manual") if active else "")
+        btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        btn.setAccessibleName(f"切换到纪念品 {relic['name']}")
+        row = _layout(_tile_content(btn), horizontal=True, margin=5, spacing=6)
+        row.addWidget(_icon(self.icon, relic.get("icon"), 26, 26))
+        title_color = (CYAN if detected else LAVENDER) if active else TEXT
+        row.addWidget(_Title(relic["name"], title_color, bold=active), 1)
+        watched_count = sum(1 for rec in self.records.get(key, ()) if rec["id"] in watched_affixes)
+        if watched_count:
+            row.addWidget(_badge(f"★{watched_count}", GOLD))
+        elif detected:
+            row.addWidget(_badge("自动", CYAN, "detected"))
+        tip = f"{relic['name']}（{'自动识别' if detected else '手动拥有'}）\n点击查看并关注该纪念品的专属强化词条"
+        btn.setToolTip(tip)
+        _right_click(btn, partial(self._show_details, key))
+        return btn
 
     def _tile(self, key, relic, owned, detected, watched_relics):
         available = key in owned
@@ -798,10 +902,10 @@ class _Relics(QWidget):
 
     def _owned(self, key, relic, detected, odds, watched):
         card = _card("detected" if detected else "")
-        body = _layout(card, margin=9, spacing=7)
+        body = _layout(card, margin=7, spacing=5)
         summary = QWidget()
         header = _layout(summary, horizontal=True)
-        header.addWidget(_icon(self.icon, relic.get("icon"), 40, 40))
+        header.addWidget(_icon(self.icon, relic.get("icon"), 34, 34))
         header.addWidget(_Title(relic["name"], CYAN if detected else LAVENDER), 1)
         header.addWidget(_badge(
             "✓ 自动识别" if detected else "✓ 手动拥有",
@@ -820,7 +924,7 @@ class _Relics(QWidget):
         if not records:
             body.addWidget(_label("该纪念品暂无可刷出的强化词条", MUTED))
         else:
-            grid = _Grid(250, 76)
+            grid = _Grid(250, 72)
             grid.replace([
                 self._affix_chip(relic, record, odds.get(record["id"]), record["id"] in watched)
                 for record in records
