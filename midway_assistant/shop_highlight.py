@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +15,7 @@ from .screen import NormalizedRect
 
 ICON_SIZE = (24, 16)
 SOUVENIR_SIZE = 24
-SOUVENIR_ROI = NormalizedRect(0.71, 0.89, 0.23, 0.105)
+SOUVENIR_ROI = NormalizedRect(0.68, 0.89, 0.185, 0.105)
 _RELIC_PREFIX = "item_dark_carnival_relic_"
 _SOUVENIR_GRID = np.arange(SOUVENIR_SIZE) - (SOUVENIR_SIZE - 1) / 2
 _SOUVENIR_MASK = _SOUVENIR_GRID[:, None] ** 2 + _SOUVENIR_GRID[None, :] ** 2 <= 9 ** 2
@@ -92,7 +92,10 @@ class DetectedShopIcon:
     item: str
     rect: NormalizedRect
     score: float
-    kind: str  # "product" | "part" | "limited" | "souvenir"
+    kind: str  # product, part, limited, limited_relic, or souvenir
+    card_rect: NormalizedRect | None = None
+    has_eldritch: bool = False
+    has_positive_affix: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +117,75 @@ def _overlaps(a: NormalizedRect, b: NormalizedRect | None) -> bool:
         and a.y < b.y + b.height
         and a.y + a.height > b.y
     )
+
+
+def _has_colored_strip(mask: np.ndarray, *, min_width: int = 38, min_rows: int = 4) -> bool:
+    # Require broad color on consecutive rows, allowing gaps in badge lettering.
+    if mask.shape[0] < min_rows or mask.shape[1] < min_width:
+        return False
+    runs = np.lib.stride_tricks.sliding_window_view(mask, min_width, axis=1)
+    dense = runs.sum(axis=-1) >= int(min_width * 0.72)
+    matched = dense[: mask.shape[0] - min_rows + 1].copy()
+    for offset in range(1, min_rows):
+        matched &= dense[offset : mask.shape[0] - min_rows + 1 + offset]
+    return bool(matched.any())
+
+
+def _has_red_eye(red: np.ndarray) -> bool:
+    if red.shape[0] < 5 or red.shape[1] < 9:
+        return False
+    eye = np.lib.stride_tricks.sliding_window_view(red, (5, 9))
+    upper = eye[..., 0, 2:7].sum(axis=-1) >= 4
+    lower = eye[..., 4, 2:7].sum(axis=-1) >= 4
+    sides = eye[..., 2, :2].any(axis=-1) & eye[..., 2, -2:].any(axis=-1)
+    slit = eye[..., 2, 2:7].sum(axis=-1) <= 2
+    return bool((upper & lower & sides & slit).any())
+
+
+def _part_affixes(image, bounds, unit, blocked):
+    left, top, right, bottom = bounds
+    if right <= left or bottom <= top + round(8 * unit):
+        return False, False
+    crop = image.crop(bounds).convert("RGB")
+    if blocked is not None:
+        x0, y0, x1, y1 = blocked.pixel_bounds(*image.size)
+        x0, y0, x1, y1 = max(left, x0), max(top, y0), min(right, x1), min(bottom, y1)
+        if x1 > x0 and y1 > y0:
+            crop.paste((0, 0, 0), (x0-left, y0-top, x1-left, y1-top))
+    size = max(1, round(crop.width / unit)), max(1, round(crop.height / unit))
+    rgb = np.asarray(crop.resize(size, Image.Resampling.BILINEAR), dtype=np.int16)
+    r, g, b = rgb.transpose(2, 0, 1)
+    red = (r >= 48) & (r >= 1.65*g) & (r >= 1.35*b) & (g < 90) & (b < 105)
+    green = (g >= 58) & (g - r >= 18) & (g - b >= 14) & (b < 160)
+    blue = (b >= 68) & (b - r >= 25) & (b - g >= 10)
+    purple = (b >= 68) & (r - g >= 18) & (b - g >= 24) & (r >= 0.62*b)
+    amber = (r >= 130) & (g >= 55) & (r - g >= 28) & (r - b >= 75) & (b < 80)
+    red &= ~amber
+    has_eldritch = _has_colored_strip(red, min_width=36, min_rows=4) or _has_red_eye(red)
+    has_positive = any(_has_colored_strip(mask, min_width=38, min_rows=4) for mask in (green, blue, purple, amber))
+    return has_eldritch, has_positive
+
+
+def enrich_part_cards(image: Image.Image, icons: Iterable[DetectedShopIcon],
+                      blocked: NormalizedRect | None = None) -> tuple[DetectedShopIcon, ...]:
+    result = list(icons)
+    width, height = image.size
+    unit = height / 540.0
+    parts = [(idx, icon.rect.pixel_bounds(width, height)) for idx, icon in enumerate(result)
+             if icon.kind == "part"]
+    for idx, (x, y, _, icon_bottom) in parts:
+        left, top = max(0, round(x - 5*unit)), max(0, round(y - 4*unit))
+        right = min(width, left + max(1, round(132*unit)))
+        bottom = min(height, top + max(1, round(112*unit)))
+        for _, (nx, ny, _, _) in parts:
+            if abs(nx-x) <= 18*unit and ny >= icon_bottom:
+                bottom = min(bottom, max(top+1, round(ny-6*unit)))
+        bounds = (left+round(2*unit), icon_bottom+round(6*unit), right-round(3*unit), bottom-round(unit))
+        eldritch, positive = _part_affixes(image, bounds, unit, blocked)
+        card_bottom = bottom if (eldritch or positive) else min(bottom, icon_bottom + round(10*unit))
+        card = NormalizedRect(left/width, top/height, (right-left)/width, max(1, card_bottom-top)/height)
+        result[idx] = replace(result[idx], card_rect=card, has_eldritch=eldritch, has_positive_affix=positive)
+    return tuple(result)
 
 
 def _mean_squared_errors(samples: np.ndarray, templates: np.ndarray) -> np.ndarray:
@@ -227,14 +299,20 @@ class ShopHighlighter:
         preferred = [idx for idx, name in enumerate(self._souvenir_keys) if name in preferred_names]
         coarse_atlas, dense_atlas = self._souvenir_atlas
         left, top, right, bottom = SOUVENIR_ROI.pixel_bounds(width, height)
+        # Both minimap layouts reserve the outer HUD strip for other controls.
+        right = min(right, math.floor(0.865 * width), math.floor(width - 0.265 * height))
+        if right <= left or bottom <= top:
+            return []
         roi = image.crop((left, top, right, bottom)).convert("RGB")
-        base_left, base_top, base_right, base_bottom = SOUVENIR_ROI.pixel_bounds(960, 540)
+        unit = height / 540.0
         scales = []
         coarse = []
         for diameter in range(18, 30):
             scale = SOUVENIR_SIZE / diameter
-            scaled_w = round((base_right - base_left) * scale)
-            scaled_h = round((base_bottom - base_top) * scale)
+            scaled_w = round((right - left) * scale / unit)
+            scaled_h = round((bottom - top) * scale / unit)
+            if min(scaled_w, scaled_h) < SOUVENIR_SIZE:
+                continue
             pixels = _thumbnail_rgb(roi, (scaled_w, scaled_h))
             ys = np.arange(0, scaled_h - SOUVENIR_SIZE + 1, 2)
             xs = np.arange(0, scaled_w - SOUVENIR_SIZE + 1, 2)
@@ -242,6 +320,8 @@ class ShopHighlighter:
             coarse.append(samples.reshape(len(ys) * len(xs), -1))
             scales.append((pixels, (len(ys), len(xs))))
 
+        if not coarse:
+            return []
         locations: list[NormalizedRect] = []
         dense = []
         coarse_errors = _mean_squared_errors(np.concatenate(coarse), coarse_atlas)
@@ -277,9 +357,9 @@ class ShopHighlighter:
         accepted: list[tuple[int, float, NormalizedRect]] = []
         centers: list[tuple[float, float, float]] = []
         for idx in np.argsort(best_error):
-            if best_error[idx] > 0.145:
+            if best_error[idx] > 0.125:
                 break
-            if gap[idx] < 0.017:
+            if gap[idx] < 0.020:
                 continue
             rect = locations[idx]
             cx = (rect.x + rect.width / 2) * width
@@ -568,7 +648,7 @@ class ShopHighlighter:
             )
             detected.extend(self._scan_souvenir_region(image, limited_roi, watched_relic_set, blocked, kind="limited_relic"))
 
-        return ShopScanResult(slot_count=slot_count, icons=tuple(detected))
+        return ShopScanResult(slot_count=slot_count, icons=enrich_part_cards(image, detected, blocked))
 
     def _scan_souvenir_region(
         self,

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QMainWindow, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
-from .qt_views import AssistantViews
+from .qt_views import AssistantViews, VIEW_STYLE, _HeroSettings
 from .screen import NormalizedRect
 
 
@@ -68,6 +68,17 @@ QPushButton#primaryAction {
     font-weight: 700;
 }
 QPushButton#primaryAction:hover { background: #503449; border-color: #ffbd80; }
+QPushButton#heroSettingsAction {
+    background: #332547;
+    border-color: #8261a2;
+    border-radius: 15px;
+    color: #e0c9ff;
+    padding: 4px 11px;
+}
+QPushButton#heroSettingsAction:hover, QPushButton#heroSettingsAction:focus {
+    background: #473260;
+    border-color: #d2b9fd;
+}
 QComboBox { min-height: 22px; padding-right: 24px; }
 QComboBox::drop-down { width: 22px; border-left: 1px solid #3c2d4a; }
 QComboBox QAbstractItemView {
@@ -140,6 +151,7 @@ class AssistantUI(QMainWindow):
         self._icons = {}
         self._closing = False
         self._displayed_hero = None
+        self._hero_settings_dialog = None
         self.setWindowTitle("Dota 2 迷乱奇境助手")
         self.resize(940, 680)
         self.setMinimumSize(760, 560)
@@ -198,11 +210,23 @@ class AssistantUI(QMainWindow):
         row.addWidget(self.hud_button)
         row.addWidget(_button("读屏", self.actions.read_screen, primary=True))
         row.addWidget(_button("设置", self.actions.open_settings))
+        hero_settings = _button("英雄设置", self._open_hero_settings)
+        hero_settings.setObjectName("heroSettingsAction")
+        row.addWidget(hero_settings)
         return frame
 
     def _toggle_hud(self):
         self.actions.toggle_hud()
         self.hud_button.setText("关闭 HUD" if self.actions.hud_mode else "开启 HUD")
+
+    def _open_hero_settings(self):
+        if self._hero_settings_dialog is None:
+            self._hero_settings_dialog = HeroSettingsDialog(self.actions, self.icon, self)
+        dialog = self._hero_settings_dialog
+        dialog.page.refresh()
+        dialog.show()
+        dialog.raise_()
+        dialog.activateWindow()
 
     def _inputs(self):
         frame = QFrame()
@@ -256,7 +280,7 @@ class AssistantUI(QMainWindow):
         row.setContentsMargins(3, 3, 3, 3)
         row.setSpacing(3)
         self.navigation = QButtonGroup(self)
-        titles = ("装备 && 古董池", "纪念品 && 词条", "下一轮强化概率", "英雄设置", "商店记录")
+        titles = ("装备 && 古董池", "纪念品 && 词条", "英雄技能词条强化", "商店记录")
         for index, title in enumerate(titles):
             button = _button(title, lambda checked, index=index: self.views.set_page(index) if checked else None)
             button.setObjectName("segment")
@@ -308,6 +332,8 @@ class AssistantUI(QMainWindow):
 
     def refresh_header(self):
         actions = self.actions
+        if self._hero_settings_dialog is not None and self._hero_settings_dialog.isVisible():
+            self._hero_settings_dialog.page.refresh()
         if self._displayed_hero != actions.hero_key:
             self._displayed_hero = actions.hero_key
             hero = actions.data["heroes"][actions.hero_key]
@@ -372,6 +398,20 @@ class AssistantUI(QMainWindow):
             self._closing = True
             self.actions.close()
         super().closeEvent(event)
+
+
+class HeroSettingsDialog(QDialog):
+    def __init__(self, actions, icon, parent):
+        super().__init__(parent)
+        self.setWindowTitle("英雄设置")
+        self.setStyleSheet(THEME + VIEW_STYLE)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 10)
+        self.page = _HeroSettings(actions, icon)
+        layout.addWidget(self.page, 1)
+        layout.addWidget(_button("关闭", self.reject), alignment=Qt.AlignmentFlag.AlignRight)
+        available = parent.screen().availableGeometry()
+        self.resize(min(1000, available.width() - 40), min(720, available.height() - 60))
 
 
 class SettingsDialog(QDialog):

@@ -10,6 +10,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 from queue import Empty, SimpleQueue
+import re
 import secrets
 import sys
 import time
@@ -25,7 +26,7 @@ from .round_ocr import (
     DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
 )
 from .screen import ClientArea, NormalizedRect, capture_client, get_dota_client_area
-from .shop_highlight import DetectedShopIcon, IconTemplate, ShopHighlighter
+from .shop_highlight import DetectedShopIcon, IconTemplate, ShopHighlighter, enrich_part_cards
 from .shop_model import estimate_marginals, limited_offers, purchase_plan, shop_weights
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
 
@@ -38,6 +39,7 @@ ACTIVE_SCAN_INTERVAL = 0.25
 SOUVENIR_SCAN_INTERVAL = 1.8
 OCR_SCAN_INTERVAL = 1.2
 SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠", "limited_relic": "特惠纪念品"}
+COMMON_HERO_KEY = "__all__"
 PREFERENCE_KEYS = {
     "highlight_enabled": "highlight",
     "auto_scan": "autoScan",
@@ -104,6 +106,8 @@ class ScreenReading:
 
 
 class AssistantApp:
+    COMMON_HERO_KEY = COMMON_HERO_KEY
+
     def __init__(self, data, settings, demo=False, *, settings_path: Path | None = None):
         self.data, self.settings = data, settings
         self._settings_path = settings_path
@@ -122,6 +126,15 @@ class AssistantApp:
 
         self.items_watched = set(settings.get("watchedItems", ()))
         self._affix_by_id = {row["id"]: row for row in data["affixes"]}
+        self._positive_labels = {
+            label for row in data["affixes"] if row.get("category") != "eldritch"
+            for label in (row.get("name"), *(stat.get("label") for stat in row.get("stats", ())))
+            if label and len(label) >= 2
+        }
+        common = settings.get("commonWatches")
+        common = common if isinstance(common, dict) else {}
+        self._common_watches = HeroWatches(set(common.get("watchedRelics") or ()),
+                                           set(common.get("watchedAffixes") or ()))
         hero_settings = settings.get("heroSettings")
         self._hero_watches = {}
         if isinstance(hero_settings, dict):
@@ -132,6 +145,9 @@ class AssistantApp:
         if "heroSettings" not in settings:
             self._migrate_legacy_watches()
         self.affix_matches = ()
+        self._part_ocr = {}
+        self._shop_revision = 0
+        self._previous_souvenirs = set()
         self.inventory = Counter()
         self.manual_relics, self._screen_relics, self.gsi_relics, self._relic_exclusions = (
             set(), set(), set(), set()
@@ -218,21 +234,33 @@ class AssistantApp:
             hero = self._affix_by_id.get(key, {}).get("hero") or self.hero_key
             self._hero_watches.setdefault(hero, HeroWatches()).affixes.add(key)
 
-    def watched_relics_for(self, hero_key):
-        watches = self._hero_watches.get(hero_key)
-        return watches.relics if watches else set()
+    def common_watched_relics(self):
+        return self._common_watches.relics
 
-    def watched_affixes_for(self, hero_key):
+    def common_watched_affixes(self):
+        return self._common_watches.affixes
+
+    def watched_relics_for(self, hero_key, include_common=False):
+        if hero_key == COMMON_HERO_KEY:
+            return self.common_watched_relics()
         watches = self._hero_watches.get(hero_key)
-        return watches.affixes if watches else set()
+        specific = watches.relics if watches else set()
+        return specific | self.common_watched_relics() if include_common else specific
+
+    def watched_affixes_for(self, hero_key, include_common=False):
+        if hero_key == COMMON_HERO_KEY:
+            return self.common_watched_affixes()
+        watches = self._hero_watches.get(hero_key)
+        specific = watches.affixes if watches else set()
+        return specific | self.common_watched_affixes() if include_common else specific
 
     @property
     def relics_watched(self):
-        return self.watched_relics_for(self.hero_key)
+        return self.watched_relics_for(self.hero_key, include_common=True)
 
     @property
     def affixes_watched(self):
-        return self.watched_affixes_for(self.hero_key)
+        return self.watched_affixes_for(self.hero_key, include_common=True)
 
     @property
     def visible_items(self):
@@ -257,6 +285,8 @@ class AssistantApp:
         self.settings.pop("watchedAffixes", None)
         self.settings.update(
             watchedItems=sorted(self.items_watched),
+            commonWatches={"watchedRelics": sorted(self.common_watched_relics()),
+                           "watchedAffixes": sorted(self.common_watched_affixes())},
             heroSettings={
                 hero: {"watchedRelics": sorted(watches.relics), "watchedAffixes": sorted(watches.affixes)}
                 for hero, watches in sorted(self._hero_watches.items())
@@ -387,6 +417,8 @@ class AssistantApp:
         self.last_scan = 0.0
 
     def _reset_shop(self):
+        self._shop_revision += 1
+        self._part_ocr.clear()
         self.seen.clear()
         self.skipped.clear()
         self.fixed.clear()
@@ -403,6 +435,7 @@ class AssistantApp:
         self.manual_relics.clear()
         self.gsi_relics.clear()
         self._screen_relics.clear()
+        self._previous_souvenirs.clear()
         self._relic_exclusions.clear()
         self.detected_slots = None
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -487,23 +520,34 @@ class AssistantApp:
         self.schedule_refresh()
 
     def toggle_affix(self, key, hero_key=None):
-        hero_key = self.hero_key if hero_key is None else hero_key
-        self._hero_watches.setdefault(hero_key, HeroWatches()).affixes.symmetric_difference_update({key})
-        self._hero_watches_changed(hero_key)
+        self._toggle_watch("affixes", key, hero_key)
 
     def toggle_watch_relic(self, key, hero_key=None):
-        hero_key = self.hero_key if hero_key is None else hero_key
-        self._hero_watches.setdefault(hero_key, HeroWatches()).relics.symmetric_difference_update({key})
-        self._hero_watches_changed(hero_key)
+        self._toggle_watch("relics", key, hero_key)
+
+    def _toggle_watch(self, collection, key, hero_key):
+        scope = self.hero_key if hero_key is None else hero_key
+        common = getattr(self._common_watches, collection)
+        if hero_key is None and key in common:
+            specific = self._hero_watches.get(scope)
+            if specific is None or key not in getattr(specific, collection):
+                scope = COMMON_HERO_KEY
+        watches = self._common_watches if scope == COMMON_HERO_KEY else self._hero_watches.setdefault(scope, HeroWatches())
+        getattr(watches, collection).symmetric_difference_update({key})
+        self._hero_watches_changed(scope)
 
     def clear_hero_watches(self, hero_key):
-        self._hero_watches.pop(hero_key, None)
+        if hero_key == COMMON_HERO_KEY:
+            self._common_watches = HeroWatches()
+        else:
+            self._hero_watches.pop(hero_key, None)
         self._hero_watches_changed(hero_key)
 
     def _hero_watches_changed(self, hero_key):
-        if hero_key == self.hero_key:
+        if hero_key in (COMMON_HERO_KEY, self.hero_key):
             self._invalidate_scan()
             self.last_ocr_scan = 0.0
+            self._part_ocr.clear()
             self.affix_matches = tuple(hit for hit in self.affix_matches if hit[0] in self.affixes_watched)
         self._persist()
         self.schedule_refresh()
@@ -605,6 +649,7 @@ class AssistantApp:
                                  "part" if slot.startswith("small_") else slot.split("_", 1)[0])
                 for slot, match in self.matcher.find_matches(image, candidates).items()
             )
+            icons = enrich_part_cards(image, icons, blocked)
             product_count = sum(key.startswith("product_") for key in calibrated)
             slots = product_count if product_count in (3, 4) else None
         else:
@@ -624,7 +669,7 @@ class AssistantApp:
         )
         return ScreenReading(image, icons, souvenirs, slots)
 
-    def _read_stage(self, image, request, shop_open=False):
+    def _read_stage(self, image, request, icons=(), revision=0):
         regions, blocked = request.regions, request.blocked
         round_regions = regions.get("round_foreground"), regions.get("round_background")
         stage, phase = None, "unknown"
@@ -641,16 +686,55 @@ class AssistantApp:
             stage = (completed or 0) + 1 if phase == "combat" else completed
 
         affix_hits = ()
-        if request.watched_affix_records and (shop_open or request.manual):
+        part_ocr = {}
+        cards = [icon for icon in icons if icon.kind == "part" and icon.card_rect and icon.item in request.missing]
+        if cards or (request.watched_affix_records and (icons or request.manual)):
             lines = self.ocr.recognize_lines(image, SHOP_OCR_REGION)
-            affix_hits = tuple(match_watched_affixes(lines, request.watched_affix_records, blocked=blocked))
-        return stage, phase, affix_hits
+            remaining = []
+            by_card = {icon.slot: [] for icon in cards}
+            for line in lines:
+                if _overlaps(line.rect, blocked):
+                    continue
+                x = line.rect.x + line.rect.width / 2
+                y = line.rect.y + line.rect.height / 2
+                for icon in cards:
+                    rect = icon.card_rect
+                    if rect.x <= x < rect.x + rect.width and rect.y <= y < rect.y + rect.height:
+                        if y >= icon.rect.y + icon.rect.height:
+                            by_card[icon.slot].append(line)
+                        break
+                else:
+                    remaining.append(line)
+            positive_records = [row for row in request.watched_affix_records if row.get("category") != "eldritch"]
+            for slot, card_lines in by_card.items():
+                curse = False
+                positive_lines = []
+                for line in card_lines:
+                    txt = line.text
+                    if re.search(r"折扣|discount", txt, re.I):
+                        continue
+                    is_benign_reduction = bool(re.search(r"冷却|cooldown|魔耗|魔法消耗|mana|施法|间隔|cast", txt, re.I))
+                    is_curse_stat = bool(re.search(
+                        r"(?:力量|敏捷|智力|全属性|护甲|魔抗|魔法抗性|移速|移动速度|攻速|攻击速度|攻击力|生命|魔法值|闪避|吸血|技能增强)[^0-9+\-－−]{0,4}[−－-]\s*\d",
+                        txt,
+                    ))
+                    if re.search(r"邪异|邪異|eldritch", txt, re.I) or (is_curse_stat and not is_benign_reduction):
+                        curse = True
+                    else:
+                        positive_lines.append(line)
+                text = "".join(line.text.replace(" ", "") for line in positive_lines)
+                positive = bool(re.search(r"普通|罕见|稀有|史诗|传说|[+＋]\d", text))
+                positive |= any(label in text for label in self._positive_labels)
+                watched = bool(match_watched_affixes(positive_lines, positive_records))
+                part_ocr[slot] = curse, positive, watched
+            affix_hits = tuple(match_watched_affixes(remaining, request.watched_affix_records))
+        return stage, phase, affix_hits, part_ocr, revision
 
     def _finish_ocr(self, task, request, area):
         if request.area != area or request.generation != self.scan_generation or self.calibrating:
             return
         try:
-            stage, phase, affix_hits = task.result()
+            stage, phase, affix_hits, part_ocr, revision = task.result()
         except (RuntimeError, OSError) as exc:
             error = str(exc)
             if request.manual or error != self._ocr_error:
@@ -658,10 +742,12 @@ class AssistantApp:
             self._ocr_error = error
             return
         changed = False
-        if affix_hits != self.affix_matches:
-            # Never show stale shop-affix boxes if the shop already closed while OCR was running.
+        if revision == self._shop_revision:
+            self._part_ocr = part_ocr
             self.affix_matches = affix_hits if (self.matches or request.manual) else ()
             self._highlight(area)
+        else:
+            self.last_ocr_scan = 0.0
         if phase != "unknown" and (stage is None or stage >= self.current_stage):
             changed |= self.phase != phase
             self.phase = phase
@@ -697,6 +783,10 @@ class AssistantApp:
         shop_changed = signature != self.last_signature
         shop_open = bool(result.icons)
         self.matches = result.icons
+        if shop_changed:
+            self._shop_revision += 1
+            self._part_ocr.clear()
+            self.affix_matches = ()
         if not shop_open and self.affix_matches:
             self.affix_matches = ()
         now = time.monotonic()
@@ -705,7 +795,7 @@ class AssistantApp:
         ):
             self.last_ocr_scan = now
             self.ocr_request = request
-            self.ocr_task = self.ocr_work.submit(self._read_stage, result.image, request, shop_open)
+            self.ocr_task = self.ocr_work.submit(self._read_stage, result.image, request, result.icons, self._shop_revision)
         changed = False
         self.scan_area = area
         if result.slots and result.slots != self.detected_slots:
@@ -714,7 +804,11 @@ class AssistantApp:
             changed = True
 
         before_relics = self.auto_relics
-        self._screen_relics.update(icon.item for icon in result.souvenirs)
+        if request.scan_souvenirs:
+            detected = {icon.item for icon in result.souvenirs}
+            confirmed = detected if request.manual else detected & self._previous_souvenirs
+            self._screen_relics.update(confirmed)
+            self._previous_souvenirs = detected
         changed |= before_relics != self.auto_relics
 
         if shop_changed:
@@ -747,17 +841,39 @@ class AssistantApp:
         missing_parts = set()
         for key in self.items_watched & self.data["items"].keys():
             missing_parts.update(self._missing_parts(key))
-        gold, cyan = [], []
+        gold, cyan, styled, styled_cards = [], [], [], []
         for icon in self.matches:
-            if icon.kind in ("part", "limited"):
-                if icon.item in self.items_watched:
+            watched = icon.item in self.items_watched
+            missing = icon.item in missing_parts
+            if icon.kind == "part" and (watched or missing) and icon.card_rect:
+                curse, positive, wanted = self._part_ocr.get(icon.slot, (False, False, False))
+                curse |= icon.has_eldritch
+                positive |= icon.has_positive_affix
+                if curse:
+                    style = "eldritch_with_watched" if wanted else "eldritch_with_affix" if positive else "eldritch_only"
+                else:
+                    style = "watched_clean" if wanted else "unwanted_affix" if positive else "pure"
+                styled.append((icon.rect, style))
+                styled_cards.append(icon.card_rect)
+            elif icon.kind in ("part", "limited"):
+                if watched:
                     gold.append(icon.rect)
-                elif icon.item in missing_parts:
+                elif missing:
                     cyan.append(icon.rect)
             elif icon.kind == "limited_relic" and icon.item in self.relics_watched:
                 gold.append(icon.rect)
-        affix_boxes = [rect for _, rect in self.affix_matches]
-        if gold or cyan or affix_boxes:
+        # The matcher expands OCR clusters beyond the actual glyphs. Suppress
+        # duplicate outlines when an expanded box centers inside a drawn card.
+        affix_boxes = []
+        products = [icon.rect for icon in self.matches if icon.kind == "product"]
+        for _, rect in self.affix_matches:
+            x, y = rect.x + rect.width/2, rect.y + rect.height/2
+            if not any(box.x <= x < box.x+box.width and box.y <= y < box.y+box.height for box in styled_cards):
+                if not any(_overlaps(rect, preview) for preview in products):
+                    affix_boxes.append(rect)
+        if styled:
+            self.overlay.show_for(area, gold, cyan, affix_boxes, styled_boxes=styled)
+        elif gold or cyan or affix_boxes:
             self.overlay.show_for(area, gold, cyan, affix_boxes)
         else:
             self.overlay.hide()

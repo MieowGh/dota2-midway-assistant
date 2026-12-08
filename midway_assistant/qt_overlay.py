@@ -3,22 +3,30 @@
 from __future__ import annotations
 
 import ctypes
-import math
 import os
 from ctypes import wintypes
 from functools import cache
 
-from PySide6.QtCore import QPointF, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtCore import QRect, QRectF, Qt
+from PySide6.QtGui import QColor, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .screen import ClientArea, NormalizedRect, _set_thread_dpi, _signature, _user32
 
 
-GOLD = QColor("#ffe06a")
-CYAN = QColor("#52ffcd")
-MAGENTA = QColor("#e879f9")
 INK = QColor("#110e19")
+_OUTLINES = {
+    "eldritch_only": ("#e05263", "邪异"),
+    "eldritch_with_affix": ("#eb8946", "邪+词"),
+    "eldritch_with_watched": ("#df73f5", "邪+★"),
+    "unwanted_affix": ("#88a4c4", "杂词"),
+    "pure": ("#46e6b8", "纯净"),
+    "watched_clean": ("#ffd95a", "★优"),
+    "missing": ("#52daca", "缺件"),
+    "watched_affix": ("#ee72ce", "★词"),
+    "limited_watched": ("#ffd95a", "★特惠"),
+}
+_PRIORITY = {style: rank for rank, style in enumerate(_OUTLINES)}
 
 _WINDOW_EXSTYLE = -20
 _EX_LAYERED = 0x00080000
@@ -147,51 +155,36 @@ class _ClickThroughWindow(QWidget):
                     raise ctypes.WinError(ctypes.get_last_error())
 
 
-def _draw_outline(painter, box, color, starred):
+def _draw_outline(painter, box, style, area):
     left, top, right, bottom = box
-    scale = max(1, (right - left) / 64)
-    pad, stroke = 5 * scale, 2.5 * scale
-    edge = QRectF(left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad)
+    color_hex, caption = _OUTLINES[style]
+    color = QColor(color_hex)
+    edge = QRectF(left, top, right-left, bottom-top)
+    radius = min(5, edge.width()/4, edge.height()/4)
+    stroke = 2.4 if style == "watched_clean" else 1.8
+    pen_style = Qt.PenStyle.DashLine if style == "eldritch_only" else Qt.PenStyle.SolidLine
     painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(INK, stroke + 3 * scale))
-    painter.drawRoundedRect(edge, 3 * scale, 3 * scale)
-    painter.setPen(QPen(color, stroke))
-    painter.drawRoundedRect(edge, 3 * scale, 3 * scale)
-    rim_offset = 3.7 * scale
-    rim = edge.adjusted(-rim_offset, -rim_offset, rim_offset, rim_offset)
-    painter.setPen(QPen(INK, 2.6 * scale))
-    painter.drawRoundedRect(rim, 5 * scale, 5 * scale)
-    painter.setPen(QPen(color, scale))
-    painter.drawRoundedRect(rim, 5 * scale, 5 * scale)
+    painter.setPen(QPen(INK, stroke+1))
+    painter.drawRoundedRect(edge, radius, radius)
+    painter.setPen(QPen(color, stroke, pen_style))
+    painter.drawRoundedRect(edge, radius, radius)
+    if style == "watched_clean":
+        painter.setPen(QPen(QColor(255, 248, 197, 135), 0.7))
+        painter.drawRoundedRect(edge.adjusted(0.8, 0.8, -0.8, -0.8), radius, radius)
 
-    leg = 10 * scale
-    corners = (
-        (edge.left(), edge.top(), 1, 1), (edge.right(), edge.top(), -1, 1),
-        (edge.right(), edge.bottom(), -1, -1), (edge.left(), edge.bottom(), 1, -1),
-    )
-    for x, y, dx, dy in corners:
-        corner = QPainterPath(QPointF(x + dx * leg, y))
-        corner.lineTo(x, y)
-        corner.lineTo(x, y + dy * leg)
-        painter.strokePath(corner, QPen(INK, stroke + 4 * scale, Qt.PenStyle.SolidLine,
-                                       Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-        painter.strokePath(corner, QPen(color, stroke + 1.2 * scale, Qt.PenStyle.SolidLine,
-                                       Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-
-    if starred:
-        radius = 8 * scale
-        center = QPointF(edge.left() - radius / 2, edge.top() - radius / 2)
-        painter.setPen(QPen(color, 1.3 * scale))
-        painter.setBrush(INK)
-        painter.drawEllipse(center, radius, radius)
-        points = []
-        for index in range(10):
-            angle = math.pi * index / 5 - math.pi / 2
-            extent = radius * (0.75 if index % 2 == 0 else 0.35)
-            points.append(center + QPointF(math.cos(angle) * extent, math.sin(angle) * extent))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color)
-        painter.drawPolygon(QPolygonF(points))
+    font = painter.font()
+    font.setPixelSize(11)
+    painter.setFont(font)
+    metrics = QFontMetricsF(font)
+    w, h = metrics.horizontalAdvance(caption) + 6, metrics.height() + 1
+    x = max(0., min(right-w, area.width-w))
+    y = top-h if top >= h else top
+    badge = QRectF(x, max(0., min(y, area.height-h)), w, h)
+    painter.setPen(QPen(color, 1))
+    painter.setBrush(INK)
+    painter.drawRoundedRect(badge, h/2, h/2)
+    painter.setPen(color)
+    painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, caption)
 
 
 class QtClickThroughOverlay(_ClickThroughWindow):
@@ -201,12 +194,14 @@ class QtClickThroughOverlay(_ClickThroughWindow):
         super().__init__()
         self._rendered = None
 
-    def show_for(self, area, gold_boxes=(), cyan_boxes=(), affix_boxes=()):
-        gold, cyan, affix = tuple(gold_boxes), tuple(cyan_boxes), tuple(affix_boxes)
-        if not gold and not cyan and not affix:
+    def show_for(self, area, gold_boxes=(), cyan_boxes=(), affix_boxes=(), *, styled_boxes=()):
+        boxes = [(box, style) for style, group in (("missing", cyan_boxes),
+                 ("watched_affix", affix_boxes), ("limited_watched", gold_boxes)) for box in group]
+        boxes.extend(styled_boxes)
+        if not boxes:
             self.hide()
             return
-        rendered = area, gold, cyan, affix
+        rendered = area, tuple(sorted(boxes, key=lambda entry: _PRIORITY[entry[1]]))
         changed = rendered != self._rendered
         if changed:
             self._rendered = rendered
@@ -218,16 +213,15 @@ class QtClickThroughOverlay(_ClickThroughWindow):
     def paintEvent(self, event):
         if self._rendered is None:
             return
-        area, gold, cyan, affix = self._rendered
+        area, boxes = self._rendered
         painter = QPainter(self)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
         painter.fillRect(event.rect(), Qt.GlobalColor.transparent)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.scale(self.width() / area.width, self.height() / area.height)
-        for boxes, color, starred in ((cyan, CYAN, False), (affix, MAGENTA, True), (gold, GOLD, True)):
-            for box in boxes:
-                _draw_outline(painter, box.pixel_bounds(area.width, area.height), color, starred)
+        for rect, style in boxes:
+            _draw_outline(painter, rect.pixel_bounds(area.width, area.height), style, area)
 
 
 class QtCompactHud(_ClickThroughWindow):

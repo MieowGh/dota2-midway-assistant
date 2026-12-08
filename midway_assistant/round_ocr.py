@@ -1,4 +1,4 @@
-"""Parse Dota round labels and read calibrated crops with Windows OCR."""
+"""Parse Dota round labels and read calibrated crops with RapidOCR or Windows OCR."""
 
 from __future__ import annotations
 
@@ -264,7 +264,7 @@ def _prepare_ocr_image(image: Image.Image, scale: int, border: int) -> Image.Ima
 
 
 class RoundOcr:
-    """Keep one WinRT OCR worker and serialize recognition requests to it."""
+    """Reuse the OCR engine and serialize requests to either backend."""
 
     def __init__(
         self,
@@ -276,11 +276,52 @@ class RoundOcr:
         self._timeout = timeout
         self._stage_names = dict(stage_names or {})
         self._lock = threading.Lock()
+        self._rapid_engine = None
+        self._rapid_unavailable = False
         self._process: subprocess.Popen[str] | None = None
         self._responses: queue.Queue[str | None] = queue.Queue()
 
+    def _rapid_recognize(self, image: Image.Image, title_options: tuple[int, int] | None = None):
+        # A backend failure selects WinRT. An empty detection is a valid result.
+        with self._lock:
+            if self._rapid_unavailable:
+                return None
+            try:
+                import numpy as np
+
+                if self._rapid_engine is None:
+                    from rapidocr import RapidOCR
+                    self._rapid_engine = RapidOCR(params={"Global.use_cls": False})
+                rgb = image.convert("RGB")
+                if title_options is not None:
+                    scale, border = title_options
+                    factor = min(3, max(2, scale))
+                    rgb = rgb.resize((rgb.width * factor, rgb.height * factor), Image.Resampling.BICUBIC)
+                    rgb = ImageOps.expand(rgb, border=border, fill=rgb.getpixel((0, 0)))
+                elif rgb.width > 1280:
+                    height = max(1, round(rgb.height * 1280 / rgb.width))
+                    rgb = rgb.resize((1280, height), Image.Resampling.LANCZOS)
+                output = self._rapid_engine(np.asarray(rgb))
+                if output.txts is None or not len(output.txts):
+                    return [], [], rgb.size
+                texts = list(output.txts)
+                if title_options is not None:
+                    return texts, [], rgb.size
+                boxes = np.asarray(output.boxes, dtype=float)
+                if boxes.shape != (len(texts), 4, 2) or not np.isfinite(boxes).all():
+                    raise ValueError("Invalid RapidOCR line boxes")
+                return texts, boxes, rgb.size
+            except Exception:
+                self._rapid_engine = None
+                self._rapid_unavailable = True
+                return None
+
     def recognize(self, image: Image.Image, *, scale: int = 4, border: int = 16) -> str:
         """Return raw OCR text from a calibrated round label image."""
+        result = self._rapid_recognize(image, (scale, border))
+        if result is not None:
+            texts, _, _ = result
+            return "\n".join(texts)
         png = io.BytesIO()
         _prepare_ocr_image(image, scale, border).save(png, format="PNG")
         request = json.dumps({"png": base64.b64encode(png.getvalue()).decode("ascii")})
@@ -315,6 +356,23 @@ class RoundOcr:
         crop_w, crop_h = crop.size
         if crop_w < 16 or crop_h < 16:
             return []
+        result = self._rapid_recognize(crop)
+        if result is not None:
+            texts, boxes, (processed_w, processed_h) = result
+            lines = []
+            for text, box in zip(texts, boxes):
+                if not text.strip():
+                    continue
+                x0, y0 = box.min(axis=0)
+                x1, y1 = box.max(axis=0)
+                x0 = left + max(0.0, min(float(x0), processed_w)) * crop_w / processed_w
+                x1 = left + max(0.0, min(float(x1), processed_w)) * crop_w / processed_w
+                y0 = top + max(0.0, min(float(y0), processed_h)) * crop_h / processed_h
+                y1 = top + max(0.0, min(float(y1), processed_h)) * crop_h / processed_h
+                if x1 > x0 and y1 > y0:
+                    rect = NormalizedRect(x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height)
+                    lines.append(OcrLine(text, rect))
+            return lines
         prepared = ImageOps.invert(crop.convert("L")).convert("RGBA")
         png = io.BytesIO()
         prepared.save(png, format="PNG")
@@ -383,6 +441,8 @@ class RoundOcr:
 
     def close(self) -> None:
         with self._lock:
+            self._rapid_engine = None
+            self._rapid_unavailable = False
             self._close_locked()
 
     def _start_if_needed(self) -> subprocess.Popen[str]:

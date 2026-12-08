@@ -174,7 +174,9 @@ def test_hotkeys_removed_and_hud_toggle_keeps_main_panel():
         ctrl.close()
 
 
-def test_per_hero_watches_migration_isolation_and_hero_settings_page(tmp_path):
+def test_per_hero_watches_migration_isolation_and_hero_settings_dialog(tmp_path):
+    from midway_assistant.app import COMMON_HERO_KEY
+
     app = _qt_app()
     settings_file = tmp_path / "hero_settings.json"
     legacy = {
@@ -204,21 +206,33 @@ def test_per_hero_watches_migration_isolation_and_hero_settings_page(tmp_path):
         assert vs_relic not in ctrl.relics_watched
         assert vs_affix not in ctrl.affixes_watched
 
-        # Switching hero activates that hero's watches.
+        # Common watches apply across all heroes.
+        common_relic = next(
+            r for r in DATA["relics"]
+            if r not in ("item_dark_carnival_relic_eldwurms_heart", vs_relic)
+        )
+        ctrl.toggle_watch_relic(common_relic, hero_key=COMMON_HERO_KEY)
+        assert common_relic in ctrl.relics_watched
+
+        # Switching hero activates that hero's watches unioned with common watches.
         ctrl.set_hero("void_spirit")
-        assert ctrl.relics_watched == {vs_relic}
+        assert ctrl.relics_watched == {vs_relic, common_relic}
         assert ctrl.affixes_watched == {vs_affix}
 
-        # Open Hero Settings page (index 3), select hoodwink without changing active hero, and edit via UI.
-        ctrl.ui.views.set_page(3)
+        # Open Hero Settings dialog, verify common entry pinned at top & card heights not squished.
+        ctrl.ui._open_hero_settings()
         app.processEvents()
-        page = ctrl.ui.views.pages[3]
+        page = ctrl.ui._hero_settings_dialog.page
         assert page.selected_key == "void_spirit"
+        assert next(iter(page.hero_cards)) == COMMON_HERO_KEY
+        assert page.hero_cards[COMMON_HERO_KEY].height() >= 44
+        assert page.hero_cards["void_spirit"].height() >= 44
+
         page._select_hero("hoodwink")
         app.processEvents()
         assert page.selected_key == "hoodwink"
         assert ctrl.hero_key == "void_spirit"
-        # Click first relic card in hoodwink's main pool via UI and verify it updates hoodwink only.
+        # Click first non-common relic card in hoodwink's main pool via UI.
         first_relic_card = page.relic_sections[0].grid.tiles.cards[0].widget()
         first_relic_card.click()
         app.processEvents()
@@ -233,11 +247,12 @@ def test_per_hero_watches_migration_isolation_and_hero_settings_page(tmp_path):
         app.processEvents()
         assert page.selected_key == "void_spirit"
 
-        # Clear only lina; void_spirit and hoodwink remain intact.
+        # Clear only lina; void_spirit, hoodwink, and common remain intact.
         ctrl.clear_hero_watches("lina")
         assert not ctrl.watched_relics_for("lina")
         assert not ctrl.watched_affixes_for("lina")
         assert ctrl.watched_relics_for("void_spirit") == {vs_relic}
+        assert common_relic in ctrl.common_watched_relics()
         assert "item_dark_carnival_affix_hoodwink_acorn_shot_bounce_count" in ctrl.watched_affixes_for("hoodwink")
     finally:
         ctrl.close()
@@ -245,6 +260,106 @@ def test_per_hero_watches_migration_isolation_and_hero_settings_page(tmp_path):
     saved = json.loads(settings_file.read_text(encoding="utf-8"))
     assert "watchedRelics" not in saved
     assert "watchedAffixes" not in saved
+    assert saved["commonWatches"]["watchedRelics"] == [common_relic]
     assert saved["heroSettings"]["void_spirit"]["watchedRelics"] == [vs_relic]
     assert saved["heroSettings"]["void_spirit"]["watchedAffixes"] == [vs_affix]
     assert "lina" not in saved["heroSettings"]
+
+
+def test_innate_skill_has_dedicated_tab_and_no_vertical_squish():
+    app = _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        ctrl.set_hero("void_spirit")
+        ctrl.ui.resize(940, 680)
+        ctrl.ui.show()
+        ctrl.ui.views.set_page(2)
+        app.processEvents()
+        aug = ctrl.ui.views.pages[2]
+        assert not hasattr(aug, "extra")
+        tabs = [aug.skill_tabs.itemAt(i).widget() for i in range(aug.skill_tabs.count())]
+        assert len(tabs) == 5
+        assert all(tab.height() >= 48 for tab in tabs)
+        assert "内在优势" in tabs[-1].accessibleName()
+        tabs[-1].click()
+        app.processEvents()
+        assert aug.selected_slot == 4
+    finally:
+        ctrl.close()
+
+
+def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
+    from collections import Counter
+    from midway_assistant.round_ocr import OcrLine
+
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        area = ClientArea(100, 0, 0, 1920, 1080)
+        ctrl.inventory = Counter()
+        ctrl.items_watched = {"item_dc_trident"}
+        ctrl.scan_area = area
+
+        def make_part(slot, item, x, eld=False, pos=False):
+            rect = NormalizedRect(x, 0.25, 0.04, 0.04)
+            card = NormalizedRect(x - 0.005, 0.24, 0.14, 0.22)
+            return DetectedShopIcon(slot, item, rect, 0.95, "part", card_rect=card, has_eldritch=eld, has_positive_affix=pos)
+
+        p1 = make_part("part_1_a_0", "item_blade_of_alacrity", 0.10, eld=True, pos=False)
+        p2 = make_part("part_2_b_0", "item_boots_of_elves", 0.25, eld=True, pos=True)
+        p3 = make_part("part_3_c_0", "item_ogre_axe", 0.40, eld=True, pos=True)
+        p4 = make_part("part_4_d_0", "item_belt_of_strength", 0.55, eld=False, pos=True)
+        p5 = make_part("part_5_e_0", "item_staff_of_wizardry", 0.70, eld=False, pos=False)
+        p6 = make_part("part_6_f_0", "item_robe", 0.84, eld=False, pos=True)
+
+        ctrl.matches = (p1, p2, p3, p4, p5, p6)
+        ctrl._part_ocr = {
+            p3.slot: (True, True, True),
+            p6.slot: (False, True, True),
+        }
+        captured = []
+        ctrl.overlay.show_for = lambda a, g=(), c=(), af=(), *, styled_boxes=(): captured.append(list(styled_boxes))
+        ctrl._highlight(area)
+        assert captured
+        styles = {rect: style for rect, style in captured[-1]}
+        assert styles[p1.rect] == "eldritch_only"
+        assert styles[p2.rect] == "eldritch_with_affix"
+        assert styles[p3.rect] == "eldritch_with_watched"
+        assert styles[p4.rect] == "unwanted_affix"
+        assert styles[p5.rect] == "pure"
+        assert styles[p6.rect] == "watched_clean"
+
+        # Discount tag (-20%折扣) and cooldown reduction (-8%) must NOT trigger eldritch curse in _read_stage.
+        ctrl.ocr.read_default_header = lambda img: (None, "unknown")
+        ctrl.ocr.recognize_lines = lambda img, region=None: [
+            OcrLine("-20%折扣", NormalizedRect(0.56, 0.30, 0.05, 0.02)),
+            OcrLine("共鸣脉冲", NormalizedRect(0.56, 0.33, 0.05, 0.02)),
+            OcrLine("冷却缩减: -8%", NormalizedRect(0.56, 0.36, 0.06, 0.02)),
+            OcrLine("普通", NormalizedRect(0.56, 0.39, 0.04, 0.02)),
+        ]
+        req = ScanRequest(
+            area, ctrl.scan_generation, False, {}, None, (), frozenset(),
+            frozenset({"item_belt_of_strength"}), frozenset(), (), 0, False,
+        )
+        _, _, _, part_ocr, _ = ctrl._read_stage(Image.new("RGB", (64, 64)), req, (p4,), 1)
+        assert part_ocr[p4.slot] == (False, True, False)
+
+        # Two-frame souvenir confirmation: first auto scan should not confirm, second consecutive scan confirms.
+        relic_key = DATA["heroes"]["lina"]["relic"][0]
+        souv = DetectedShopIcon("souvenir_1", relic_key, NormalizedRect(0.8, 0.93, 0.02, 0.04), 0.93, "souvenir")
+        ctrl._screen_relics.clear()
+        ctrl._previous_souvenirs.clear()
+        ctrl.ocr_task = Future()
+        ctrl.ocr_task.set_result((None, "unknown", (), {}, 0))
+        req_s = ScanRequest(area, ctrl.scan_generation, False, {}, None, (), frozenset(), frozenset(), frozenset(), (), 0, True)
+        f1 = Future()
+        f1.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None))
+        ctrl._finish_scan(f1, req_s, area)
+        assert relic_key not in ctrl._screen_relics
+
+        f2 = Future()
+        f2.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None))
+        ctrl._finish_scan(f2, req_s, area)
+        assert relic_key in ctrl._screen_relics
+    finally:
+        ctrl.close()

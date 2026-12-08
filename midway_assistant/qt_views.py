@@ -190,6 +190,25 @@ def _badge(text, color=MUTED, state=""):
     return label
 
 
+def _skill_icon_path(key):
+    if key == "mars_dauntless_dc":
+        return "assets/heroes/mars.png"
+    return f"assets/skills/{key}.png"
+
+
+def _affix_icon_path(data, record):
+    targets = record.get("targetKeys", ())
+    if record["pool"] in SKILL_POOLS:
+        return _skill_icon_path(targets[0]) if targets else None
+    if record["pool"] == "item":
+        return f"assets/affixes/{record['id']}.png"
+    for key in targets:
+        target = data["relics"].get(key) or data["items"].get(key)
+        if target and target.get("icon"):
+            return target["icon"]
+    return None
+
+
 def _icon(icon, path, width, height):
     image = QLabel()
     image.setFixedSize(width, height)
@@ -203,8 +222,18 @@ def _icon(icon, path, width, height):
     return image
 
 
+class _LayoutButton(QPushButton):
+    def sizeHint(self):
+        layout = self.layout()
+        return layout.sizeHint() + QSize(2, 2) if layout is not None else super().sizeHint()
+
+    def minimumSizeHint(self):
+        layout = self.layout()
+        return layout.minimumSize() + QSize(2, 2) if layout is not None else super().minimumSizeHint()
+
+
 def _button(text, action, *, compact=False):
-    button = QPushButton(text)
+    button = _LayoutButton(text)
     if compact:
         button.setObjectName("dcCompact")
     button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -962,23 +991,90 @@ class _Relics(QWidget):
         self.details.activateWindow()
 
 
-class _Augments(QWidget):
-    FILTERS = ("可出现", "已关注", "英雄技能", "已拥有纪念品", "通用物品", "全部含锁定")
+# Alternate forms and invoked abilities share the corresponding main skill tab.
+_SKILL_TABS = {
+    "invoker": (
+        ("invoker_quas",), ("invoker_wex",), ("invoker_exort",), ("invoker_invoke",),
+    ),
+    "kez": (
+        ("kez_echo_slash", "kez_falcon_rush"), ("kez_grappling_claw", "kez_talon_toss"),
+        ("kez_kazurai_katana", "kez_shodo_sai"), ("kez_raptor_dance", "kez_ravens_veil"),
+    ),
+    "largo": (
+        ("largo_dc_catchy_lick",), ("largo_frogstomp",), ("largo_croak_of_genius",),
+        ("largo_amphibian_rhapsody", "largo_song_fight_song", "largo_song_good_vibrations", "largo_song_double_time"),
+    ),
+    "muerta": (
+        ("muerta_dead_shot",), ("muerta_the_calling",), ("muerta_gunslinger",), ("muerta_pierce_the_veil",),
+    ),
+    "troll_warlord": (
+        ("troll_warlord_switch_stance",), ("troll_warlord_whirling_axes_ranged", "troll_warlord_whirling_axes_melee"),
+        ("troll_warlord_fervor",), ("troll_warlord_battle_trance",),
+    ),
+    "venomancer": (
+        ("venomancer_venomous_gale",), ("venomancer_snakekiss",), ("venomancer_plague_ward",),
+        ("venomancer_noxious_plague",),
+    ),
+    "void_spirit": (
+        ("void_spirit_aether_remnant_dc",), ("void_spirit_dissimilate",), ("void_spirit_resonant_pulse_dc",),
+        ("void_spirit_astral_step",),
+    ),
+}
 
-    def __init__(self, actions, open_relics):
+
+def _hero_skill_tabs(hero, records):
+    names = {"invoker_invoke": "元素祈唤"}
+    standard = {}
+    for record in records:
+        keys = record["targetKeys"]
+        if len(keys) == 1:
+            names[keys[0]] = record["target"]
+        for target in record.get("targets", ()):
+            names.setdefault(target["key"], target["label"])
+        if record["pool"] == "standard" and not record["isInnate"]:
+            standard.update(dict.fromkeys(keys))
+
+    slots = _SKILL_TABS.get(hero)
+    if slots is None:
+        slots = tuple((key,) for key in list(standard)[:4])
+    tabs = []
+    for index, keys in enumerate(slots):
+        labels = [names.get(key, key) for key in keys]
+        if hero == "invoker" and index == 3:
+            keys += tuple(key for key in standard if key not in {"invoker_quas", "invoker_wex", "invoker_exort"})
+        caption = " / ".join(labels[:2]) if hero == "kez" else labels[0]
+        tabs.append((caption, keys))
+    return tuple(tabs)
+
+
+class _Augments(QWidget):
+    def __init__(self, actions, icon, open_relics):
         super().__init__()
-        self.actions = actions
+        self.actions, self.icon = actions, icon
         self.signature = None
-        self.group_signature = None
+        self.selected_slot = 0
+        self.displayed_hero = None
         self.expanded = set()
         self.records = {record["id"]: record for record in actions.data["affixes"]}
-        body = _layout(self, spacing=8)
+        by_hero = defaultdict(list)
+        for record in self.records.values():
+            if record["pool"] in SKILL_POOLS:
+                by_hero[record["hero"]].append(record)
+        self.skills = {}
+        self.extra_skills = {}
+        for hero, records in by_hero.items():
+            tabs = _hero_skill_tabs(hero, records)
+            self.skills[hero] = tabs
+            main_keys = {key for _, keys in tabs for key in keys}
+            self.extra_skills[hero] = [rec for rec in records
+                                       if rec.get("isInnate") or main_keys.isdisjoint(rec["targetKeys"])]
+        body = _layout(self, spacing=3)
         tiers = QWidget()
         tier_cards = _layout(tiers, horizontal=True)
         self.tiers = []
         for tier, name, color in zip(TIERS, TIER_LABELS, TIER_COLORS):
             card = _card()
-            layout = _layout(card, margin=8, spacing=3)
+            layout = _layout(card, margin=4, spacing=1)
             layout.addWidget(_label(f"{tier} 阶  {name}", color, bold=True))
             shop, scroll = _label(color=MUTED), _label(color=MUTED)
             layout.addWidget(shop)
@@ -997,7 +1093,7 @@ class _Augments(QWidget):
         body.addWidget(tiers)
 
         settings = QWidget()
-        controls = _layout(settings, horizontal=True)
+        controls = _layout(settings, horizontal=True, spacing=4)
         self.checks = {}
         for key, name in (
             ("shard", "魔晶"), ("scepter", "神杖"),
@@ -1012,7 +1108,7 @@ class _Augments(QWidget):
         body.addWidget(settings)
 
         knobs = QWidget()
-        controls = _layout(knobs, horizontal=True)
+        controls = _layout(knobs, horizontal=True, spacing=4)
         self.spins = {}
         for key, label in (("rolls", "附魔槽"), ("pity", "传说递增")):
             controls.addWidget(_label(label, MUTED))
@@ -1034,7 +1130,7 @@ class _Augments(QWidget):
 
         summary = QWidget()
         info = _layout(summary, horizontal=True)
-        info.addWidget(_label("下轮至少刷出 1 条关注强化", GOLD, bold=True))
+        info.addWidget(_label("下轮至少出现 1 条关注技能词条", GOLD, bold=True))
         self.hit = _label(color=GOLD, bold=True)
         self.hit.setStyleSheet(f"color: {GOLD}; background: transparent; font-size: 18px; font-weight: 700;")
         info.addWidget(self.hit)
@@ -1044,37 +1140,30 @@ class _Augments(QWidget):
         info.addWidget(self.meta, 0, Qt.AlignmentFlag.AlignRight)
         body.addWidget(summary)
 
-        split = QSplitter(Qt.Orientation.Horizontal)
-        split.setChildrenCollapsible(False)
-        left = QWidget()
-        groups = _layout(left)
-        groups.addWidget(_label("技能与纪念品权重", PEACH, bold=True))
-        self.group_scroll = _Scroll(list_mode=True)
-        groups.addWidget(self.group_scroll, 1)
-        split.addWidget(left)
-        right = QWidget()
-        affixes = _layout(right)
+        tabs = QWidget()
+        self.skill_tabs = _layout(tabs, horizontal=True, spacing=3)
+        body.addWidget(tabs)
+
         filters = QWidget()
         toolbar = _layout(filters, horizontal=True)
-        self.filter = QComboBox()
-        self.filter.addItems(self.FILTERS)
-        self.filter.currentIndexChanged.connect(self.refresh)
-        toolbar.addWidget(self.filter)
-        self.search = QLineEdit(placeholderText="搜索词条、技能或纪念品")
+        self.show_locked = QCheckBox("显示暂不可出现")
+        self.show_locked.toggled.connect(self.refresh)
+        toolbar.addWidget(self.show_locked)
+        self.search = QLineEdit(placeholderText="搜索词条")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.refresh)
         toolbar.addWidget(self.search, 1)
         self.row_count = _label(color=MUTED)
         toolbar.addWidget(self.row_count)
-        affixes.addWidget(filters)
+        body.addWidget(filters)
         self.affix_scroll = _Scroll(list_mode=True)
         self.affix_scroll.body.setSpacing(5)
-        affixes.addWidget(self.affix_scroll, 1)
-        split.addWidget(right)
-        split.setSizes([275, 545])
-        split.setStretchFactor(0, 1)
-        split.setStretchFactor(1, 2)
-        body.addWidget(split, 1)
+        body.addWidget(self.affix_scroll, 1)
+
+    def _select_skill(self, index):
+        self.selected_slot = index
+        self.affix_scroll.verticalScrollBar().setValue(0)
+        self.refresh()
 
     def refresh(self, *_):
         state = self.actions
@@ -1085,18 +1174,23 @@ class _Augments(QWidget):
                 spin.setValue(getattr(state, key))
         with QSignalBlocker(self.vendor):
             self.vendor.setCurrentIndex({None: 0, True: 1, False: 2}[state.vendor])
-        forecast = state.forecast
-        watched, owned = frozenset(state.affixes_watched), frozenset(state.relics)
+        hero, forecast = state.hero_key, state.forecast
+        if hero != self.displayed_hero:
+            self.displayed_hero = hero
+            self.selected_slot = 0
+            self.affix_scroll.verticalScrollBar().setValue(0)
+        watched = frozenset(state.affixes_watched)
         query = self.search.text().strip().casefold()
-        filter_index = self.filter.currentIndex()
-        signature = (forecast, state.next_stage, watched, owned, query, filter_index)
+        show_locked = self.show_locked.isChecked()
+        signature = (hero, forecast, state.next_stage, watched, query, show_locked, self.selected_slot)
         if signature == self.signature:
             return
         self.signature = signature
-        rows = forecast.affix_odds if forecast else ()
-        hit = forecast.watched_hit_probability(watched) if forecast else 0
+        rows = tuple(row for row in forecast.affix_odds if row.pool in SKILL_POOLS) if forecast else ()
+        watched_skills = {row.id for row in rows if row.id in watched}
+        hit = forecast.watched_hit_probability(watched_skills) if forecast else 0
         self.hit.setText(_percent(hit))
-        self.hit_count.setText(f"{sum(row.id in watched for row in rows)} 条")
+        self.hit_count.setText(f"{len(watched_skills)} 条")
         if forecast:
             vendor = "有卷轴商人" if forecast.has_scroll_vendor else "无卷轴商人"
             eldritch = "邪异已开放" if forecast.eldritch_active else "邪异未开放"
@@ -1112,53 +1206,70 @@ class _Augments(QWidget):
             shop.setText(f"商店 {_percent(shop_odds)}")
             scroll.setText(f"卷轴 {_percent(scroll_odds)}")
             bar.setValue(round(shop_odds * 1000))
-        group_signature = (forecast, owned, state.shard, state.scepter)
-        if group_signature != self.group_signature:
-            self.group_signature = group_signature
-            self._render_groups(forecast, owned)
 
-        allowed = (
-            lambda row: not row.locked and row.next_probability > 0,
-            lambda row: row.id in watched,
-            lambda row: row.pool in SKILL_POOLS,
-            lambda row: row.pool == "souvenir" and bool(owned.intersection(row.target_keys)),
-            lambda row: row.pool == "item",
-            lambda row: True,
-        )[filter_index]
+        skills = self.skills.get(hero, ())
+        extras = self.extra_skills.get(hero, ())
+        extra_ids = {record["id"] for record in extras}
+        rows_by_tab = [tuple(row for row in rows if row.id not in extra_ids and set(keys).intersection(row.target_keys))
+                       for _, keys in skills]
+        if extras:
+            representative = next((rec for rec in extras if rec.get("isInnate")), extras[0])
+            skills = (*skills, (representative.get("target") or "额外技能", representative["targetKeys"]))
+            rows_by_tab.append(tuple(row for row in rows if row.id in extra_ids))
+        _clear(self.skill_tabs)
+        for index, ((name, keys), skill_rows) in enumerate(zip(skills, rows_by_tab)):
+            hits = forecast.watched_hit_probability(row.id for row in skill_rows) if forecast else None
+            self.skill_tabs.addWidget(self._skill_tab(index, name, keys, hits, index == self.selected_slot), 1)
+        matching_skill = rows_by_tab[self.selected_slot] if rows_by_tab else ()
+        extra_selected = bool(extras) and self.selected_slot == len(skills) - 1
 
         def matches(row):
             record = self.records[row.id]
-            return allowed(row) and _matches(
+            return (show_locked or (not row.locked and row.next_probability > 0)) and _matches(
                 query, row.id, row.name, record.get("target"), record.get("targetEnglish"), row.description,
             )
 
         self.affix_scroll.save_position()
         _clear(self.affix_scroll.body)
-        selected = sorted((row for row in rows if matches(row)), key=lambda row: -row.next_probability)
+        by_group = defaultdict(list)
+        for row in matching_skill:
+            by_group[row.group_key].append(self.records[row.id])
+        selected = sorted((row for row in matching_skill if matches(row)), key=lambda row: -row.next_probability)
         self.row_count.setText(f"{len(selected)} 条")
-        for row in selected:
-            card = self._affix(row, self.records[row.id], row.id in watched)
-            card.setMinimumHeight(60)
-            self.affix_scroll.body.addWidget(card)
+        if forecast:
+            for group in forecast.group_odds:
+                if group.key not in by_group:
+                    continue
+                visible = [row for row in selected if row.group_key == group.key] if extra_selected else ()
+                if extra_selected and not visible:
+                    continue
+                self.affix_scroll.body.addWidget(self._group(group, by_group[group.key]))
+                for row in visible:
+                    self.affix_scroll.body.addWidget(self._affix(row, self.records[row.id], row.id in watched))
+        if not extra_selected:
+            for row in selected:
+                self.affix_scroll.body.addWidget(self._affix(row, self.records[row.id], row.id in watched))
         if not selected:
-            self.affix_scroll.body.addWidget(_label("没有符合条件的词条", MUTED))
+            self.affix_scroll.body.addWidget(_label("当前条件下没有符合筛选的词条", MUTED))
         self.affix_scroll.restore_position()
 
-    def _render_groups(self, forecast, owned):
-        self.group_scroll.save_position()
-        _clear(self.group_scroll.body)
-        by_group = defaultdict(list)
-        if forecast:
-            for row in forecast.affix_odds:
-                by_group[row.group_key].append(self.records[row.id])
-            for group in forecast.group_odds:
-                if group.category != "souvenir" or group.key in owned:
-                    card = self._group(group, by_group[group.key])
-                    card.setMinimumHeight(78)
-                    self.group_scroll.body.addWidget(card)
-        if not self.group_scroll.body.count():
-            self.group_scroll.body.addWidget(_label("暂无分组", MUTED))
-        self.group_scroll.restore_position()
+    def _skill_tab(self, index, name, keys, probability, active):
+        button = _button("", partial(self._select_skill, index))
+        button.setObjectName("dcRelicTab")
+        button.setProperty("dcState", "active" if active else "")
+        button.setFixedHeight(58)
+        button.setAccessibleName(f"切换到技能 {name}")
+        row = _layout(_tile_content(button), horizontal=True, margin=4, spacing=3)
+        if keys:
+            row.addWidget(_icon(self.icon, _skill_icon_path(keys[0]), 32, 32))
+        text = QWidget()
+        labels = _layout(text, spacing=0)
+        labels.addWidget(_Title(name, CYAN if active else TEXT))
+        odds = _percent(probability) if probability is not None else "—"
+        labels.addWidget(_Title(f"下轮 {odds}", MUTED, bold=False))
+        row.addWidget(text, 1)
+        button.setToolTip(f"{name}\n下轮至少出现一条：{odds}")
+        return button
 
     def _group(self, group, records):
         card = _card()
@@ -1222,6 +1333,9 @@ class _Augments(QWidget):
             expander.setText("▾" if expanded else "▸")
 
         header.addWidget(expander)
+        icon_path = _affix_icon_path(self.actions.data, record)
+        if icon_path:
+            header.addWidget(_icon(self.icon, icon_path, 34, 34))
         summary = QWidget()
         labels = _layout(summary, spacing=2)
         title = _Title(odds.name, GOLD if watched else MUTED if odds.locked else TEXT)
@@ -1274,13 +1388,14 @@ class _HeroSettings(QWidget):
     RELIC_FILTERS = ("全部", "★ 已关注", "英雄主池", "英雄补充池")
     AFFIX_FILTERS = (
         "全部适用词条", "★ 已关注", "英雄技能", "已关注纪念品词条",
-        "全部纪念品词条", "通用物品与邪异",
+        "全部纪念品词条", "通用物品、邪异与奇遇",
     )
 
     def __init__(self, actions, icon):
         super().__init__()
         self.actions, self.icon = actions, icon
-        self.heroes = actions.data["heroes"]
+        self.common_key = actions.COMMON_HERO_KEY
+        self.heroes = {self.common_key: {"name": "通用（全英雄）", "relic": (), "flex": ()}, **actions.data["heroes"]}
         self.relics = actions.data["relics"]
         self.selected_key = None
         self.signatures = {}
@@ -1315,6 +1430,7 @@ class _HeroSettings(QWidget):
         heroes.addWidget(self.hero_search)
         self.hero_scroll = _Scroll(list_mode=True)
         self.hero_scroll.body.setSpacing(5)
+        self.hero_scroll.body.setAlignment(Qt.AlignmentFlag.AlignTop)
         heroes.addWidget(self.hero_scroll, 1)
         split.addWidget(left)
 
@@ -1336,7 +1452,7 @@ class _HeroSettings(QWidget):
             _Section("全部纪念品", 205, 69),
         )
         for section in self.relic_sections:
-            self.relic_scroll.body.addWidget(section)
+            self.relic_scroll.body.addWidget(section, alignment=Qt.AlignmentFlag.AlignTop)
 
         self.affix_filter, self.affix_search, self.affix_scroll = self._catalog_tab(
             "关注强化词条", self.AFFIX_FILTERS, "搜索词条、技能或纪念品",
@@ -1347,7 +1463,7 @@ class _HeroSettings(QWidget):
             _Section("通用物品、邪异与奇遇", 230, 88),
         )
         for section in self.affix_sections:
-            self.affix_scroll.body.addWidget(section)
+            self.affix_scroll.body.addWidget(section, alignment=Qt.AlignmentFlag.AlignTop)
         self.tabs.currentChanged.connect(self.refresh)
         split.addWidget(right)
         split.setSizes([250, 650])
@@ -1392,6 +1508,13 @@ class _HeroSettings(QWidget):
         if first_display:
             self.selected_key = current
         key = self.selected_key
+        common = key == self.common_key
+        for combo, hero_only in ((self.relic_filter, (2, 3)), (self.affix_filter, (2,))):
+            with QSignalBlocker(combo):
+                for index in hero_only:
+                    combo.view().setRowHidden(index, common)
+                if common and combo.currentIndex() in hero_only:
+                    combo.setCurrentIndex(0)
         watched_relics = frozenset(state.watched_relics_for(key))
         watched_affixes = frozenset(state.watched_affixes_for(key))
         counts = {
@@ -1442,15 +1565,18 @@ class _HeroSettings(QWidget):
         _clear(scroll.body)
         self.hero_cards.clear()
         for key, hero in self.heroes.items():
-            if not self._hero_matches(key, query):
+            if key != self.common_key and not self._hero_matches(key, query):
                 continue
             selected = key == self.selected_key
             card = _card("owned" if selected else "", partial(self._select_hero, key))
-            card.setMinimumHeight(60)
+            card.setFixedHeight(56)
             card.setAccessibleName(f"编辑 {hero['name']} 的关注配置")
             card.setToolTip(hero["name"])
-            row = _layout(_tile_content(card), horizontal=True, margin=6)
-            row.addWidget(_icon(self.icon, hero.get("icon"), 42, 28))
+            row = _layout(_tile_content(card), horizontal=True, margin=3)
+            if key == self.common_key:
+                row.addWidget(_badge("全", CYAN))
+            else:
+                row.addWidget(_icon(self.icon, hero.get("icon"), 42, 28))
             summary = QWidget()
             labels = _layout(summary, spacing=1)
             labels.addWidget(_Title(hero["name"], LAVENDER if selected else TEXT))
@@ -1467,7 +1593,7 @@ class _HeroSettings(QWidget):
                 row.addWidget(_badge("当前", CYAN))
             self.hero_cards[key] = card
             scroll.body.addWidget(card)
-        if not self.hero_cards:
+        if len(self.hero_cards) == 1 and not self._hero_matches(self.common_key, query):
             scroll.body.addWidget(_label("没有符合条件的英雄", MUTED))
         scroll.restore_position()
 
@@ -1478,10 +1604,13 @@ class _HeroSettings(QWidget):
         hero = self.heroes[key]
         identity = QWidget()
         row = _layout(identity, horizontal=True, spacing=8)
-        row.addWidget(_icon(self.icon, hero.get("icon"), 60, 40))
+        if key == self.common_key:
+            row.addWidget(_badge("全", CYAN))
+        else:
+            row.addWidget(_icon(self.icon, hero.get("icon"), 60, 40))
         summary = QWidget()
         labels = _layout(summary, spacing=2)
-        labels.addWidget(_Title(hero["name"], PEACH))
+        labels.addWidget(_Title("通用（全英雄生效）" if key == self.common_key else hero["name"], PEACH))
         labels.addWidget(_badge(
             f"已关注纪念品 {relic_count} · 词条 {affix_count}",
         ), alignment=Qt.AlignmentFlag.AlignLeft)
@@ -1493,10 +1622,12 @@ class _HeroSettings(QWidget):
         controls = QWidget()
         buttons = _layout(controls, horizontal=True)
         buttons.addStretch()
-        make_current = _button("设为当前英雄", partial(self.actions.set_hero, key))
-        make_current.setEnabled(not is_current)
-        buttons.addWidget(make_current)
-        clear = _button("清空该英雄关注", partial(self.actions.clear_hero_watches, key))
+        if key != self.common_key:
+            make_current = _button("设为当前英雄", partial(self.actions.set_hero, key))
+            make_current.setEnabled(not is_current)
+            buttons.addWidget(make_current)
+        clear_label = "清空通用关注" if key == self.common_key else "清空该英雄关注"
+        clear = _button(clear_label, partial(self.actions.clear_hero_watches, key))
         clear.setToolTip(f"清空 {hero['name']} 的纪念品和词条关注")
         clear.setEnabled(bool(relic_count or affix_count))
         buttons.addWidget(clear)
@@ -1505,12 +1636,13 @@ class _HeroSettings(QWidget):
     def _render_relics(self, hero_key, watched):
         query = self.relic_search.text().strip().casefold()
         choice = self.relic_filter.currentIndex()
-        if not self._changed("relics", (hero_key, watched, query, choice)):
+        common = frozenset(self.actions.common_watched_relics())
+        if not self._changed("relics", (hero_key, watched, common, query, choice)):
             return
         self.relic_scroll.save_position()
         hero = self.heroes[hero_key]
         pools = (hero["relic"], hero["flex"], self.relics)
-        shown = ((0, 1, 2), (2,), (0,), (1,))[choice]
+        shown = (2,) if hero_key == self.common_key else ((0, 1, 2), (2,), (0,), (1,))[choice]
         for index, (section, keys) in enumerate(zip(self.relic_sections, pools)):
             section.setVisible(index in shown)
             if index not in shown:
@@ -1518,14 +1650,14 @@ class _HeroSettings(QWidget):
             cards = []
             for key in dict.fromkeys(keys):
                 relic = self.relics.get(key)
-                if relic is None or (choice == 1 and key not in watched):
+                if relic is None or (choice == 1 and key not in watched and key not in common):
                     continue
                 if _matches(query, key, relic["name"], relic.get("english"), relic.get("description")):
-                    cards.append(self._relic_card(hero_key, key, relic, key in watched))
+                    cards.append(self._relic_card(hero_key, key, relic, key in watched, hero_key != self.common_key and key in common))
             section.replace(cards)
         self.relic_scroll.restore_position()
 
-    def _relic_card(self, hero_key, key, relic, watched):
+    def _relic_card(self, hero_key, key, relic, watched, inherited):
         name = relic["name"]
         action = partial(self.actions.toggle_watch_relic, key, hero_key=hero_key)
         card = _card("watched" if watched else "", action)
@@ -1533,6 +1665,8 @@ class _HeroSettings(QWidget):
         row = _layout(_tile_content(card), horizontal=True, margin=7)
         row.addWidget(_icon(self.icon, relic.get("icon"), 40, 36))
         row.addWidget(_Title(name, GOLD if watched else TEXT), 1)
+        if inherited:
+            row.addWidget(_badge("通用", CYAN))
         row.addWidget(_label("★" if watched else "☆", GOLD if watched else MUTED))
         card.setToolTip("\n".join(filter(None, (name, relic.get("description")))))
         return card
@@ -1540,16 +1674,21 @@ class _HeroSettings(QWidget):
     def _render_affixes(self, hero_key, relics_watched, affixes_watched):
         query = self.affix_search.text().strip().casefold()
         choice = self.affix_filter.currentIndex()
-        if not self._changed("affixes", (hero_key, relics_watched, affixes_watched, query, choice)):
+        common_relics = frozenset(self.actions.common_watched_relics())
+        common_affixes = frozenset(self.actions.common_watched_affixes())
+        effective_relics = relics_watched | common_relics
+        if not self._changed("affixes", (hero_key, effective_relics, affixes_watched, common_affixes, query, choice)):
             return
         self.affix_scroll.save_position()
 
         def watched_souvenir(record):
-            return not relics_watched.isdisjoint(record.get("targetKeys", ()))
+            return not effective_relics.isdisjoint(record.get("targetKeys", ()))
 
         souvenir = sorted(self.souvenir_affixes, key=lambda record: not watched_souvenir(record))
         pools = (self.skills.get(hero_key, ()), souvenir, self.shared_affixes)
         shown = ((0, 1, 2), (0, 1, 2), (0,), (1,), (1,), (2,))[choice]
+        if hero_key == self.common_key:
+            shown = tuple(index for index in shown if index != 0)
         for index, (section, records) in enumerate(zip(self.affix_sections, pools)):
             section.setVisible(index in shown)
             if index not in shown:
@@ -1557,26 +1696,34 @@ class _HeroSettings(QWidget):
             cards = []
             for record in records:
                 watched = record["id"] in affixes_watched
-                if (choice == 1 and not watched) or (choice == 3 and not watched_souvenir(record)):
+                if (choice == 1 and not watched and record["id"] not in common_affixes) or (choice == 3 and not watched_souvenir(record)):
                     continue
                 if _matches(
                     query, record["id"], record["name"], record.get("target"),
                     record.get("targetEnglish"), record.get("eventNpc"), record.get("description"),
                     *record.get("targetKeys", ()),
                 ):
-                    cards.append(self._affix_card(hero_key, record, watched))
+                    cards.append(self._affix_card(hero_key, record, watched, hero_key != self.common_key and record["id"] in common_affixes))
             section.replace(cards)
         self.affix_scroll.restore_position()
 
-    def _affix_card(self, hero_key, record, watched):
+    def _affix_card(self, hero_key, record, watched, inherited):
         name = record["name"]
         action = partial(self.actions.toggle_affix, record["id"], hero_key=hero_key)
         card = _card("watched" if watched else "", action)
         card.setAccessibleName(f"{'取消关注' if watched else '关注'}词条 {name}")
-        body = _layout(_tile_content(card), margin=7, spacing=2)
+        inner = _layout(_tile_content(card), horizontal=True, margin=7, spacing=8)
+        icon_path = _affix_icon_path(self.actions.data, record)
+        if icon_path:
+            inner.addWidget(_icon(self.icon, icon_path, 38, 38))
+        summary = QWidget()
+        body = _layout(summary, spacing=2)
+        inner.addWidget(summary, 1)
         heading = QWidget()
         header = _layout(heading, horizontal=True)
         header.addWidget(_Title(name, GOLD if watched else TEXT), 1)
+        if inherited:
+            header.addWidget(_badge("通用", CYAN))
         header.addWidget(_label("★" if watched else "☆", GOLD if watched else MUTED))
         body.addWidget(heading)
 
@@ -1670,8 +1817,7 @@ class AssistantViews(QWidget):
         _layout(self).addWidget(self.stack)
         self.pages = (
             _Equipment(actions, icon), _Relics(actions, icon),
-            _Augments(actions, partial(self.set_page, 1)),
-            _HeroSettings(actions, icon), _History(actions, icon),
+            _Augments(actions, icon, partial(self.set_page, 1)), _History(actions, icon),
         )
         for page in self.pages:
             self.stack.addWidget(page)
