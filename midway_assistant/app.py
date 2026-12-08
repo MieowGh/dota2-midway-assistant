@@ -725,9 +725,9 @@ class AssistantApp:
                 text = "".join(line.text.replace(" ", "") for line in positive_lines)
                 positive = bool(re.search(r"普通|罕见|稀有|史诗|传说|[+＋]\d", text))
                 positive |= any(label in text for label in self._positive_labels)
-                watched = bool(match_watched_affixes(positive_lines, positive_records))
+                watched = bool(match_watched_affixes(positive_lines, positive_records, image=image))
                 part_ocr[slot] = curse, positive, watched
-            affix_hits = tuple(match_watched_affixes(remaining, request.watched_affix_records))
+            affix_hits = tuple(match_watched_affixes(remaining, request.watched_affix_records, image=image))
         return stage, phase, affix_hits, part_ocr, revision
 
     def _finish_ocr(self, task, request, area):

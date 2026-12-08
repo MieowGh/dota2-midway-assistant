@@ -17,6 +17,11 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+try:
+    import numpy as np
+except ImportError:
+    np = None
+
 from .screen import NormalizedRect
 
 
@@ -134,12 +139,37 @@ def _fuzzy_contains(haystack: str, needle: str) -> bool:
     return False
 
 
+def _is_dimmed_lines(image: Image.Image, lines: Iterable[OcrLine], threshold: float = 135.0) -> bool:
+    """Detect darkened/already-owned cards by sampling luminance strictly inside text boxes."""
+    if np is None:
+        return False
+    width, height = image.size
+    if width < 8 or height < 8:
+        return False
+    peak = 0.0
+    sampled = False
+    for line in lines:
+        left, top, right, bottom = line.rect.pixel_bounds(width, height)
+        if right <= left or bottom <= top:
+            continue
+        crop = np.asarray(image.crop((left, top, right, bottom)).convert("L"), dtype=np.float32)
+        if crop.size == 0:
+            continue
+        sampled = True
+        p95 = float(np.percentile(crop, 95))
+        if p95 > peak:
+            peak = p95
+    return sampled and peak < threshold
+
+
 def match_watched_affixes(
     lines: Iterable[OcrLine],
     watched_records: Iterable[Mapping],
     blocked: NormalizedRect | None = None,
+    *,
+    image: Image.Image | None = None,
 ) -> list[tuple[str, NormalizedRect]]:
-    """Locate shop augment cards matching any watched affix via OCR line clusters."""
+    """Locate buyable shop augment cards matching any watched affix via OCR line clusters."""
     watched = list(watched_records)
     if not watched:
         return []
@@ -182,16 +212,8 @@ def match_watched_affixes(
         joined = "".join(token for _, token in cluster)
         if len(joined) < 2:
             continue
-        x0 = min(item[0].rect.x for item in cluster)
-        y0 = min(item[0].rect.y for item in cluster)
-        x1 = max(item[0].rect.x + item[0].rect.width for item in cluster)
-        y1 = max(item[0].rect.y + item[0].rect.height for item in cluster)
-        box = NormalizedRect(
-            max(0.0, x0 - 0.008),
-            max(0.0, y0 - 0.008),
-            min(1.0 - max(0.0, x0 - 0.008), max(x1 - x0 + 0.032, 0.115)),
-            min(1.0 - max(0.0, y0 - 0.008), max(y1 - y0 + 0.024, 0.068)),
-        )
+        if any(marker in joined for marker in ("已拥有", "已擁有", "alreadyowned", "owned")):
+            continue
         for record in watched:
             target = _strip_ocr(record.get("target") or "")
             name_parts = [
@@ -220,11 +242,33 @@ def match_watched_affixes(
                     continue
                 if all_hints and not any(_fuzzy_contains(joined, tok) for tok in all_hints):
                     continue
-                matches.append((record["id"], box))
+            elif not (all_hints and any(_fuzzy_contains(joined, tok) for tok in all_hints)):
+                continue
+
+            # Exclude unrelated item-name/price lines above the matched augment lines.
+            start_idx = 0
+            for idx, (_, tok) in enumerate(cluster):
+                if (target and _fuzzy_contains(tok, target)) or any(_fuzzy_contains(tok, hint) for hint in all_hints):
+                    start_idx = idx
+                    break
+            matched_lines = [entry[0] for entry in cluster[start_idx:]]
+            if image is not None and _is_dimmed_lines(image, matched_lines):
                 break
-            elif all_hints and any(_fuzzy_contains(joined, tok) for tok in all_hints):
-                matches.append((record["id"], box))
-                break
+            x0 = min(line.rect.x for line in matched_lines)
+            y0 = min(line.rect.y for line in matched_lines)
+            x1 = max(line.rect.x + line.rect.width for line in matched_lines)
+            y1 = max(line.rect.y + line.rect.height for line in matched_lines)
+            pad_x, pad_y = 0.005, 0.005
+            left = max(0.0, x0 - pad_x)
+            top = max(0.0, y0 - pad_y)
+            box = NormalizedRect(
+                left,
+                top,
+                min(1.0 - left, (x1 - x0) + 2 * pad_x),
+                min(1.0 - top, (y1 - y0) + 2 * pad_y),
+            )
+            matches.append((record["id"], box))
+            break
     return matches
 
 

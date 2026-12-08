@@ -221,3 +221,43 @@ def test_match_watched_affixes_clusters_shop_lines_and_handles_ocr_noise():
     ]
     hits = match_watched_affixes(lines, watched)
     assert [aid for aid, _ in hits] == ["affix_fire_dash", "affix_pulse_cd"]
+
+
+def test_match_watched_affixes_skips_owned_or_dimmed_cards_and_trims_item_header():
+    from midway_assistant.round_ocr import OcrLine, match_watched_affixes
+    from midway_assistant.screen import NormalizedRect
+
+    watched = [
+        {
+            "id": "affix_gladiator",
+            "name": "额外攻击力",
+            "target": "格斗士，团结起来！",
+            "stats": [{"key": "bonus_damage", "label": "额外攻击力"}],
+        },
+    ]
+    # Owned text marker in cluster is skipped.
+    owned_lines = [
+        OcrLine("吸血面具", NormalizedRect(0.20, 0.20, 0.06, 0.015)),
+        OcrLine("已拥有", NormalizedRect(0.20, 0.22, 0.05, 0.015)),
+        OcrLine("格斗士，团结起来！", NormalizedRect(0.18, 0.25, 0.09, 0.015)),
+        OcrLine("每个队长阵亡额外攻击力：+3", NormalizedRect(0.18, 0.27, 0.12, 0.015)),
+    ]
+    assert match_watched_affixes(owned_lines, watched) == []
+
+    # Dimmed card (low text luminance) is skipped even without '已拥有' OCR line.
+    card_lines = [
+        OcrLine("吸血面具", NormalizedRect(0.20, 0.20, 0.06, 0.015)),
+        OcrLine("格斗士，团结起来！", NormalizedRect(0.18, 0.24, 0.09, 0.015)),
+        OcrLine("每个队长阵亡额外攻击力：+3", NormalizedRect(0.18, 0.26, 0.12, 0.015)),
+    ]
+    dim_img = Image.new("RGB", (400, 400), (85, 85, 85))
+    assert match_watched_affixes(card_lines, watched, image=dim_img) == []
+
+    # Bright buyable card matches, and the box trims off the unrelated item header above (y=0.20).
+    bright_img = Image.new("RGB", (400, 400), (210, 210, 210))
+    hits = match_watched_affixes(card_lines, watched, image=bright_img)
+    assert len(hits) == 1
+    aid, box = hits[0]
+    assert aid == "affix_gladiator"
+    assert box.y >= 0.23
+    assert box.y + box.height <= 0.29
