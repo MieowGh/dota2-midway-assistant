@@ -171,6 +171,42 @@ def _part_affixes(image, bounds, unit, blocked):
     return has_eldritch, has_positive
 
 
+def _find_card_bottom(
+    image: Image.Image,
+    left: int,
+    icon_bottom: int,
+    right: int,
+    max_bottom: int,
+    unit: float,
+    blocked: NormalizedRect | None,
+) -> int | None:
+    left += round(8 * unit)
+    right -= round(4 * unit)
+    y_start = icon_bottom + max(1, round(2 * unit))
+    width = right - left
+    if width <= 0 or y_start >= max_bottom:
+        return None
+
+    crop = image.crop((left, y_start, right, max_bottom)).convert("RGB")
+    r, g, b = np.asarray(crop, dtype=np.int16).transpose(2, 0, 1)
+    gold = (r > 120) & (g > 95) & (r - b > 28) & (g - b > 15)
+    visible_width = np.full(gold.shape[0], width)
+    if blocked is not None:
+        x0, y0, x1, y1 = blocked.pixel_bounds(*image.size)
+        x0, y0 = max(left, x0), max(y_start, y0)
+        x1, y1 = min(right, x1), min(max_bottom, y1)
+        if x1 > x0 and y1 > y0:
+            rows = slice(y0 - y_start, y1 - y_start)
+            gold[rows, x0 - left : x1 - left] = False
+            visible_width[rows] -= x1 - x0
+
+    # Require at least half the card's scan width to remain visible.
+    enough_visible = 2 * visible_width >= width
+    enough_gold = 100 * gold.sum(axis=1) >= 55 * visible_width
+    borders = np.flatnonzero(enough_visible & enough_gold)
+    return y_start + int(borders[0]) if borders.size else None
+
+
 def enrich_part_cards(image: Image.Image, icons: Iterable[DetectedShopIcon],
                       blocked: NormalizedRect | None = None) -> tuple[DetectedShopIcon, ...]:
     result = list(icons)
@@ -185,9 +221,14 @@ def enrich_part_cards(image: Image.Image, icons: Iterable[DetectedShopIcon],
         for _, (nx, ny, _, _) in parts:
             if abs(nx-x) <= 18*unit and ny >= icon_bottom:
                 bottom = min(bottom, max(top+1, round(ny-6*unit)))
+        border_y = _find_card_bottom(image, left, icon_bottom, right, bottom, unit, blocked)
+        if border_y is not None:
+            bottom = min(bottom, border_y)
         bounds = (left+round(2*unit), icon_bottom+round(6*unit), right-round(3*unit), bottom-round(unit))
         eldritch, positive = _part_affixes(image, bounds, unit, blocked)
-        card_bottom = bottom if (eldritch or positive) else min(bottom, icon_bottom + round(10*unit))
+        card_bottom = bottom
+        if border_y is None and not (eldritch or positive):
+            card_bottom = min(bottom, icon_bottom + round(10*unit))
         card = NormalizedRect(left/width, top/height, (right-left)/width, max(1, card_bottom-top)/height)
         result[idx] = replace(result[idx], card_rect=card, has_eldritch=eldritch, has_positive_affix=positive)
     return tuple(result)

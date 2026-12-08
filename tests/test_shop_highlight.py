@@ -3,7 +3,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from midway_assistant.screen import NormalizedRect
-from midway_assistant.shop_highlight import IconTemplate, ShopHighlighter
+from midway_assistant.shop_highlight import DetectedShopIcon, IconTemplate, ShopHighlighter, enrich_part_cards
 
 
 def icon_art(seed):
@@ -121,3 +121,45 @@ def test_limited_relic_scan_never_overlaps_detected_limited_equipment():
     assert [(icon.item, icon.kind) for icon in result.icons] == [
         ("product", "product"), ("offer", "limited"),
     ]
+
+
+def test_enrich_part_cards_clamps_at_gold_card_bottom_border():
+    part = DetectedShopIcon(
+        item="staff_of_wizardry",
+        rect=NormalizedRect(100 / 960, 100 / 540, 31 / 960, 22 / 540),
+        score=0.95,
+        slot=0,
+        kind="part",
+    )
+
+    # Pure top card ending at a warm-gold border (y=128), with a lower un-watched card's
+    # green positive-affix strip drawn underneath (y=148..160).
+    pure_img = Image.new("RGB", (960, 540), (18, 16, 22))
+    draw = ImageDraw.Draw(pure_img)
+    draw.line((95, 128, 227, 128), fill=(190, 165, 115), width=1)
+    draw.rectangle((104, 148, 175, 160), fill=(40, 165, 70))
+
+    (enriched_pure,) = enrich_part_cards(pure_img, (part,))
+    assert enriched_pure.has_eldritch is False
+    assert enriched_pure.has_positive_affix is False
+    assert enriched_pure.card_rect is not None
+    assert (enriched_pure.card_rect.y + enriched_pure.card_rect.height) * 540 == pytest.approx(128, abs=1)
+
+    # Even when an overlay blocks <50% of the gold border width, clamping still works.
+    partial_block = NormalizedRect(100 / 960, 124 / 540, 40 / 960, 10 / 540)
+    (enriched_blocked,) = enrich_part_cards(pure_img, (part,), blocked=partial_block)
+    assert enriched_blocked.has_positive_affix is False
+    assert enriched_blocked.card_rect is not None
+    assert (enriched_blocked.card_rect.y + enriched_blocked.card_rect.height) * 540 == pytest.approx(128, abs=1)
+
+    # When the green strip sits above the card's own gold bottom border (y=168), it IS detected.
+    affix_img = Image.new("RGB", (960, 540), (18, 16, 22))
+    draw = ImageDraw.Draw(affix_img)
+    draw.rectangle((104, 138, 175, 150), fill=(40, 165, 70))
+    draw.line((95, 168, 227, 168), fill=(190, 165, 115), width=1)
+
+    (enriched_affix,) = enrich_part_cards(affix_img, (part,))
+    assert enriched_affix.has_eldritch is False
+    assert enriched_affix.has_positive_affix is True
+    assert enriched_affix.card_rect is not None
+    assert (enriched_affix.card_rect.y + enriched_affix.card_rect.height) * 540 == pytest.approx(168, abs=1)
