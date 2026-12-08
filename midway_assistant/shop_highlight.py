@@ -626,32 +626,37 @@ class ShopHighlighter:
 
         last_cx = matched_cx.get(len(layout) - 1, layout[-1][0])
         limited_cx = last_cx + 107.5 * unit / width
-        detected.extend(
-            self._scan_vertical_strip(
-                image,
-                strip_cx=limited_cx,
-                y_start=152.0 / 540.0,
-                y_end=350.0 / 540.0,
-                candidate_items=set(limited_candidates) | {"item_aghanims_shard"},
-                all_keys=all_keys,
-                all_atlas=all_atlas,
-                slot_prefix="limited",
-                kind="limited",
-                blocked=blocked,
-                max_per_item=1,
-            )
+        limited_hits = self._scan_vertical_strip(
+            image,
+            strip_cx=limited_cx,
+            y_start=152.0 / 540.0,
+            y_end=350.0 / 540.0,
+            candidate_items=set(limited_candidates) | {"item_aghanims_shard"},
+            all_keys=all_keys,
+            all_atlas=all_atlas,
+            slot_prefix="limited",
+            kind="limited",
+            blocked=blocked,
+            max_per_item=1,
         )
+        detected.extend(limited_hits)
 
-        # Also check the limited-time strip for any watched discounted souvenirs!
+        # Also check the limited-time strip for any watched discounted souvenirs,
+        # skipping positions that already matched a discounted equipment item.
         watched_relic_set = set(watched_relics)
         if watched_relic_set and self._souvenir_atlas is not None:
+            roi_left = max(0.0, limited_cx - 19.0 * unit / width)
             limited_roi = NormalizedRect(
-                max(0.0, limited_cx - 26.0 * unit / width),
+                roi_left,
                 148.0 / 540.0,
-                min(1.0 - max(0.0, limited_cx - 26.0 * unit / width), 52.0 * unit / width),
+                min(1.0 - roi_left, 38.0 * unit / width),
                 205.0 / 540.0,
             )
-            detected.extend(self._scan_souvenir_region(image, limited_roi, watched_relic_set, blocked, kind="limited_relic"))
+            relic_hits = self._scan_souvenir_region(image, limited_roi, watched_relic_set, blocked, kind="limited_relic")
+            detected.extend(
+                hit for hit in relic_hits
+                if not any(_overlaps(hit.rect, eq.rect) for eq in limited_hits)
+            )
 
         return ShopScanResult(slot_count=slot_count, icons=enrich_part_cards(image, detected, blocked))
 
@@ -726,9 +731,9 @@ class ShopHighlighter:
         accepted: list[tuple[int, float, NormalizedRect]] = []
         centers: list[tuple[float, float, float]] = []
         for idx in np.argsort(best_error):
-            if best_error[idx] > 0.145:
+            if best_error[idx] > 0.125:
                 break
-            if gap[idx] < 0.017:
+            if gap[idx] < 0.020:
                 continue
             key_idx = int(first[idx])
             if filter_relics is not None and self._souvenir_keys[key_idx] not in filter_relics:

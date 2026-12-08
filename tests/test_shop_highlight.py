@@ -92,3 +92,32 @@ def test_souvenir_scan_center_crops_rectangular_relic_art_like_dota_hud():
 
     hits = matcher.scan_souvenirs(screenshot, ("wide_relic",))
     assert [hit.item for hit in hits] == ["wide_relic"]
+
+
+def test_limited_relic_scan_never_overlaps_detected_limited_equipment():
+    arts = {name: icon_art(idx) for idx, name in enumerate(("product", "alternate", "offer", "other_relic"), 20)}
+    # Make a watched souvenir reuse the exact same art as the limited equipment offer to prove overlap suppression.
+    matcher = ShopHighlighter(
+        (IconTemplate.from_image(name, arts[name]) for name in ("product", "alternate", "offer")),
+        relic_templates=[
+            IconTemplate.from_image("item_dark_carnival_relic_fake", arts["offer"]),
+            IconTemplate.from_image("item_dark_carnival_relic_other", arts["other_relic"]),
+        ],
+    )
+    screenshot = Image.new("RGB", (960, 540), (15, 12, 20))
+    screenshot.paste(arts["product"].resize((36, 26), Image.Resampling.BILINEAR), (235, 93))
+    screenshot.paste(arts["alternate"].resize((36, 26), Image.Resampling.BILINEAR), (310, 93))
+    screenshot.paste(arts["offer"].resize((28, 20), Image.Resampling.BILINEAR), (649, 180))
+
+    result = matcher.scan_shop(
+        screenshot,
+        product_candidates=("product", "alternate"),
+        items_catalog={"product": {"recipes": []}},
+        limited_candidates=("offer",),
+        watched_relics=("item_dark_carnival_relic_fake",),
+        slot_count=3,
+    )
+    assert result is not None
+    assert [(icon.item, icon.kind) for icon in result.icons] == [
+        ("product", "product"), ("offer", "limited"),
+    ]
