@@ -309,6 +309,10 @@ class ShopHighlighter:
         if right <= left or bottom <= top:
             return []
         roi = image.crop((left, top, right, bottom)).convert("RGB")
+        # Real souvenir HUD sits on a near-black bottom bar; skip bright menus/overlays.
+        roi_luma = np.asarray(roi.convert("L"), dtype=np.float32)
+        if roi_luma.size == 0 or float(np.median(roi_luma)) > 48.0:
+            return []
         unit = height / 540.0
         scales = []
         coarse = []
@@ -362,9 +366,9 @@ class ShopHighlighter:
         accepted: list[tuple[int, float, NormalizedRect]] = []
         centers: list[tuple[float, float, float]] = []
         for idx in np.argsort(best_error):
-            if best_error[idx] > 0.125:
+            if best_error[idx] > 0.115:
                 break
-            if gap[idx] < 0.020:
+            if gap[idx] < 0.025:
                 continue
             rect = locations[idx]
             cx = (rect.x + rect.width / 2) * width
@@ -680,6 +684,10 @@ class ShopHighlighter:
         if right - left < 16 or bottom - top < 16:
             return []
         roi = image.crop((left, top, right, bottom)).convert("RGB")
+        # Real souvenir HUD sits on a near-black bottom bar; skip bright menus/overlays.
+        roi_luma = np.asarray(roi.convert("L"), dtype=np.float32)
+        if roi_luma.size == 0 or float(np.median(roi_luma)) > 48.0:
+            return []
         unit = height / 540.0
         base_w = max(24.0, (right - left) / max(0.5, unit))
         base_h = max(24.0, (bottom - top) / max(0.5, unit))
@@ -731,9 +739,9 @@ class ShopHighlighter:
         accepted: list[tuple[int, float, NormalizedRect]] = []
         centers: list[tuple[float, float, float]] = []
         for idx in np.argsort(best_error):
-            if best_error[idx] > 0.125:
+            if best_error[idx] > 0.115:
                 break
-            if gap[idx] < 0.020:
+            if gap[idx] < 0.025:
                 continue
             key_idx = int(first[idx])
             if filter_relics is not None and self._souvenir_keys[key_idx] not in filter_relics:

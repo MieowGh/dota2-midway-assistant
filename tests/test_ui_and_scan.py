@@ -360,8 +360,18 @@ def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
         assert relic_key not in ctrl._screen_relics
 
         f2 = Future()
-        f2.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None))
+        f2.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None, souvenirs_scanned=True))
         ctrl._finish_scan(f2, req_s, area)
+        assert relic_key in ctrl._screen_relics
+
+        # Auto-pruning removes phantom souvenirs absent across 3 consecutive unobstructed scans.
+        phantom_key = DATA["heroes"]["lina"]["relic"][1]
+        ctrl._screen_relics.add(phantom_key)
+        for _ in range(3):
+            f_prune = Future()
+            f_prune.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None, souvenirs_scanned=True))
+            ctrl._finish_scan(f_prune, req_s, area)
+        assert phantom_key not in ctrl._screen_relics
         assert relic_key in ctrl._screen_relics
     finally:
         ctrl.close()

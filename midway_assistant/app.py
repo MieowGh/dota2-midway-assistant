@@ -26,7 +26,7 @@ from .round_ocr import (
     DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
 )
 from .screen import ClientArea, NormalizedRect, capture_client, get_dota_client_area
-from .shop_highlight import DetectedShopIcon, IconTemplate, ShopHighlighter, enrich_part_cards
+from .shop_highlight import DetectedShopIcon, IconTemplate, SOUVENIR_ROI, ShopHighlighter, enrich_part_cards
 from .shop_model import estimate_marginals, limited_offers, purchase_plan, shop_weights
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
 
@@ -103,6 +103,7 @@ class ScreenReading:
     icons: tuple[DetectedShopIcon, ...]
     souvenirs: tuple[DetectedShopIcon, ...]
     slots: int | None
+    souvenirs_scanned: bool = False
 
 
 class AssistantApp:
@@ -148,6 +149,7 @@ class AssistantApp:
         self._part_ocr = {}
         self._shop_revision = 0
         self._previous_souvenirs = set()
+        self._souvenir_misses = {}
         self.inventory = Counter()
         self.manual_relics, self._screen_relics, self.gsi_relics, self._relic_exclusions = (
             set(), set(), set(), set()
@@ -445,6 +447,7 @@ class AssistantApp:
         self.gsi_relics.clear()
         self._screen_relics.clear()
         self._previous_souvenirs.clear()
+        self._souvenir_misses.clear()
         self._relic_exclusions.clear()
         self.detected_slots = None
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -670,12 +673,13 @@ class AssistantApp:
             icons = layout.icons if layout else ()
             slots = layout.slot_count if layout else None
 
+        souvenirs_scanned = bool(request.scan_souvenirs and not icons)
         souvenirs = (
             tuple(self.matcher.scan_souvenirs(image, request.relics, blocked))
-            if request.scan_souvenirs
+            if souvenirs_scanned
             else ()
         )
-        return ScreenReading(image, icons, souvenirs, slots)
+        return ScreenReading(image, icons, souvenirs, slots, souvenirs_scanned)
 
     def _read_stage(self, image, request, icons=(), revision=0):
         regions, blocked = request.regions, request.blocked
@@ -812,11 +816,22 @@ class AssistantApp:
             changed = True
 
         before_relics = self.auto_relics
-        if request.scan_souvenirs:
+        if result.souvenirs_scanned or (request.scan_souvenirs and result.souvenirs):
             detected = {icon.item for icon in result.souvenirs}
             confirmed = detected if request.manual else detected & self._previous_souvenirs
             self._screen_relics.update(confirmed)
             self._previous_souvenirs = detected
+            for item in detected:
+                self._souvenir_misses.pop(item, None)
+            if not _overlaps(SOUVENIR_ROI, request.blocked):
+                miss_limit = 3 if detected else 4
+                for item in tuple(self._screen_relics - detected):
+                    misses = self._souvenir_misses.get(item, 0) + 1
+                    if misses >= miss_limit:
+                        self._screen_relics.discard(item)
+                        self._souvenir_misses.pop(item, None)
+                    else:
+                        self._souvenir_misses[item] = misses
         changed |= before_relics != self.auto_relics
 
         if shop_changed:
