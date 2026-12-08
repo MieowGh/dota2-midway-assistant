@@ -279,6 +279,13 @@ def test_innate_skill_has_dedicated_tab_and_no_vertical_squish():
         app.processEvents()
         aug = ctrl.ui.views.pages[2]
         assert not hasattr(aug, "extra")
+        assert not aug.params_panel.isVisible()
+        aug.params_toggle.click()
+        app.processEvents()
+        assert aug.params_panel.isVisible()
+        aug.params_toggle.click()
+        app.processEvents()
+        assert not aug.params_panel.isVisible()
         tabs = [aug.skill_tabs.itemAt(i).widget() for i in range(aug.skill_tabs.count())]
         assert len(tabs) == 5
         assert all(tab.height() >= 56 and tab.minimumHeight() >= 56 for tab in tabs)

@@ -1103,13 +1103,13 @@ class _Augments(QWidget):
             main_keys = {key for _, keys in tabs for key in keys}
             self.extra_skills[hero] = [rec for rec in records
                                        if rec.get("isInnate") or main_keys.isdisjoint(rec["targetKeys"])]
-        body = _layout(self, spacing=3)
+        body = _layout(self, spacing=6)
         tiers = QWidget()
         tier_cards = _layout(tiers, horizontal=True)
         self.tiers = []
         for tier, name, color in zip(TIERS, TIER_LABELS, TIER_COLORS):
             card = _card()
-            layout = _layout(card, margin=4, spacing=1)
+            layout = _layout(card, margin=6, spacing=2)
             layout.addWidget(_label(f"{tier} 阶  {name}", color, bold=True))
             shop, scroll = _label(color=MUTED), _label(color=MUTED)
             layout.addWidget(shop)
@@ -1127,56 +1127,74 @@ class _Augments(QWidget):
             tier_cards.addWidget(card, 1)
         body.addWidget(tiers)
 
-        settings = QWidget()
-        controls = _layout(settings, horizontal=True, spacing=4)
-        self.checks = {}
-        for key, name in (
-            ("shard", "魔晶"), ("scepter", "神杖"),
-            ("active_item", "有主动装备"), ("scroll_luck", "卷轴受运气影响"),
-        ):
-            check = QCheckBox(name)
-            check.clicked.connect(partial(actions.set_input, key))
-            self.checks[key] = check
-            controls.addWidget(check)
-        controls.addStretch()
-        controls.addWidget(_button("已拥有纪念品", open_relics))
-        body.addWidget(settings)
-
-        knobs = QWidget()
-        controls = _layout(knobs, horizontal=True, spacing=4)
-        self.spins = {}
-        for key, label in (("rolls", "附魔槽"), ("pity", "传说递增")):
-            controls.addWidget(_label(label, MUTED))
-            spin = QSpinBox()
-            spin.setRange(0, 999)
-            spin.setKeyboardTracking(False)
-            spin.setAccessibleName(label)
-            spin.valueChanged.connect(partial(actions.set_input, key))
-            controls.addWidget(spin)
-            self.spins[key] = spin
-        self.vendor = QComboBox()
-        self.vendor.addItem("卷轴跟随关卡", None)
-        self.vendor.addItem("启用卷轴", True)
-        self.vendor.addItem("关闭卷轴", False)
-        self.vendor.currentIndexChanged.connect(lambda _: actions.set_input("vendor", self.vendor.currentData()))
-        controls.addWidget(self.vendor)
-        controls.addStretch()
-        body.addWidget(knobs)
-
         summary = QWidget()
-        info = _layout(summary, horizontal=True)
+        info = _layout(summary, horizontal=True, spacing=6)
         info.addWidget(_label("下轮至少出现 1 条关注技能词条", GOLD, bold=True))
         self.hit = _label(color=GOLD, bold=True)
         self.hit.setStyleSheet(f"color: {GOLD}; background: transparent; font-size: 18px; font-weight: 700;")
         info.addWidget(self.hit)
         self.hit_count = _label(color=MUTED)
         info.addWidget(self.hit_count)
+        info.addStretch(1)
         self.meta = _label(color=MUTED)
-        info.addWidget(self.meta, 0, Qt.AlignmentFlag.AlignRight)
+        info.addWidget(self.meta)
+        self.params_toggle = _button("▸ 概率参数", self._toggle_params)
+        self.params_toggle.setToolTip("展开或收起魔晶、神杖、附魔槽、传说递增与卷轴概率参数")
+        info.addWidget(self.params_toggle)
+        info.addWidget(_button("已拥有纪念品", open_relics))
         body.addWidget(summary)
 
+        self.params_panel = _card()
+        params_body = _layout(self.params_panel, margin=8, spacing=6)
+        settings = QWidget()
+        controls = _layout(settings, horizontal=True, spacing=8)
+        self.checks = {}
+        for key, name, tip in (
+            ("shard", "魔晶", "拥有阿哈利姆魔晶时解锁对应魔晶词条（GSI 自动同步）"),
+            ("scepter", "神杖", "拥有阿哈利姆神杖时解锁对应神杖词条（GSI 自动同步）"),
+            ("active_item", "有主动装备", "持有带主动技能的装备时，主动类通用物品词条才会进入商店池"),
+            ("scroll_luck", "卷轴受运气影响", "将当前运气%倍率同步套用到卷轴商人的 2-4 阶权重"),
+        ):
+            check = QCheckBox(name)
+            check.setToolTip(tip)
+            check.clicked.connect(partial(actions.set_input, key))
+            self.checks[key] = check
+            controls.addWidget(check)
+        controls.addStretch()
+        params_body.addWidget(settings)
+
+        knobs = QWidget()
+        controls = _layout(knobs, horizontal=True, spacing=6)
+        self.spins = {}
+        for key, label, tip in (
+            ("rolls", "附魔槽", "预计下一轮商店刷出的附魔词条槽位数（默认 3）"),
+            ("pity", "传说递增", "传说（4 阶）保底递增次数，每 +1 使基础传说率 +0.2%"),
+        ):
+            lbl = _label(label, MUTED)
+            lbl.setToolTip(tip)
+            controls.addWidget(lbl)
+            spin = QSpinBox()
+            spin.setRange(0, 999)
+            spin.setKeyboardTracking(False)
+            spin.setAccessibleName(label)
+            spin.setToolTip(tip)
+            spin.valueChanged.connect(partial(actions.set_input, key))
+            controls.addWidget(spin)
+            self.spins[key] = spin
+        self.vendor = QComboBox()
+        self.vendor.setToolTip("控制下轮命中率是否计入卷轴商人的 1 次抽取")
+        self.vendor.addItem("卷轴跟随关卡", None)
+        self.vendor.addItem("启用卷轴", True)
+        self.vendor.addItem("关闭卷轴", False)
+        self.vendor.currentIndexChanged.connect(lambda _: actions.set_input("vendor", self.vendor.currentData()))
+        controls.addWidget(self.vendor)
+        controls.addStretch()
+        params_body.addWidget(knobs)
+        self.params_panel.setVisible(False)
+        body.addWidget(self.params_panel)
+
         tabs = QWidget()
-        self.skill_tabs = _layout(tabs, horizontal=True, spacing=3)
+        self.skill_tabs = _layout(tabs, horizontal=True, spacing=5)
         body.addWidget(tabs)
 
         filters = QWidget()
@@ -1194,6 +1212,11 @@ class _Augments(QWidget):
         self.affix_scroll = _Scroll(list_mode=True)
         self.affix_scroll.body.setSpacing(5)
         body.addWidget(self.affix_scroll, 1)
+
+    def _toggle_params(self):
+        opened = not self.params_panel.isVisible()
+        self.params_panel.setVisible(opened)
+        self.params_toggle.setText("▾ 概率参数" if opened else "▸ 概率参数")
 
     def _select_skill(self, index):
         self.selected_slot = index
