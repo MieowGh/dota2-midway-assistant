@@ -270,6 +270,7 @@ def test_match_limited_relics_uses_ocr_names_and_ignores_equipment():
     watched = [
         ("item_dark_carnival_relic_gorgons_gem", {"name": "蛇发女妖宝石", "english": "Gorgon's Gem"}),
         ("item_dark_carnival_relic_shopkeepers_favor", {"name": "神秘商人的恩惠", "english": "Shopkeeper's Favor"}),
+        ("item_dark_carnival_relic_sanctified_shroud", {"name": "神圣法衣", "english": "Sanctified Shroud"}),
     ]
     lines = [
         OcrLine("EUL的神圣法杖", NormalizedRect(0.79, 0.35, 0.09, 0.02)),

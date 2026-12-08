@@ -297,6 +297,15 @@ def match_limited_relics(
             and a.y < b.y + b.height and b.y < a.y + a.height
         )
 
+    def _matches_title(token: str, name: str) -> bool:
+        if token == name:
+            return True
+        if abs(len(token) - len(name)) > 1:
+            return False
+        if len(name) >= 4 and len(token) == len(name):
+            return sum(a == b for a, b in zip(token, name)) >= len(name) - 1
+        return False
+
     matches: list[tuple[str, NormalizedRect]] = []
     seen_keys: set[str] = set()
     for line in lines:
@@ -308,7 +317,7 @@ def match_limited_relics(
         for key, names in watched:
             if key in seen_keys:
                 continue
-            if not any(_fuzzy_contains(token, name) for name in names):
+            if not any(_matches_title(token, name) for name in names):
                 continue
             if image is not None and _is_dimmed_lines(image, (line,)):
                 break
