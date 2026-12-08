@@ -73,3 +73,22 @@ def test_shop_scan_uses_forced_layout_and_finds_unwatched_limited_offer():
         ("product", "product"), ("direct", "part"), ("other", "part"), ("offer", "limited"),
     ]
     assert result.icons[-1].rect.width * 960 == pytest.approx(28)
+
+
+def test_souvenir_scan_center_crops_rectangular_relic_art_like_dota_hud():
+    from PIL import ImageOps
+
+    wide_colors = np.random.default_rng(42).integers(20, 235, (6, 9, 3), dtype=np.uint8)
+    wide_art = Image.fromarray(wide_colors).resize((88, 64), Image.Resampling.BICUBIC)
+    other_art = icon_art(99)
+    matcher = ShopHighlighter((), relic_templates=[
+        IconTemplate.from_image("wide_relic", wide_art),
+        IconTemplate.from_image("square_relic", other_art),
+    ])
+    screenshot = Image.new("RGB", (960, 540), (16, 17, 24))
+    # Dota renders rectangular relic icons cover-fitted (center-cropped) inside circular HUD slots.
+    cropped = ImageOps.fit(wide_art, (30, 30), method=Image.Resampling.BILINEAR)
+    paste_souvenir(screenshot, cropped, 730, 492, 30)
+
+    hits = matcher.scan_souvenirs(screenshot, ("wide_relic",))
+    assert [hit.item for hit in hits] == ["wide_relic"]

@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from .screen import NormalizedRect
 
@@ -39,6 +39,11 @@ def _thumbnail_rgb(image: Image.Image, size: tuple[int, int]) -> np.ndarray:
     return np.asarray(resized, dtype=np.float32) / 255.0
 
 
+def _souvenir_thumbnail_rgb(image: Image.Image) -> np.ndarray:
+    fitted = ImageOps.fit(image, (SOUVENIR_SIZE, SOUVENIR_SIZE), method=Image.Resampling.BILINEAR)
+    return np.asarray(fitted, dtype=np.float32) / 255.0
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class IconTemplate:
     name: str
@@ -61,7 +66,7 @@ class IconTemplate:
         rgb = _icon_background(rgba)
         return cls(
             name, pixels, visible, centered, float(np.linalg.norm(centered)),
-            _thumbnail_rgb(rgb, ICON_SIZE), _thumbnail_rgb(rgb, (SOUVENIR_SIZE, SOUVENIR_SIZE)),
+            _thumbnail_rgb(rgb, ICON_SIZE), _souvenir_thumbnail_rgb(rgb),
         )
 
     @classmethod
@@ -307,7 +312,7 @@ class ShopHighlighter:
         unit = height / 540.0
         scales = []
         coarse = []
-        for diameter in range(18, 30):
+        for diameter in range(18, 32):
             scale = SOUVENIR_SIZE / diameter
             scaled_w = round((right - left) * scale / unit)
             scaled_h = round((bottom - top) * scale / unit)
