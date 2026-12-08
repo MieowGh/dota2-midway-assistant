@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from PIL import Image
 
 from .augment_model import AugmentContext, forecast_augments
-from .gsi import GSIServer, install_gsi_config
+from .gsi import GSIServer, install_gsi_config, read_installed_gsi_token
 from .qt_overlay import QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
     DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
@@ -48,22 +48,24 @@ PREFERENCE_KEYS = {
 }
 
 
-def read_settings():
+def read_settings(path: Path | None = None):
+    target = SETTINGS if path is None else path
     try:
-        settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        settings = json.loads(target.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         settings = {}
     if not isinstance(settings, dict):
         settings = {}
     if not settings.get("token"):
-        settings["token"] = secrets.token_urlsafe(24)
+        settings["token"] = read_installed_gsi_token() or secrets.token_urlsafe(24)
     return settings
 
 
-def save_settings(settings):
-    temporary = SETTINGS.with_suffix(".json.tmp")
+def save_settings(settings, path: Path | None = None):
+    target = SETTINGS if path is None else path
+    temporary = target.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporary.replace(SETTINGS)
+    temporary.replace(target)
 
 
 def _overlaps(rect: NormalizedRect, blocked: NormalizedRect | None) -> bool:
@@ -98,8 +100,9 @@ class ScreenReading:
 
 
 class AssistantApp:
-    def __init__(self, data, settings, demo=False):
+    def __init__(self, data, settings, demo=False, *, settings_path: Path | None = None):
         self.data, self.settings = data, settings
+        self._settings_path = settings_path
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
         self.hero_key = next(iter(data["heroes"]))
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -209,7 +212,11 @@ class AssistantApp:
 
     def _start_gsi(self):
         try:
-            server = GSIServer(self.settings["token"], lambda state: self.inbox.put(("gsi", state)))
+            server = GSIServer(
+                self.settings["token"],
+                lambda state: self.inbox.put(("gsi", state)),
+                on_auth_error=lambda: self.inbox.put(("gsi_auth_error", None)),
+            )
             server.start()
         except (OSError, ValueError) as exc:
             self.connection = "GSI 未连接"
@@ -226,7 +233,7 @@ class AssistantApp:
             **{key: getattr(self, name) for name, key in PREFERENCE_KEYS.items()},
         )
         try:
-            save_settings(self.settings)
+            save_settings(self.settings, self._settings_path)
         except OSError as exc:
             self.ui.set_status(f"无法写入本地设置　{exc}")
 
@@ -239,6 +246,12 @@ class AssistantApp:
             if event == "gsi":
                 if not self.demo:
                     self._on_gsi(arg)
+            elif event == "gsi_auth_error":
+                if not self.demo and self.connection != "GSI 令牌不匹配":
+                    self.gsi_connected = False
+                    self.connection = "GSI 令牌不匹配"
+                    self.ui.refresh_header()
+                    self.ui.set_status("收到 Dota 2 GSI 请求但令牌不匹配；请在设置中重新安装 GSI 配置并重启 Dota 2。")
             else:
                 {"scan": self.read_screen, "toggle_hud": self.toggle_hud,
                  "toggle_visibility": self.toggle_visibility}[arg]()
@@ -777,7 +790,7 @@ class AssistantApp:
 
     def install_gsi(self, parent):
         try:
-            save_settings(self.settings)
+            save_settings(self.settings, self._settings_path)
             config = install_gsi_config(self.settings["token"])
         except (OSError, ValueError) as exc:
             QMessageBox.critical(parent, "安装 GSI 配置", str(exc))

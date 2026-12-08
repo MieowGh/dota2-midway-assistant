@@ -77,3 +77,18 @@ def test_relics_view_places_owned_souvenirs_on_top_with_clickable_tabs():
         assert relics_view.selected_owned_key in set(relic_keys)
     finally:
         ctrl.close()
+
+
+def test_settings_isolation_and_gsi_auth_error_banner(tmp_path):
+    _qt_app()
+    custom_settings = tmp_path / "isolated_settings.json"
+    ctrl = AssistantApp(DATA, {"token": "unit_test_token"}, demo=True, settings_path=custom_settings)
+    try:
+        ctrl.demo = False
+        ctrl.inbox.put(("gsi_auth_error", None))
+        ctrl._tick()
+        assert ctrl.connection == "GSI 令牌不匹配"
+        assert not ctrl.gsi_connected
+    finally:
+        ctrl.close()
+    assert json.loads(custom_settings.read_text(encoding="utf-8"))["token"] == "unit_test_token"

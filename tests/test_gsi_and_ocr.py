@@ -1,7 +1,19 @@
+import json
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
 import pytest
 from PIL import Image
 
-from midway_assistant.gsi import GSIState, parse_gsi_payload
+from midway_assistant.gsi import (
+    GSI_HOST,
+    GSI_PATH,
+    GSIServer,
+    GSIState,
+    install_gsi_config,
+    parse_gsi_payload,
+    read_installed_gsi_token,
+)
 from midway_assistant.round_ocr import RoundOcr, _prepare_ocr_image, parse_header_texts, parse_round_text
 
 
@@ -80,6 +92,40 @@ def test_gsi_distinguishes_zero_gold_and_empty_slots():
     assert state.items_available
     assert not state.shard_available
     assert not state.scepter_available
+
+
+def test_gsi_config_round_trip_and_server_reports_auth_mismatch(tmp_path):
+    cfg_dir = tmp_path / "game" / "dota" / "cfg"
+    cfg_dir.mkdir(parents=True)
+    token = "valid_Test-Token_123"
+    install_gsi_config(token, dota_install=tmp_path)
+    assert read_installed_gsi_token(dota_install=tmp_path) == token
+
+    states = []
+    auth_errors = []
+    server = GSIServer(
+        token,
+        states.append,
+        port=0,
+        on_auth_error=lambda: auth_errors.append(True),
+    )
+    server.start()
+    try:
+        url = f"http://{GSI_HOST}:{server.port}{GSI_PATH}"
+        bad_body = json.dumps({"auth": {"token": "wrong"}, "player": {"gold": 50}}).encode("utf-8")
+        with pytest.raises(HTTPError) as exc_info:
+            urlopen(Request(url, data=bad_body, method="POST"), timeout=3)
+        assert exc_info.value.code == 403
+        assert len(auth_errors) == 1
+        assert states == []
+
+        good_body = json.dumps({"auth": {"token": token}, "player": {"gold": 120}}).encode("utf-8")
+        with urlopen(Request(url, data=good_body, method="POST"), timeout=3) as resp:
+            assert resp.status == 204
+        assert len(states) == 1
+        assert states[0].gold == 120
+    finally:
+        server.stop()
 
 
 @pytest.mark.parametrize(

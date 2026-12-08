@@ -315,7 +315,12 @@ class AssistantUI(QMainWindow):
             self.hero_attribute.setText(attribute)
             self.hero_attribute.setStyleSheet(f"color: {color};")
 
-        dot_color = "#a2e5b4" if actions.gsi_connected else "#827889"
+        if actions.gsi_connected:
+            dot_color = "#a2e5b4"
+        elif actions.connection == "GSI 令牌不匹配":
+            dot_color = "#ff7a7a"
+        else:
+            dot_color = "#827889"
         self.connection_dot.setStyleSheet(f"background: {dot_color}; border-radius: 4px;")
         self.connection_label.setText(actions.connection)
         next_name = actions.stage_names.get(actions.next_stage, "已结束")

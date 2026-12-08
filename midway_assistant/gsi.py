@@ -136,6 +136,7 @@ class GSIServer:
         on_state: Callable[[GSIState], None],
         host: str = GSI_HOST,
         port: int = GSI_PORT,
+        on_auth_error: Callable[[], None] | None = None,
     ) -> None:
         _validate_token(token)
         if host != GSI_HOST:
@@ -144,6 +145,7 @@ class GSIServer:
         self._port = port
         self._token = token
         self._on_state = on_state
+        self._on_auth_error = on_auth_error
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -157,6 +159,7 @@ class GSIServer:
 
         expected_token = self._token
         on_state = self._on_state
+        on_auth_error = self._on_auth_error
 
         class Handler(BaseHTTPRequestHandler):
             def setup(self) -> None:
@@ -202,6 +205,8 @@ class GSIServer:
                     or not supplied.isascii()
                     or not hmac.compare_digest(supplied, expected_token)
                 ):
+                    if on_auth_error is not None:
+                        on_auth_error()
                     self._reply(HTTPStatus.FORBIDDEN)
                     return
 
@@ -291,6 +296,25 @@ def find_dota_install() -> Path | None:
         if (install / _DOTA_CFG).is_dir():
             return install
     return None
+
+
+def read_installed_gsi_token(dota_install: Path | str | None = None) -> str | None:
+    """Read an existing valid token from this assistant's Dota 2 GSI config, if present."""
+    install = find_dota_install() if dota_install is None else Path(dota_install)
+    if install is None:
+        return None
+    target = install / _DOTA_CFG / "gamestate_integration" / GSI_CONFIG_NAME
+    if not target.is_file():
+        return None
+    match = re.search(r'"token"\s+"([^"\r\n]+)"', _read_steam_file(target))
+    if not match:
+        return None
+    token = match[1]
+    try:
+        _validate_token(token)
+    except ValueError:
+        return None
+    return token
 
 
 def install_gsi_config(token: str, dota_install: Path | str | None = None) -> Path:
