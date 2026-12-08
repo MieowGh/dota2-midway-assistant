@@ -10,7 +10,9 @@
 
 ## 启动与配置
 
-使用 Windows 10/11。仓库已有虚拟环境时双击 `launch.cmd`，也可在 PowerShell 中运行以下命令。
+Windows 10/11 用户可直接双击项目目录中的 `Dota2MidwayAssistant.exe`。这个单文件版本内置 Python、界面资源和 OCR 模型。设置及关注项保存在 EXE 旁的 `settings.json`。移动到其他目录时，可一起复制该文件以保留个人设置。
+
+从源码运行时，可在 PowerShell 中执行以下命令。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt

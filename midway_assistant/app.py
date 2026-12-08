@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import re
@@ -16,6 +17,7 @@ import sys
 import time
 
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 from PIL import Image
 
@@ -31,8 +33,9 @@ from .shop_highlight import DetectedShopIcon, IconTemplate, SOUVENIR_ROI, ShopHi
 from .shop_model import estimate_marginals, limited_offers, purchase_plan, shop_weights
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
 
-ROOT = Path(__file__).resolve().parent.parent
-SETTINGS = ROOT / "settings.json"
+ROOT = Path(sys._MEIPASS) if getattr(sys, "_MEIPASS", None) else Path(__file__).resolve().parent.parent
+APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+SETTINGS = APP_DIR / "settings.json"
 DATA = ROOT / "data" / "midway_data.json"
 GSI_TIMEOUT = 10
 SCAN_INTERVAL = 0.55
@@ -1072,6 +1075,11 @@ class AssistantApp:
 
 
 def main(argv=None):
+    if getattr(sys, "frozen", False):
+        if sys.stdout is None:
+            sys.stdout = open(os.devnull, "w", encoding="utf-8")
+        if sys.stderr is None:
+            sys.stderr = open(os.devnull, "w", encoding="utf-8")
     parser = argparse.ArgumentParser(description="Dota 2 迷乱奇境助手")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--demo", action="store_true", help="载入离线演示")
@@ -1087,13 +1095,20 @@ def main(argv=None):
             return 1
         print(f"已安装 {path}\nSteam 启动项　-gamestateintegration")
         return 0
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("Dota 2 迷乱奇境助手")
+    icon_path = ROOT / "assets" / "app.ico"
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
     try:
         data = json.loads(DATA.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        print(f"无法载入同步数据　{exc}\n请先运行 scripts/sync_data.py。", file=sys.stderr)
+        message = f"无法载入同步数据　{exc}\n请先运行 scripts/sync_data.py。"
+        if getattr(sys, "frozen", False):
+            QMessageBox.critical(None, "Dota 2 迷乱奇境助手", message)
+        else:
+            print(message, file=sys.stderr)
         return 1
-    app = QApplication(sys.argv[:1])
-    app.setApplicationName("Dota 2 迷乱奇境助手")
     controller = AssistantApp(data, settings, demo=args.demo)
     app.aboutToQuit.connect(controller.close)
     controller.ui.show()

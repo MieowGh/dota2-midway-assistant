@@ -9,6 +9,7 @@ import os
 import queue
 import re
 import subprocess
+import sys
 import threading
 import unicodedata
 from collections.abc import Iterable, Mapping
@@ -558,7 +559,8 @@ class RoundOcr:
             raise OcrUnavailable("Windows OCR requires Windows.")
 
         # The WinRT AsTask bridge in System.Runtime.WindowsRuntime requires .NET Framework.
-        script = Path(__file__).resolve().parents[1] / "scripts" / "round_ocr.ps1"
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+        script = base / "scripts" / "round_ocr.ps1"
         powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0"
         environment = os.environ.copy()
         environment["MIDWAY_OCR_LANGUAGE"] = self._language or ""
