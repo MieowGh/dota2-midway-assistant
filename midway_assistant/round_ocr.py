@@ -108,7 +108,7 @@ DEFAULT_HEADER_SUBTITLE_FALLBACKS = (
     NormalizedRect(0.445, 0.0610, 0.110, 0.0190),
     NormalizedRect(0.440, 0.0680, 0.120, 0.0190),
 )
-SHOP_OCR_REGION = NormalizedRect(0.08, 0.11, 0.84, 0.72)
+SHOP_OCR_REGION = NormalizedRect(0.08, 0.11, 0.89, 0.72)
 
 
 @dataclass(frozen=True, slots=True)
@@ -268,6 +268,58 @@ def match_watched_affixes(
                 min(1.0 - top, (y1 - y0) + 2 * pad_y),
             )
             matches.append((record["id"], box))
+            break
+    return matches
+
+
+def match_limited_relics(
+    lines: Iterable[OcrLine],
+    watched_relic_records: Iterable[tuple[str, Mapping]],
+    *,
+    min_x: float = 0.68,
+    blocked: NormalizedRect | None = None,
+    image: Image.Image | None = None,
+) -> list[tuple[str, NormalizedRect]]:
+    """Locate watched discounted souvenirs in the right-side limited strip via OCR names."""
+    watched = []
+    for key, record in watched_relic_records:
+        zh = _strip_ocr(record.get("name") or "")
+        en = _strip_ocr(record.get("english") or "")
+        names = tuple(tok for tok in (zh, en) if len(tok) >= 2)
+        if names:
+            watched.append((key, names))
+    if not watched:
+        return []
+
+    def _overlaps(a: NormalizedRect, b: NormalizedRect | None) -> bool:
+        return b is not None and (
+            a.x < b.x + b.width and b.x < a.x + a.width
+            and a.y < b.y + b.height and b.y < a.y + a.height
+        )
+
+    matches: list[tuple[str, NormalizedRect]] = []
+    seen_keys: set[str] = set()
+    for line in lines:
+        if line.rect.x < min_x or _overlaps(line.rect, blocked):
+            continue
+        token = _strip_ocr(line.text)
+        if len(token) < 2 or any(marker in token for marker in ("已拥有", "已擁有", "owned")):
+            continue
+        for key, names in watched:
+            if key in seen_keys:
+                continue
+            if not any(_fuzzy_contains(token, name) for name in names):
+                continue
+            if image is not None and _is_dimmed_lines(image, (line,)):
+                break
+            # Frame the souvenir icon immediately to the left of the name plus the name line itself.
+            icon_pad = max(0.036, line.rect.height * 1.9)
+            left = max(0.0, line.rect.x - icon_pad)
+            top = max(0.0, line.rect.y - 0.008)
+            right = min(1.0, line.rect.x + line.rect.width + 0.008)
+            bottom = min(1.0, line.rect.y + line.rect.height + 0.014)
+            matches.append((key, NormalizedRect(left, top, max(0.01, right - left), max(0.01, bottom - top))))
+            seen_keys.add(key)
             break
     return matches
 

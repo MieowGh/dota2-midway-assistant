@@ -23,7 +23,8 @@ from .augment_model import AugmentContext, forecast_augments
 from .gsi import GSIServer, install_gsi_config, read_installed_gsi_token
 from .qt_overlay import QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
-    DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
+    DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr,
+    match_limited_relics, match_watched_affixes,
 )
 from .screen import ClientArea, NormalizedRect, capture_client, get_dota_client_area
 from .shop_highlight import DetectedShopIcon, IconTemplate, SOUVENIR_ROI, ShopHighlighter, enrich_part_cards
@@ -146,6 +147,7 @@ class AssistantApp:
         if "heroSettings" not in settings:
             self._migrate_legacy_watches()
         self.affix_matches = ()
+        self.limited_relic_matches = ()
         self._part_ocr = {}
         self._shop_revision = 0
         self._previous_souvenirs = set()
@@ -432,7 +434,7 @@ class AssistantApp:
         self.seen.clear()
         self.skipped.clear()
         self.fixed.clear()
-        self.matches = self.last_signature = self.affix_matches = ()
+        self.matches = self.last_signature = self.affix_matches = self.limited_relic_matches = ()
         self.scan_area = None
         self.overlay.hide()
 
@@ -560,6 +562,9 @@ class AssistantApp:
             self.last_ocr_scan = 0.0
             self._part_ocr.clear()
             self.affix_matches = tuple(hit for hit in self.affix_matches if hit[0] in self.affixes_watched)
+            self.limited_relic_matches = tuple(
+                hit for hit in self.limited_relic_matches if hit[0] in self.relics_watched
+            )
         self._persist()
         self.schedule_refresh()
 
@@ -699,9 +704,19 @@ class AssistantApp:
 
         affix_hits = ()
         part_ocr = {}
+        limited_relic_hits = ()
         cards = [icon for icon in icons if icon.kind == "part" and icon.card_rect and icon.item in request.missing]
-        if cards or (request.watched_affix_records and (icons or request.manual)):
+        watched_relic_records = [
+            (key, self.data["relics"][key]) for key in request.watched_relics if key in self.data["relics"]
+        ]
+        if cards or ((request.watched_affix_records or watched_relic_records) and (icons or request.manual)):
             lines = self.ocr.recognize_lines(image, SHOP_OCR_REGION)
+            if watched_relic_records:
+                products = [icon.rect for icon in icons if icon.kind == "product"]
+                min_x = max((p.x + p.width for p in products), default=0.64) + 0.04
+                limited_relic_hits = tuple(
+                    match_limited_relics(lines, watched_relic_records, min_x=min_x, blocked=blocked, image=image)
+                )
             remaining = []
             by_card = {icon.slot: [] for icon in cards}
             for line in lines:
@@ -740,13 +755,13 @@ class AssistantApp:
                 watched = bool(match_watched_affixes(positive_lines, positive_records, image=image))
                 part_ocr[slot] = curse, positive, watched
             affix_hits = tuple(match_watched_affixes(remaining, request.watched_affix_records, image=image))
-        return stage, phase, affix_hits, part_ocr, revision
+        return stage, phase, affix_hits, part_ocr, limited_relic_hits, revision
 
     def _finish_ocr(self, task, request, area):
         if request.area != area or request.generation != self.scan_generation or self.calibrating:
             return
         try:
-            stage, phase, affix_hits, part_ocr, revision = task.result()
+            stage, phase, affix_hits, part_ocr, limited_relic_hits, revision = task.result()
         except (RuntimeError, OSError) as exc:
             error = str(exc)
             if request.manual or error != self._ocr_error:
@@ -757,6 +772,7 @@ class AssistantApp:
         if revision == self._shop_revision:
             self._part_ocr = part_ocr
             self.affix_matches = affix_hits if (self.matches or request.manual) else ()
+            self.limited_relic_matches = limited_relic_hits if (self.matches or request.manual) else ()
             self._highlight(area)
         else:
             self.last_ocr_scan = 0.0
@@ -799,8 +815,10 @@ class AssistantApp:
             self._shop_revision += 1
             self._part_ocr.clear()
             self.affix_matches = ()
-        if not shop_open and self.affix_matches:
+            self.limited_relic_matches = ()
+        if not shop_open and (self.affix_matches or self.limited_relic_matches):
             self.affix_matches = ()
+            self.limited_relic_matches = ()
         now = time.monotonic()
         if self.ocr_task is None and (
             request.manual or shop_changed or now - self.last_ocr_scan >= OCR_SCAN_INTERVAL
@@ -858,7 +876,8 @@ class AssistantApp:
 
     def _highlight(self, area):
         if (area is None or self.scan_area != area or self.calibrating
-                or not self.highlight_enabled or (not self.matches and not self.affix_matches)):
+                or not self.highlight_enabled
+                or (not self.matches and not self.affix_matches and not self.limited_relic_matches)):
             self.overlay.hide()
             return
         missing_parts = set()
@@ -885,6 +904,9 @@ class AssistantApp:
                     cyan.append(icon.rect)
             elif icon.kind == "limited_relic" and icon.item in self.relics_watched:
                 gold.append(icon.rect)
+        for key, rect in self.limited_relic_matches:
+            if key in self.relics_watched:
+                gold.append(rect)
         # The matcher expands OCR clusters beyond the actual glyphs. Suppress
         # duplicate outlines when an expanded box centers inside a drawn card.
         affix_boxes = []
@@ -918,7 +940,10 @@ class AssistantApp:
             odds = self.chances.get(key, self.limited.equipment_slot_probabilities.get(key, 0))
             missing = "、".join(f"{self.item_name(part)}×{count}" for part, count in self._missing(key).items())
             equipment.append(f"{self.item_name(key)}  {odds:.1%}  ·  {missing or '缺件已齐'}")
-        relic_offers = {icon.item for icon in self.matches if icon.kind == "limited_relic"} & self.relics_watched
+        relic_offers = (
+            {icon.item for icon in self.matches if icon.kind == "limited_relic"}
+            | {key for key, _ in self.limited_relic_matches}
+        ) & self.relics_watched
         if relic_offers:
             equipment.append("关注纪念品特惠  " + "、".join(map(self.item_name, sorted(relic_offers))))
         hit, affixes = 0.0, []

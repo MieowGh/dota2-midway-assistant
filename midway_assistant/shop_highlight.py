@@ -483,6 +483,12 @@ class ShopHighlighter:
         x_offsets = np.arange(1, strip_w - icon_w)
         windows = pixels[ys[:, :, None], sx[None, None, :] + x_offsets[:, None, None, None]]
 
+        # Mask out the bottom-left 3-hexagon enchant socket badge on limited equipment icons.
+        limited_mask = None
+        if kind == "limited":
+            limited_mask = np.ones((ICON_SIZE[1], ICON_SIZE[0]), dtype=bool)
+            limited_mask[8:, :10] = False
+
         found: list[DetectedShopIcon] = []
         for item_key in wanted:
             ref = self._by_name[item_key].rgb
@@ -490,7 +496,7 @@ class ShopHighlighter:
             coarse_mse = np.mean(diff * diff, axis=(2, 3, 4))
             for hit_idx in range(max_per_item):
                 ox, yy = np.unravel_index(int(coarse_mse.argmin()), coarse_mse.shape)
-                if float(coarse_mse[ox, yy]) > 0.165 ** 2:
+                if float(coarse_mse[ox, yy]) > (0.185 ** 2 if limited_mask is not None else 0.165 ** 2):
                     break
                 coarse_mse[:, max(0, yy - 20) : yy + 21] = np.inf
                 best_refine = None
@@ -501,7 +507,10 @@ class ShopHighlighter:
                             ICON_SIZE, Image.Resampling.BILINEAR
                         )
                         patch = np.asarray(patch_img, dtype=np.float32) / 255.0
-                        mse = float(np.mean((ref - patch) ** 2))
+                        if limited_mask is not None:
+                            mse = float(np.mean((ref[limited_mask] - patch[limited_mask]) ** 2))
+                        else:
+                            mse = float(np.mean((ref - patch) ** 2))
                         if best_refine is None or mse < best_refine[0]:
                             best_refine = (mse, left, top, patch)
                 if best_refine is None:
@@ -510,7 +519,10 @@ class ShopHighlighter:
                 if mse > 0.138 ** 2:
                     continue
                 # Verify against the full item atlas so unrelated icons don't false-trigger.
-                errs = np.sqrt(np.mean((all_atlas - patch) ** 2, axis=(1, 2, 3)))
+                if limited_mask is not None:
+                    errs = np.sqrt(np.mean((all_atlas[:, limited_mask] - patch[limited_mask]) ** 2, axis=(1, 2)))
+                else:
+                    errs = np.sqrt(np.mean((all_atlas - patch) ** 2, axis=(1, 2, 3)))
                 order = np.argsort(errs)
                 first = int(order[0])
                 second = int(order[1]) if len(order) > 1 else first
@@ -644,24 +656,8 @@ class ShopHighlighter:
             max_per_item=1,
         )
         detected.extend(limited_hits)
-
-        # Also check the limited-time strip for any watched discounted souvenirs,
-        # skipping positions that already matched a discounted equipment item.
-        watched_relic_set = set(watched_relics)
-        if watched_relic_set and self._souvenir_atlas is not None:
-            roi_left = max(0.0, limited_cx - 19.0 * unit / width)
-            limited_roi = NormalizedRect(
-                roi_left,
-                148.0 / 540.0,
-                min(1.0 - roi_left, 38.0 * unit / width),
-                205.0 / 540.0,
-            )
-            relic_hits = self._scan_souvenir_region(image, limited_roi, watched_relic_set, blocked, kind="limited_relic")
-            detected.extend(
-                hit for hit in relic_hits
-                if not any(_overlaps(hit.rect, eq.rect) for eq in limited_hits)
-            )
-
+        # Watched discounted souvenirs in the limited strip are matched by RapidOCR name
+        # in app._read_stage() to avoid circular-template false positives on equipment icons.
         return ShopScanResult(slot_count=slot_count, icons=enrich_part_cards(image, detected, blocked))
 
     def _scan_souvenir_region(

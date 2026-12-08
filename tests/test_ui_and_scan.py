@@ -343,7 +343,7 @@ def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
             area, ctrl.scan_generation, False, {}, None, (), frozenset(),
             frozenset({"item_belt_of_strength"}), frozenset(), (), 0, False,
         )
-        _, _, _, part_ocr, _ = ctrl._read_stage(Image.new("RGB", (64, 64)), req, (p4,), 1)
+        _, _, _, part_ocr, _, _ = ctrl._read_stage(Image.new("RGB", (64, 64)), req, (p4,), 1)
         assert part_ocr[p4.slot] == (False, True, False)
 
         # Two-frame souvenir confirmation: first auto scan should not confirm, second consecutive scan confirms.
@@ -352,7 +352,7 @@ def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
         ctrl._screen_relics.clear()
         ctrl._previous_souvenirs.clear()
         ctrl.ocr_task = Future()
-        ctrl.ocr_task.set_result((None, "unknown", (), {}, 0))
+        ctrl.ocr_task.set_result((None, "unknown", (), {}, (), 0))
         req_s = ScanRequest(area, ctrl.scan_generation, False, {}, None, (), frozenset(), frozenset(), frozenset(), (), 0, True)
         f1 = Future()
         f1.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (souv,), None))

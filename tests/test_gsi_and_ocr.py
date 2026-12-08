@@ -261,3 +261,24 @@ def test_match_watched_affixes_skips_owned_or_dimmed_cards_and_trims_item_header
     assert aid == "affix_gladiator"
     assert box.y >= 0.23
     assert box.y + box.height <= 0.29
+
+
+def test_match_limited_relics_uses_ocr_names_and_ignores_equipment():
+    from midway_assistant.round_ocr import OcrLine, match_limited_relics
+    from midway_assistant.screen import NormalizedRect
+
+    watched = [
+        ("item_dark_carnival_relic_gorgons_gem", {"name": "蛇发女妖宝石", "english": "Gorgon's Gem"}),
+        ("item_dark_carnival_relic_shopkeepers_favor", {"name": "神秘商人的恩惠", "english": "Shopkeeper's Favor"}),
+    ]
+    lines = [
+        OcrLine("EUL的神圣法杖", NormalizedRect(0.79, 0.35, 0.09, 0.02)),
+        OcrLine("猎鹰战刃", NormalizedRect(0.79, 0.45, 0.06, 0.02)),
+        OcrLine("蛇发女妖宝石", NormalizedRect(0.79, 0.55, 0.08, 0.02)),
+        # Left regular shop column must be ignored even if a name appears there.
+        OcrLine("神秘商人的恩惠", NormalizedRect(0.30, 0.55, 0.08, 0.02)),
+    ]
+    hits = match_limited_relics(lines, watched, min_x=0.70)
+    assert [key for key, _ in hits] == ["item_dark_carnival_relic_gorgons_gem"]
+    _, rect = hits[0]
+    assert rect.x < 0.79 and rect.x + rect.width > 0.87
