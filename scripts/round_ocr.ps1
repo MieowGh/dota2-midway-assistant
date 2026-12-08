@@ -63,7 +63,34 @@ while ($null -ne ($line = [Console]::ReadLine())) {
         )
         $bitmap = Wait-WinRtOperation $operation ([Windows.Graphics.Imaging.SoftwareBitmap])
         $result = Wait-WinRtOperation ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
-        Write-Response @{status = 'ok'; text = [string]$result.Text}
+        if ($request.lines) {
+            $lines = @()
+            foreach ($ln in $result.Lines) {
+                $minX = [double]::PositiveInfinity
+                $minY = [double]::PositiveInfinity
+                $maxX = 0.0
+                $maxY = 0.0
+                foreach ($w in $ln.Words) {
+                    $r = $w.BoundingRect
+                    if ($r.X -lt $minX) { $minX = $r.X }
+                    if ($r.Y -lt $minY) { $minY = $r.Y }
+                    if (($r.X + $r.Width) -gt $maxX) { $maxX = $r.X + $r.Width }
+                    if (($r.Y + $r.Height) -gt $maxY) { $maxY = $r.Y + $r.Height }
+                }
+                if ($maxX -gt $minX -and $maxY -gt $minY) {
+                    $lines += @{
+                        text = [string]$ln.Text
+                        x = [math]::Round($minX, 1)
+                        y = [math]::Round($minY, 1)
+                        w = [math]::Round($maxX - $minX, 1)
+                        h = [math]::Round($maxY - $minY, 1)
+                    }
+                }
+            }
+            Write-Response @{status = 'ok'; text = [string]$result.Text; lines = $lines}
+        } else {
+            Write-Response @{status = 'ok'; text = [string]$result.Text}
+        }
     } catch {
         Write-Response @{status = 'error'; error = $_.Exception.Message}
     } finally {

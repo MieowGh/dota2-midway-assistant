@@ -17,6 +17,7 @@ from .screen import ClientArea, NormalizedRect, _set_thread_dpi, _signature, _us
 
 GOLD = QColor("#ffe06a")
 CYAN = QColor("#52ffcd")
+MAGENTA = QColor("#e879f9")
 INK = QColor("#110e19")
 
 _WINDOW_EXSTYLE = -20
@@ -179,12 +180,12 @@ class QtClickThroughOverlay(_ClickThroughWindow):
         super().__init__()
         self._rendered = None
 
-    def show_for(self, area, gold_boxes=(), cyan_boxes=()):
-        gold, cyan = tuple(gold_boxes), tuple(cyan_boxes)
-        if not gold and not cyan:
+    def show_for(self, area, gold_boxes=(), cyan_boxes=(), affix_boxes=()):
+        gold, cyan, affix = tuple(gold_boxes), tuple(cyan_boxes), tuple(affix_boxes)
+        if not gold and not cyan and not affix:
             self.hide()
             return
-        rendered = area, gold, cyan
+        rendered = area, gold, cyan, affix
         if rendered != self._rendered:
             self._rendered = rendered
             self.update()
@@ -193,14 +194,14 @@ class QtClickThroughOverlay(_ClickThroughWindow):
     def paintEvent(self, event):
         if self._rendered is None:
             return
-        area, gold, cyan = self._rendered
+        area, gold, cyan, affix = self._rendered
         painter = QPainter(self)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
         painter.fillRect(event.rect(), Qt.GlobalColor.transparent)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.scale(self.width() / area.width, self.height() / area.height)
-        for boxes, color, starred in ((cyan, CYAN, False), (gold, GOLD, True)):
+        for boxes, color, starred in ((cyan, CYAN, False), (affix, MAGENTA, True), (gold, GOLD, True)):
             for box in boxes:
                 _draw_outline(painter, box.pixel_bounds(area.width, area.height), color, starred)
 

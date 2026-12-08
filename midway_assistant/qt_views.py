@@ -651,9 +651,13 @@ class _Relics(QWidget):
         body = _layout(self)
         toolbar = QWidget()
         controls = _layout(toolbar, horizontal=True)
+        self.filter = QComboBox()
+        self.filter.addItems(("全部纪念品", "★ 特惠关注", "✓ 已拥有"))
+        self.filter.currentIndexChanged.connect(self.refresh)
+        controls.addWidget(self.filter)
         self.count = _badge("", LAVENDER)
         controls.addWidget(self.count)
-        self.search = QLineEdit(placeholderText="搜索纪念品")
+        self.search = QLineEdit(placeholderText="搜索纪念品（单击卡片关注特惠高亮，点 ✓ 标记拥有）")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.refresh)
         controls.addWidget(self.search, 1)
@@ -661,76 +665,144 @@ class _Relics(QWidget):
         split = QSplitter(Qt.Orientation.Vertical)
         split.setChildrenCollapsible(False)
         self.scroll = _Scroll()
-        self.main = _Section("英雄主池", 178, 66)
-        self.flex = _Section("英雄补充池", 178, 66)
-        self.all = _Section("全部纪念品", 178, 66)
+        self.main = _Section("英雄主池", 206, 74)
+        self.flex = _Section("英雄补充池", 206, 74)
+        self.all = _Section("全部纪念品", 206, 74)
         for section in (self.main, self.flex, self.all):
             self.scroll.body.addWidget(section)
         self.owned_scroll = _Scroll(list_mode=True)
-        self.owned = _Section("已拥有纪念品与对应词条")
+        self.owned = _Section("已识别 / 已拥有纪念品 → 点击词条图标关注（商店刷出即高亮）")
         self.owned_scroll.body.addWidget(self.owned)
         split.addWidget(self.scroll)
         split.addWidget(self.owned_scroll)
-        split.setSizes([320, 260])
+        split.setSizes([310, 270])
         body.addWidget(split, 1)
 
     def refresh(self, *_):
         state = self.actions
         relics = state.data["relics"]
         owned, detected = frozenset(state.relics), frozenset(state.auto_relics)
-        watched = frozenset(state.affixes_watched)
+        watched_relics = frozenset(state.relics_watched)
+        watched_affixes = frozenset(state.affixes_watched)
         query = self.search.text().strip().casefold()
+        filter_idx = self.filter.currentIndex()
         forecast = state.forecast
-        signature = (state.hero_key, owned, detected, watched, query, forecast)
+        signature = (state.hero_key, owned, detected, watched_relics, watched_affixes, query, filter_idx, forecast)
         if signature == self.signature:
             return
         self.signature = signature
         self.scroll.save_position()
-        self.count.setText(f"✓ 已拥有 {len(owned)}  ·  自动识别 {len(owned & detected)}")
+        self.owned_scroll.save_position()
+        self.count.setText(f"★ 特惠关注 {len(watched_relics)}  ·  ✓ 已拥有 {len(owned)}（自动 {len(owned & detected)}）")
         hero = state.data["heroes"][state.hero_key]
 
         def matches(key):
             relic = relics.get(key)
-            return relic is not None and _matches(query, key, relic["name"], relic.get("english"))
+            if relic is None or not _matches(query, key, relic["name"], relic.get("english")):
+                return False
+            if filter_idx == 1 and key not in watched_relics:
+                return False
+            if filter_idx == 2 and key not in owned:
+                return False
+            return True
 
-        pool_signature = (state.hero_key, owned, detected, query)
+        pool_signature = (state.hero_key, owned, detected, watched_relics, query, filter_idx)
         if pool_signature != self.pool_signature:
             self.pool_signature = pool_signature
             for section, keys in ((self.main, hero["relic"]), (self.flex, hero["flex"]), (self.all, relics)):
-                section.replace([self._tile(key, relics[key], owned, detected) for key in keys if matches(key)])
+                section.replace([
+                    self._tile(key, relics[key], owned, detected, watched_relics)
+                    for key in keys if matches(key)
+                ])
         odds = {row.id: row for row in forecast.affix_odds} if forecast else {}
         self.owned.replace([
-            self._owned(key, relics[key], key in detected, odds, watched)
-            for key in sorted((key for key in owned if matches(key)), key=state.item_name)
-        ], "点击纪念品卡标记拥有" if not owned else "没有符合条件的纪念品")
+            self._owned(key, relics[key], key in detected, odds, watched_affixes)
+            for key in sorted((key for key in owned if key in relics), key=state.item_name)
+        ], "游戏右下角自动识别或点右上角 ✓ 标记已拥有纪念品后，这里会列出对应可关注的强化词条" if not owned else "暂无已拥有纪念品")
         self.scroll.restore_position()
+        self.owned_scroll.restore_position()
 
-    def _tile(self, key, relic, owned, detected):
+    def _tile(self, key, relic, owned, detected, watched_relics):
         available = key in owned
-        state = ("detected" if key in detected else "owned") if available else ""
-        card = _card(state, partial(self.actions.toggle_relic, key))
-        card.setAccessibleName(("取消拥有 " if available else "标记拥有 ") + relic["name"])
-        body = _layout(_tile_content(card), horizontal=True, margin=7)
-        body.addWidget(_icon(self.icon, relic.get("icon"), 44, 44))
+        is_detected = available and key in detected
+        is_watched = key in watched_relics
+        state = "watched" if is_watched else ("detected" if is_detected else "owned" if available else "")
+        card = _card(state)
+        body = _layout(card, horizontal=True, margin=6, spacing=6)
+        click_area = _button("", partial(self.actions.toggle_watch_relic, key))
+        click_area.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        click_area.setStyleSheet("QPushButton { background: transparent; border: none; padding: 0px; min-height: 0px; }")
+        click_area.setAccessibleName(("取消关注特惠 " if is_watched else "关注特惠 ") + relic["name"])
+        inner = _layout(_tile_content(click_area), horizontal=True, margin=0, spacing=6)
+        inner.addWidget(_icon(self.icon, relic.get("icon"), 44, 44))
         summary = QWidget()
         caption = _layout(summary, spacing=2)
-        caption.addWidget(_Title(relic["name"], CYAN if state == "detected" else LAVENDER if available else TEXT))
-        if state == "detected":
-            caption.addWidget(_badge("✓ 自动识别", CYAN, "detected"), alignment=Qt.AlignmentFlag.AlignLeft)
+        title_color = GOLD if is_watched else (CYAN if is_detected else LAVENDER if available else TEXT)
+        caption.addWidget(_Title(relic["name"], title_color))
+        badges = QWidget()
+        brow = _layout(badges, horizontal=True, spacing=3)
+        if is_watched:
+            brow.addWidget(_badge("★ 特惠关注", GOLD))
+        if is_detected:
+            brow.addWidget(_badge("✓ 自动", CYAN, "detected"))
         elif available:
-            caption.addWidget(_badge("✓ 手动拥有", LAVENDER), alignment=Qt.AlignmentFlag.AlignLeft)
-        body.addWidget(summary, 1)
-        card.setToolTip(f"{relic['name']}\n{relic.get('description', '')}")
+            brow.addWidget(_badge("✓ 已拥有", LAVENDER))
+        brow.addStretch()
+        caption.addWidget(badges)
+        inner.addWidget(summary, 1)
+        body.addWidget(click_area, 1)
+
+        own_btn = _button("✓" if available else "+", partial(self.actions.toggle_relic, key), compact=True)
+        own_btn.setToolTip("取消已拥有（不再计入强化词条池）" if available else "手动标记已拥有（展开词条并计入下轮概率）")
+        if available:
+            own_btn.setStyleSheet("QPushButton { color: #52ffcd; border-color: #58baaa; background: #1e3336; padding: 1px 5px; }")
+        body.addWidget(own_btn, alignment=Qt.AlignmentFlag.AlignTop)
+
+        tip = f"{relic['name']}\n{relic.get('description', '')}\n\n左键卡片：关注/取消（限时特惠打折时金框高亮）\n右上角按钮：标记/取消已拥有"
+        card.setToolTip(tip)
+        click_area.setToolTip(tip)
         _right_click(card, partial(self._show_details, key))
+        _right_click(click_area, partial(self._show_details, key))
+        return card
+
+    def _affix_chip(self, relic, record, row, is_watched):
+        card = _card("watched" if is_watched else "", partial(self.actions.toggle_affix, record["id"]))
+        card.setMinimumHeight(74)
+        body = _layout(_tile_content(card), horizontal=True, margin=7, spacing=8)
+        body.addWidget(_icon(self.icon, relic.get("icon"), 38, 38))
+        info = QWidget()
+        col = _layout(info, spacing=2)
+        top = QWidget()
+        trow = _layout(top, horizontal=True, spacing=5)
+        trow.addWidget(_Title(record["name"], GOLD if is_watched else TEXT), 1)
+        trow.addWidget(_badge("★ 商店高亮" if is_watched else _tier_range(record), GOLD if is_watched else LAVENDER))
+        col.addWidget(top)
+        stat_parts = []
+        for stat in record.get("stats", ()):
+            vals = [f"{v}{stat.get('unit', '')}" for v, en in zip(stat.get("values", ()), record["tiers"]) if en]
+            if vals:
+                stat_parts.append(f"{stat.get('label', '')} {'/'.join(vals)}".strip())
+        sub_text = " · ".join(stat_parts) or record.get("description", "")
+        bot = QWidget()
+        brow = _layout(bot, horizontal=True, spacing=6)
+        brow.addWidget(_Title(sub_text, MUTED, bold=False), 1)
+        brow.addWidget(_label(f"下轮 {_percent(row.next_probability) if row else '—'}", GOLD if is_watched else CYAN, bold=True))
+        col.addWidget(bot)
+        body.addWidget(info, 1)
+        card.setToolTip(
+            f"{relic['name']} · {record['name']}（{_tier_range(record)}）\n"
+            f"{sub_text}\n下轮出现概率：{_percent(row.next_probability) if row else '—'}\n\n"
+            f"点击{'取消关注' if is_watched else '关注（商店刷出该词条时品红框高亮）'}"
+        )
         return card
 
     def _owned(self, key, relic, detected, odds, watched):
-        card = _card()
-        body = _layout(card, margin=9)
+        card = _card("detected" if detected else "")
+        body = _layout(card, margin=9, spacing=7)
         summary = QWidget()
         header = _layout(summary, horizontal=True)
-        header.addWidget(_icon(self.icon, relic.get("icon"), 44, 44))
-        header.addWidget(_Title(relic["name"], LAVENDER), 1)
+        header.addWidget(_icon(self.icon, relic.get("icon"), 40, 40))
+        header.addWidget(_Title(relic["name"], CYAN if detected else LAVENDER), 1)
         header.addWidget(_badge(
             "✓ 自动识别" if detected else "✓ 手动拥有",
             CYAN if detected else LAVENDER,
@@ -746,25 +818,14 @@ class _Relics(QWidget):
             body.addWidget(_label(description, MUTED, wrap=True))
         records = self.records.get(key, ())
         if not records:
-            body.addWidget(_label("暂无对应词条", MUTED))
-        for record in records:
-            row = odds.get(record["id"])
-            block = QWidget()
-            values = _layout(block, spacing=4)
-            line = QWidget()
-            heading = _layout(line, horizontal=True)
-            name = _Title(record["name"], GOLD if record["id"] in watched else TEXT)
-            name.setToolTip(record["name"])
-            heading.addWidget(name, 1)
-            heading.addWidget(_label(_tier_range(record), MUTED))
-            heading.addWidget(_label(f"下轮 {_percent(row.next_probability) if row else '—'}", GOLD))
-            heading.addWidget(_star(self.actions, record["id"], record["id"] in watched))
-            values.addWidget(line)
-            if record.get("description"):
-                values.addWidget(_label(record["description"], MUTED, wrap=True))
-            if record.get("stats"):
-                values.addWidget(_stat_grid(record))
-            body.addWidget(block)
+            body.addWidget(_label("该纪念品暂无可刷出的强化词条", MUTED))
+        else:
+            grid = _Grid(250, 76)
+            grid.replace([
+                self._affix_chip(relic, record, odds.get(record["id"]), record["id"] in watched)
+                for record in records
+            ])
+            body.addWidget(grid)
         return card
 
     def _show_details(self, key):

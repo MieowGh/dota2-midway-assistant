@@ -21,7 +21,9 @@ from PIL import Image
 from .augment_model import AugmentContext, forecast_augments
 from .gsi import GSIServer, install_gsi_config
 from .qt_overlay import QtClickThroughOverlay, QtCompactHud, blocked_rect
-from .round_ocr import DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, RoundOcr
+from .round_ocr import (
+    DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr, match_watched_affixes,
+)
 from .screen import (
     ClientArea, GlobalHotkeys, NormalizedRect, capture_client, get_dota_client_area,
 )
@@ -34,7 +36,7 @@ SETTINGS = ROOT / "settings.json"
 DATA = ROOT / "data" / "midway_data.json"
 GSI_TIMEOUT = 10
 SCAN_INTERVAL = 1.2
-SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠"}
+SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠", "limited_relic": "特惠纪念品"}
 PREFERENCE_KEYS = {
     "highlight_enabled": "highlight",
     "auto_scan": "autoScan",
@@ -78,6 +80,8 @@ class ScanRequest:
     products: tuple[str, ...]
     relics: frozenset[str]
     missing: frozenset[str]
+    watched_relics: frozenset[str]
+    watched_affix_records: tuple[dict, ...]
     slot_override: int
 
 
@@ -106,7 +110,10 @@ class AssistantApp:
             self.slot_override = 0
 
         self.items_watched = set(settings.get("watchedItems", ()))
+        self.relics_watched = set(settings.get("watchedRelics", ()))
         self.affixes_watched = set(settings.get("watchedAffixes", ()))
+        self._affix_by_id = {row["id"]: row for row in data["affixes"]}
+        self.affix_matches = ()
         self.inventory = Counter()
         self.manual_relics, self._screen_relics, self.gsi_relics, self._relic_exclusions = (
             set(), set(), set(), set()
@@ -207,6 +214,7 @@ class AssistantApp:
     def _persist(self):
         self.settings.update(
             watchedItems=sorted(self.items_watched),
+            watchedRelics=sorted(self.relics_watched),
             watchedAffixes=sorted(self.affixes_watched),
             regions={key: rect.as_list() for key, rect in self.rectangles.items()},
             **{key: getattr(self, name) for name, key in PREFERENCE_KEYS.items()},
@@ -409,6 +417,13 @@ class AssistantApp:
     def toggle_affix(self, key):
         self.affixes_watched.symmetric_difference_update({key})
         self._persist()
+        self.last_scan = 0.0
+        self.schedule_refresh()
+
+    def toggle_watch_relic(self, key):
+        self.relics_watched.symmetric_difference_update({key})
+        self._persist()
+        self.last_scan = 0.0
         self.schedule_refresh()
 
     def toggle_relic(self, key):
@@ -470,15 +485,19 @@ class AssistantApp:
         if manual:
             self.manual_until = 0.0
         hero = self.data["heroes"][self.hero_key]
-        wanted = set()
+        wanted = set(self.items_watched & self.data["items"].keys())
         for key in self.items_watched & self.data["items"].keys():
             wanted.update(self._missing(key))
         if any(key.startswith("recipe_scroll") for key in wanted):
             wanted.add("recipe_scroll")
+        watched_affix_records = tuple(
+            self._affix_by_id[key] for key in self.affixes_watched if key in self._affix_by_id
+        )
         request = ScanRequest(
             area, self.scan_generation, manual, dict(self.rectangles), blocked_rect(self.ui, area),
-            tuple(dict.fromkeys((*hero["normal"], *hero["antique"]))),
+            tuple(self.data["items"].keys()),
             frozenset((*hero["relic"], *hero["flex"], *self.relics)), frozenset(wanted),
+            frozenset(self.relics_watched), watched_affix_records,
             self.slot_override,
         )
         self.scan_request = request
@@ -508,7 +527,8 @@ class AssistantApp:
             layout = self.matcher.scan_shop(
                 image, product_candidates=request.products, items_catalog=self.data["items"],
                 limited_candidates=(*self.data["limited"], *self.data["shopRules"]["limitedAugmentTools"]),
-                wanted_components=request.missing, blocked=blocked, slot_count=request.slot_override or None,
+                wanted_components=request.missing, watched_relics=request.watched_relics,
+                blocked=blocked, slot_count=request.slot_override or None,
             )
             icons = layout.icons if layout else ()
             slots = layout.slot_count if layout else None
@@ -519,32 +539,42 @@ class AssistantApp:
     def _read_stage(self, image, request):
         regions, blocked = request.regions, request.blocked
         round_regions = regions.get("round_foreground"), regions.get("round_background")
+        stage, phase = None, "unknown"
         if any(round_regions):
             foreground, background = self.ocr.read_candidates(
                 image, *(rect if rect and not _overlaps(rect, blocked) else None for rect in round_regions)
             )
             if foreground is not None:
-                return foreground, "combat"
-            if background is not None:
-                return background, "backstage"
+                stage, phase = foreground, "combat"
+            elif background is not None:
+                stage, phase = background, "backstage"
         elif not any(_overlaps(rect, blocked) for rect in (DEFAULT_HEADER_TITLE, DEFAULT_HEADER_SUBTITLE)):
             completed, phase = self.ocr.read_default_header(image)
-            return ((completed or 0) + 1 if phase == "combat" else completed), phase
-        return None, "unknown"
+            stage = (completed or 0) + 1 if phase == "combat" else completed
+
+        affix_hits = ()
+        if request.watched_affix_records and (phase == "backstage" or request.manual or self.matches):
+            lines = self.ocr.recognize_lines(image, SHOP_OCR_REGION)
+            affix_hits = tuple(match_watched_affixes(lines, request.watched_affix_records, blocked=blocked))
+        return stage, phase, affix_hits
 
     def _finish_ocr(self, task, request, area):
         if request.area != area or request.generation != self.scan_generation or self.calibrating:
             return
         try:
-            stage, phase = task.result()
+            stage, phase, affix_hits = task.result()
         except (RuntimeError, OSError) as exc:
             error = str(exc)
             if request.manual or error != self._ocr_error:
                 self.ui.set_status(f"关卡 OCR　{error}")
             self._ocr_error = error
             return
+        changed = False
+        if affix_hits != self.affix_matches:
+            self.affix_matches = affix_hits
+            self._highlight(area)
         if phase != "unknown" and (stage is None or stage >= self.current_stage):
-            changed = self.phase != phase
+            changed |= self.phase != phase
             self.phase = phase
             if stage in self.stage_names and stage > self.current_stage:
                 self.current_stage = stage
@@ -554,8 +584,14 @@ class AssistantApp:
                 changed = True
             if changed:
                 self.schedule_refresh()
-        if stage in self.stage_names and (request.manual or self._ocr_error):
-            self.ui.set_status(f"识别关卡　{self.stage_names[stage]}")
+        if request.manual or self._ocr_error:
+            parts = []
+            if stage in self.stage_names:
+                parts.append(f"关卡 {self.stage_names[stage]}")
+            if affix_hits:
+                parts.append(f"命中关注词条 {len(affix_hits)} 处")
+            if parts:
+                self.ui.set_status("  ·  ".join(parts))
         self._ocr_error = ""
 
     def _finish_scan(self, task, request, area):
@@ -607,7 +643,7 @@ class AssistantApp:
 
     def _highlight(self, area):
         if (area is None or self.scan_area != area or self.hidden or self.calibrating
-                or not self.highlight_enabled or not self.matches):
+                or not self.highlight_enabled or (not self.matches and not self.affix_matches)):
             self.overlay.hide()
             return
         missing = set()
@@ -617,12 +653,15 @@ class AssistantApp:
             missing.add("recipe_scroll")
         gold, cyan = [], []
         for icon in self.matches:
-            if icon.kind in ("product", "limited") and icon.item in self.items_watched:
+            if icon.kind == "limited_relic" and icon.item in self.relics_watched:
+                gold.append(icon.rect)
+            elif icon.kind in ("product", "limited") and icon.item in self.items_watched:
                 gold.append(icon.rect)
             elif icon.item in missing:
                 cyan.append(icon.rect)
-        if gold or cyan:
-            self.overlay.show_for(area, gold, cyan)
+        affix_boxes = [rect for _, rect in self.affix_matches]
+        if gold or cyan or affix_boxes:
+            self.overlay.show_for(area, gold, cyan, affix_boxes)
         else:
             self.overlay.hide()
 

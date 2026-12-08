@@ -147,3 +147,31 @@ def test_default_header_crops_and_prepares_the_tight_backstage_subtitle(monkeypa
     assert subtitle.getpixel((30, 35)) == (255, 255, 255, 255)
     pixel = subtitle.getpixel((420, 35))
     assert pixel[3] == 255 and max(pixel[:3]) <= 4
+
+
+def test_match_watched_affixes_clusters_shop_lines_and_handles_ocr_noise():
+    from midway_assistant.round_ocr import OcrLine, match_watched_affixes
+    from midway_assistant.screen import NormalizedRect
+
+    lines = [
+        OcrLine("共 鳴 脉 冲", NormalizedRect(0.26, 0.24, 0.04, 0.012)),
+        OcrLine("COOLDOWN: -8 %", NormalizedRect(0.26, 0.26, 0.06, 0.012)),
+        OcrLine("炘 之 烈 焰", NormalizedRect(0.76, 0.14, 0.05, 0.012)),
+        OcrLine("冲 刺 伤 害 ： + 150", NormalizedRect(0.76, 0.16, 0.07, 0.012)),
+    ]
+    watched = [
+        {
+            "id": "affix_pulse_cd",
+            "name": "冷却缩减 / 魔耗降低",
+            "target": "共鸣脉冲",
+            "stats": [{"key": "AbilityCooldown", "label": "冷却缩减"}],
+        },
+        {
+            "id": "affix_fire_dash",
+            "name": "冲刺伤害",
+            "target": "炘之烈焰",
+            "stats": [{"key": "dash_damage", "label": "冲刺伤害"}],
+        },
+    ]
+    hits = match_watched_affixes(lines, watched)
+    assert [aid for aid, _ in hits] == ["affix_fire_dash", "affix_pulse_cd"]

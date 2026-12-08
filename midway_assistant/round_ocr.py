@@ -11,7 +11,8 @@ import re
 import subprocess
 import threading
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageOps
@@ -97,6 +98,134 @@ def parse_round_text(text: str, stage_names: Mapping[int, str] | None = None) ->
 
 DEFAULT_HEADER_TITLE = NormalizedRect(0.452, 0.003, 0.096, 0.049)
 DEFAULT_HEADER_SUBTITLE = NormalizedRect(0.455, 0.0656, 0.093, 0.0109)
+DEFAULT_HEADER_SUBTITLE_FALLBACKS = (
+    NormalizedRect(0.450, 0.0665, 0.100, 0.0155),
+    NormalizedRect(0.445, 0.0610, 0.110, 0.0190),
+    NormalizedRect(0.440, 0.0680, 0.120, 0.0190),
+)
+SHOP_OCR_REGION = NormalizedRect(0.08, 0.11, 0.84, 0.72)
+
+
+@dataclass(frozen=True, slots=True)
+class OcrLine:
+    text: str
+    rect: NormalizedRect
+
+
+def _strip_ocr(text: str) -> str:
+    return re.sub(r"[^0-9a-z\u4e00-\u9fff]+", "", _normalize_text(text))
+
+
+def _fuzzy_contains(haystack: str, needle: str) -> bool:
+    if not needle:
+        return False
+    if needle in haystack:
+        return True
+    # Allow slight single-character OCR misreads on CJK names (e.g. 共鳴脲冲 vs 共鸣脉冲).
+    if len(needle) >= 3 and len(haystack) >= len(needle):
+        n_len = len(needle)
+        needed = n_len - 1 if n_len <= 4 else max(3, int(n_len * 0.72))
+        for start in range(0, len(haystack) - n_len + 1):
+            window = haystack[start : start + n_len]
+            if sum(a == b for a, b in zip(window, needle)) >= needed:
+                return True
+        if sum(ch in haystack for ch in set(needle)) >= needed and len(set(needle)) >= 3:
+            return True
+    return False
+
+
+def match_watched_affixes(
+    lines: Iterable[OcrLine],
+    watched_records: Iterable[Mapping],
+    blocked: NormalizedRect | None = None,
+) -> list[tuple[str, NormalizedRect]]:
+    """Locate shop augment cards matching any watched affix via OCR line clusters."""
+    watched = list(watched_records)
+    if not watched:
+        return []
+
+    def _overlaps(a: NormalizedRect, b: NormalizedRect | None) -> bool:
+        return b is not None and (
+            a.x < b.x + b.width and b.x < a.x + a.width
+            and a.y < b.y + b.height and b.y < a.y + a.height
+        )
+
+    clean = [
+        (line, _strip_ocr(line.text))
+        for line in lines
+        if line.text.strip() and not _overlaps(line.rect, blocked)
+    ]
+    if not clean:
+        return []
+
+    # Group OCR lines into vertical card clusters (same column, small vertical gap).
+    clean.sort(key=lambda item: (item[0].rect.y, item[0].rect.x))
+    clusters: list[list[tuple[OcrLine, str]]] = []
+    for entry in clean:
+        line, _ = entry
+        placed = False
+        for cluster in clusters:
+            anchor = cluster[-1][0].rect
+            same_col = abs(line.rect.x - anchor.x) < 0.055 or (
+                line.rect.x < anchor.x + anchor.width + 0.04 and anchor.x < line.rect.x + line.rect.width + 0.04
+            )
+            near_y = 0.0 <= line.rect.y - (anchor.y + anchor.height) <= 0.042
+            if same_col and near_y and (line.rect.y - cluster[0][0].rect.y) < 0.12:
+                cluster.append(entry)
+                placed = True
+                break
+        if not placed:
+            clusters.append([entry])
+
+    matches: list[tuple[str, NormalizedRect]] = []
+    for cluster in clusters:
+        joined = "".join(token for _, token in cluster)
+        if len(joined) < 2:
+            continue
+        x0 = min(item[0].rect.x for item in cluster)
+        y0 = min(item[0].rect.y for item in cluster)
+        x1 = max(item[0].rect.x + item[0].rect.width for item in cluster)
+        y1 = max(item[0].rect.y + item[0].rect.height for item in cluster)
+        box = NormalizedRect(
+            max(0.0, x0 - 0.008),
+            max(0.0, y0 - 0.008),
+            min(1.0 - max(0.0, x0 - 0.008), max(x1 - x0 + 0.032, 0.115)),
+            min(1.0 - max(0.0, y0 - 0.008), max(y1 - y0 + 0.024, 0.068)),
+        )
+        for record in watched:
+            target = _strip_ocr(record.get("target") or "")
+            name_parts = [
+                _strip_ocr(part) for part in re.split(r"[/·、\s]+", record.get("name") or "") if _strip_ocr(part)
+            ]
+            stat_tokens = []
+            for stat in record.get("stats", ()):
+                lbl = _strip_ocr(stat.get("label") or "")
+                key = _strip_ocr(stat.get("key") or "")
+                if lbl:
+                    stat_tokens.append(lbl)
+                if key:
+                    if "cooldown" in key:
+                        stat_tokens.extend(("cooldown", "冷却"))
+                    elif "manacost" in key or "mana" in key:
+                        stat_tokens.extend(("manacost", "魔耗", "魔法消耗"))
+                    elif "damage" in key:
+                        stat_tokens.extend(("damage", "伤害"))
+                    elif "duration" in key:
+                        stat_tokens.extend(("duration", "持续时间"))
+                    elif "radius" in key or "aoe" in key:
+                        stat_tokens.extend(("radius", "范围"))
+            all_hints = [tok for tok in (*name_parts, *stat_tokens) if len(tok) >= 2]
+            if target:
+                if not _fuzzy_contains(joined, target):
+                    continue
+                if all_hints and not any(_fuzzy_contains(joined, tok) for tok in all_hints):
+                    continue
+                matches.append((record["id"], box))
+                break
+            elif all_hints and any(_fuzzy_contains(joined, tok) for tok in all_hints):
+                matches.append((record["id"], box))
+                break
+    return matches
 
 
 def _is_backstage(text: str) -> bool:
@@ -170,6 +299,53 @@ class RoundOcr:
                 raise OcrUnavailable(str(response.get("error", "Windows OCR returned no result.")))
             return response["text"]
 
+    def recognize_lines(
+        self,
+        image: Image.Image,
+        region: NormalizedRect | None = None,
+    ) -> list[OcrLine]:
+        """Return OCR text lines with client-normalized bounding boxes."""
+        width, height = image.size
+        if region is not None:
+            left, top, right, bottom = region.pixel_bounds(width, height)
+            crop = image.crop((left, top, right, bottom))
+        else:
+            left, top, right, bottom = 0, 0, width, height
+            crop = image
+        crop_w, crop_h = crop.size
+        if crop_w < 16 or crop_h < 16:
+            return []
+        prepared = ImageOps.invert(crop.convert("L")).convert("RGBA")
+        png = io.BytesIO()
+        prepared.save(png, format="PNG")
+        request = json.dumps({"png": base64.b64encode(png.getvalue()).decode("ascii"), "lines": True})
+
+        with self._lock:
+            process = self._start_if_needed()
+            try:
+                assert process.stdin is not None
+                process.stdin.write(request + "\n")
+                process.stdin.flush()
+                response = self._read_response()
+            except (OSError, OcrUnavailable) as error:
+                self._close_locked()
+                raise OcrUnavailable(f"Windows OCR stopped responding: {error}") from error
+            if response.get("status") != "ok":
+                raise OcrUnavailable(str(response.get("error", "Windows OCR returned no result.")))
+            raw_lines = response.get("lines") or []
+        results: list[OcrLine] = []
+        for entry in raw_lines:
+            text = entry.get("text", "")
+            if not text:
+                continue
+            rx = max(0.0, (left + float(entry["x"])) / width)
+            ry = max(0.0, (top + float(entry["y"])) / height)
+            rw = min(1.0 - rx, max(1.0, float(entry["w"])) / width)
+            rh = min(1.0 - ry, max(1.0, float(entry["h"])) / height)
+            if rw > 0 and rh > 0:
+                results.append(OcrLine(text, NormalizedRect(rx, ry, rw, rh)))
+        return results
+
     def read_candidates(
         self,
         image: Image.Image,
@@ -179,14 +355,19 @@ class RoundOcr:
         return self._read_region(image, foreground_region), self._read_region(image, background_region)
 
     def read_default_header(self, image: Image.Image) -> tuple[int | None, str]:
-        """Read the built-in 16:9 Midway header without manual calibration."""
+        """Read the built-in Midway header across 16:10 / 16:9 / ultrawide screens."""
         width, height = image.size
-        if height <= 0 or abs(width / height - 16.0 / 9.0) > 0.08:
+        ratio = width / height if height > 0 else 0.0
+        if not (1.45 <= ratio <= 2.50):
             return None, "unknown"
         title_text = self.recognize(DEFAULT_HEADER_TITLE.crop(image))
         if _is_backstage(title_text):
-            subtitle_text = self.recognize(DEFAULT_HEADER_SUBTITLE.crop(image), scale=5, border=20)
-            return parse_header_texts(title_text, subtitle_text, self._stage_names)
+            for region in (DEFAULT_HEADER_SUBTITLE, *DEFAULT_HEADER_SUBTITLE_FALLBACKS):
+                subtitle_text = self.recognize(region.crop(image), scale=5, border=20)
+                completed, phase = parse_header_texts(title_text, subtitle_text, self._stage_names)
+                if completed is not None:
+                    return completed, phase
+            return None, "backstage"
         return parse_header_texts(title_text, "", self._stage_names)
 
     def read_round(
