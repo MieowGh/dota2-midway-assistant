@@ -134,7 +134,7 @@ def test_enrich_part_cards_clamps_at_gold_card_bottom_border():
 
     # Pure top card ending at a warm-gold border (y=128), with a lower un-watched card's
     # green positive-affix strip drawn underneath (y=148..160).
-    pure_img = Image.new("RGB", (960, 540), (18, 16, 22))
+    pure_img = Image.new("RGB", (960, 540), (28, 28, 30))
     draw = ImageDraw.Draw(pure_img)
     draw.line((95, 128, 227, 128), fill=(190, 165, 115), width=1)
     draw.rectangle((104, 148, 175, 160), fill=(40, 165, 70))
@@ -153,7 +153,7 @@ def test_enrich_part_cards_clamps_at_gold_card_bottom_border():
     assert (enriched_blocked.card_rect.y + enriched_blocked.card_rect.height) * 540 == pytest.approx(128, abs=1)
 
     # When the green strip sits above the card's own gold bottom border (y=168), it IS detected.
-    affix_img = Image.new("RGB", (960, 540), (18, 16, 22))
+    affix_img = Image.new("RGB", (960, 540), (28, 28, 30))
     draw = ImageDraw.Draw(affix_img)
     draw.rectangle((104, 138, 175, 150), fill=(40, 165, 70))
     draw.line((95, 168, 227, 168), fill=(190, 165, 115), width=1)
@@ -163,3 +163,75 @@ def test_enrich_part_cards_clamps_at_gold_card_bottom_border():
     assert enriched_affix.has_positive_affix is True
     assert enriched_affix.card_rect is not None
     assert (enriched_affix.card_rect.y + enriched_affix.card_rect.height) * 540 == pytest.approx(168, abs=1)
+
+
+def test_enrich_part_cards_clamps_at_dark_purple_wood_gap():
+    part = DetectedShopIcon(
+        item="item_voodoo_mask",
+        rect=NormalizedRect(100 / 960, 100 / 540, 31 / 960, 22 / 540),
+        score=0.92,
+        slot="part_2_item_voodoo_mask_0",
+        kind="part",
+    )
+
+    # Dark-slate card (no gold border) with a green positive augment (y=134..148),
+    # separated from a lower red eldritch card (y=168..184) by dark purple wood rows (y=154..160).
+    img = Image.new("RGB", (960, 540), (26, 30, 36))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((104, 134, 180, 148), fill=(36, 155, 68))
+    draw.rectangle((95, 154, 227, 160), fill=(22, 16, 26))
+    draw.rectangle((104, 168, 180, 184), fill=(125, 32, 34))
+
+    (enriched,) = enrich_part_cards(img, (part,))
+    assert enriched.has_positive_affix is True
+    assert enriched.has_eldritch is False
+    assert enriched.card_rect is not None
+    assert (enriched.card_rect.y + enriched.card_rect.height) * 540 == pytest.approx(154, abs=1)
+
+
+def test_scan_shop_requires_two_products_and_rejects_flat_dark_text_patches():
+    rng = np.random.default_rng(77)
+    prod_a = icon_art(71)
+    prod_b = icon_art(72)
+    # Build a dark low-variance icon template similar to gloves/boots.
+    dark_arr = rng.integers(18, 65, (6, 6, 3), dtype=np.uint8)
+    dark_arr[1:5, 1:5, 1] = np.clip(dark_arr[1:5, 1:5, 1] + 45, 0, 255)
+    dark_part = Image.fromarray(dark_arr).resize((48, 48), Image.Resampling.BICUBIC)
+    matcher = ShopHighlighter(
+        IconTemplate.from_image(name, art)
+        for name, art in (("prod_a", prod_a), ("prod_b", prod_b), ("dark_part", dark_part))
+    )
+
+    # Only 1 top product visible in auto mode (e.g., stray gameplay match) must NOT open shop mode.
+    single_shot = Image.new("RGB", (960, 540), (15, 12, 20))
+    single_shot.paste(prod_a.resize((36, 26), Image.Resampling.BILINEAR), (235, 93))
+    assert matcher.scan_shop(
+        single_shot,
+        product_candidates=("prod_a", "prod_b"),
+        items_catalog={},
+        limited_candidates=(),
+        wanted_components=("dark_part",),
+    ) is None
+
+    # With 2 real top products, a flat dark-green text box in the part strip must NOT match dark_part,
+    # while the real dark_part icon below it still matches cleanly.
+    shop_shot = Image.new("RGB", (960, 540), (15, 12, 20))
+    shop_shot.paste(prod_a.resize((36, 26), Image.Resampling.BILINEAR), (235, 93))
+    shop_shot.paste(prod_b.resize((36, 26), Image.Resampling.BILINEAR), (386, 93))
+    draw = ImageDraw.Draw(shop_shot)
+    draw.rectangle((188, 160, 240, 186), fill=(32, 52, 34))
+    shop_shot.paste(dark_part.resize((31, 22), Image.Resampling.BILINEAR), (192, 215))
+
+    result = matcher.scan_shop(
+        shop_shot,
+        product_candidates=("prod_a", "prod_b"),
+        items_catalog={},
+        limited_candidates=(),
+        wanted_components=("dark_part",),
+        slot_count=3,
+    )
+    assert result is not None
+    parts = [icon for icon in result.icons if icon.kind == "part"]
+    assert len(parts) == 1
+    assert parts[0].item == "dark_part"
+    assert parts[0].rect.y * 540 == pytest.approx(215, abs=2)

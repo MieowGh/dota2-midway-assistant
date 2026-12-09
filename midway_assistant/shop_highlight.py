@@ -171,6 +171,17 @@ def _part_affixes(image, bounds, unit, blocked):
     return has_eldritch, has_positive
 
 
+def _normalized_correlation(ref: np.ndarray, patch: np.ndarray, mask: np.ndarray | None = None) -> float:
+    a = (ref[mask] if mask is not None else ref).ravel()
+    b = (patch[mask] if mask is not None else patch).ravel()
+    a = a - a.mean()
+    b = b - b.mean()
+    denom = float(np.linalg.norm(a) * np.linalg.norm(b))
+    if denom < 1e-6:
+        return 0.0
+    return float(np.dot(a, b) / denom)
+
+
 def _find_card_bottom(
     image: Image.Image,
     left: int,
@@ -190,6 +201,8 @@ def _find_card_bottom(
     crop = image.crop((left, y_start, right, max_bottom)).convert("RGB")
     r, g, b = np.asarray(crop, dtype=np.int16).transpose(2, 0, 1)
     gold = (r > 120) & (g > 95) & (r - b > 28) & (g - b > 15)
+    # Non-gold cards are separated from the next card by dark purple wood-grain shop background.
+    wood = (r < 48) & (g < 36) & (b < 58) & (b - g >= 3) & (r - g >= 1)
     visible_width = np.full(gold.shape[0], width)
     if blocked is not None:
         x0, y0, x1, y1 = blocked.pixel_bounds(*image.size)
@@ -198,13 +211,34 @@ def _find_card_bottom(
         if x1 > x0 and y1 > y0:
             rows = slice(y0 - y_start, y1 - y_start)
             gold[rows, x0 - left : x1 - left] = False
+            wood[rows, x0 - left : x1 - left] = False
             visible_width[rows] -= x1 - x0
 
     # Require at least half the card's scan width to remain visible.
     enough_visible = 2 * visible_width >= width
-    enough_gold = 100 * gold.sum(axis=1) >= 55 * visible_width
-    borders = np.flatnonzero(enough_visible & enough_gold)
-    return y_start + int(borders[0]) if borders.size else None
+    enough_gold = enough_visible & (100 * gold.sum(axis=1) >= 55 * visible_width)
+    enough_wood = enough_visible & (100 * wood.sum(axis=1) >= 65 * visible_width)
+
+    gold_borders = np.flatnonzero(enough_gold)
+    gold_hit = y_start + int(gold_borders[0]) if gold_borders.size else None
+
+    min_wood_rows = max(2, round(1.5 * unit))
+    wood_hit = None
+    if len(enough_wood) >= min_wood_rows:
+        # Only treat wood rows as an inter-card gap after seeing card interior rows first.
+        non_wood = np.flatnonzero(~enough_wood)
+        if non_wood.size:
+            first_card_row = int(non_wood[0])
+            tail = enough_wood[first_card_row:]
+            if len(tail) >= min_wood_rows:
+                run = np.convolve(tail.astype(np.int16), np.ones(min_wood_rows, dtype=np.int16), mode="valid")
+                wood_borders = np.flatnonzero(run == min_wood_rows)
+                if wood_borders.size:
+                    wood_hit = y_start + first_card_row + int(wood_borders[0])
+
+    if gold_hit is not None and wood_hit is not None:
+        return min(gold_hit, wood_hit)
+    return gold_hit if gold_hit is not None else wood_hit
 
 
 def enrich_part_cards(image: Image.Image, icons: Iterable[DetectedShopIcon],
@@ -461,6 +495,7 @@ class ShopHighlighter:
 
         best_per_item = np.full(len(keys), np.inf, dtype=np.float32)
         best_box_per_item = [patches[0][1]] * len(keys)
+        best_patch_per_item = [patches[0][0]] * len(keys)
         for patch, box in patches:
             errors = np.sqrt(np.mean((atlas - patch) ** 2, axis=(1, 2, 3)))
             improved = errors < best_per_item
@@ -468,6 +503,7 @@ class ShopHighlighter:
                 best_per_item = np.where(improved, errors, best_per_item)
                 for idx in np.flatnonzero(improved):
                     best_box_per_item[int(idx)] = box
+                    best_patch_per_item[int(idx)] = patch
 
         order = np.argsort(best_per_item)
         first = int(order[0])
@@ -475,6 +511,8 @@ class ShopHighlighter:
         best_err = float(best_per_item[first])
         runner_err = float(best_per_item[second]) if second != first else 1.0
         if best_err > max_error or (runner_err - best_err) < min_gap:
+            return None
+        if _normalized_correlation(atlas[first], best_patch_per_item[first]) < 0.72:
             return None
         left, top, right, bottom = best_box_per_item[first]
         rect = NormalizedRect(left / width, top / height, (right - left) / width, (bottom - top) / height)
@@ -530,7 +568,7 @@ class ShopHighlighter:
             limited_mask = np.ones((ICON_SIZE[1], ICON_SIZE[0]), dtype=bool)
             limited_mask[8:, :10] = False
 
-        found: list[DetectedShopIcon] = []
+        candidates: list[tuple[float, float, DetectedShopIcon]] = []
         for item_key in wanted:
             ref = self._by_name[item_key].rgb
             diff = windows - ref[1::3, 1::3]
@@ -559,6 +597,10 @@ class ShopHighlighter:
                 mse, left, top, patch = best_refine
                 if mse > 0.138 ** 2:
                     continue
+                # Require structural correlation so dark/flat text regions never match low-variance icons.
+                corr = _normalized_correlation(ref, patch, limited_mask)
+                if corr < 0.73:
+                    continue
                 # Verify against the full item atlas so unrelated icons don't false-trigger.
                 if limited_mask is not None:
                     errs = np.sqrt(np.mean((all_atlas[:, limited_mask] - patch[limited_mask]) ** 2, axis=(1, 2)))
@@ -579,15 +621,30 @@ class ShopHighlighter:
                 rect = NormalizedRect(nx, ny, nw, nh)
                 if _overlaps(rect, blocked):
                     continue
-                found.append(
-                    DetectedShopIcon(
-                        slot=f"{slot_prefix}_{item_key}_{hit_idx}",
-                        item=item_key,
-                        rect=rect,
-                        score=max(0.0, 1.0 - float(errs[first])),
-                        kind=kind,
+                candidates.append(
+                    (
+                        float(errs[first]),
+                        corr,
+                        DetectedShopIcon(
+                            slot=f"{slot_prefix}_{item_key}_{hit_idx}",
+                            item=item_key,
+                            rect=rect,
+                            score=max(0.0, 1.0 - float(errs[first])),
+                            kind=kind,
+                        ),
                     )
                 )
+
+        # Suppress vertically overlapping weaker matches across different items in the same strip.
+        min_dy = 0.85 * (icon_h * unit) / height
+        found: list[DetectedShopIcon] = []
+        accepted_cy: list[float] = []
+        for _err, _corr, icon in sorted(candidates, key=lambda item: (item[0], -item[1])):
+            cy = icon.rect.y + icon.rect.height / 2.0
+            if any(abs(cy - prev_cy) < min_dy for prev_cy in accepted_cy):
+                continue
+            accepted_cy.append(cy)
+            found.append(icon)
         found.sort(key=lambda icon: icon.rect.y)
         return found
 
@@ -631,17 +688,23 @@ class ShopHighlighter:
                 continue
             layout = _mapped(raw_layout)
             hits: list[tuple[int, float, float, str, float, NormalizedRect]] = []
+            unblocked_slots = 0
             for idx, (cx, cy, rw, rh) in enumerate(layout):
                 px = max(0.0, min(1.0 - rw, cx - rw / 2))
                 py = max(0.0, min(1.0 - rh, cy - rh / 2))
                 probe = NormalizedRect(px, py, rw, rh)
                 if _overlaps(probe, blocked):
                     continue
+                unblocked_slots += 1
                 matched = self._match_top_slot(image, cx, cy, rw, rh, prod_keys, prod_atlas)
                 if matched is not None:
                     item_key, score, rect = matched
                     hits.append((idx, cx, cy, item_key, score, rect))
-            if not hits:
+            # Require at least two matched top product slots in auto mode so normal gameplay
+            # never triggers shop mode; allow a single very high-confidence hit only when
+            # slot count is explicitly forced or fewer than two slots are unobstructed.
+            min_hits = 2 if (slot_count is None and unblocked_slots >= 2) else 1
+            if len(hits) < min_hits or (len(hits) == 1 and hits[0][4] < 0.92):
                 continue
             avg_score = sum(hit[4] for hit in hits) / len(hits)
             if best_layout is None or (len(hits), avg_score) > (

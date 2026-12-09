@@ -420,3 +420,62 @@ def test_watched_items_are_match_scoped_and_never_persisted(tmp_path):
 
     saved = json.loads(settings_file.read_text(encoding="utf-8"))
     assert "watchedItems" not in saved
+
+
+def test_closed_shop_skips_automatic_ocr_and_runs_ocr_only_when_shop_opens():
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        area = ClientArea(100, 0, 0, 1920, 1080)
+        submitted = []
+
+        class _DummyPool:
+            def submit(self, fn, *args):
+                submitted.append((fn, args))
+                fut = Future()
+                fut.set_result((None, "unknown", (), {}, (), 0))
+                return fut
+
+            def shutdown(self, wait=False):
+                pass
+
+        ctrl.ocr_work = _DummyPool()
+        ctrl.last_ocr_scan = 0.0
+
+        # Auto scan while shop is closed must NOT launch OCR.
+        req_auto = ScanRequest(
+            area, ctrl.scan_generation, False, {}, None, (), frozenset(), frozenset(),
+            frozenset(), (), 0, False,
+        )
+        f_closed = Future()
+        f_closed.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (), None))
+        ctrl._finish_scan(f_closed, req_auto, area)
+        assert submitted == []
+        assert ctrl.ocr_task is None
+
+        # Once the shop opens (icons present), OCR runs immediately.
+        rect = NormalizedRect(0.2, 0.2, 0.04, 0.04)
+        f_open = Future()
+        f_open.set_result(
+            ScreenReading(
+                Image.new("RGB", (64, 64)),
+                (DetectedShopIcon("product_1", "item_yasha", rect, 0.96, "product"),),
+                (),
+                4,
+            )
+        )
+        ctrl._finish_scan(f_open, req_auto, area)
+        assert len(submitted) == 1
+        ctrl.ocr_task = None
+
+        # Manual "读屏" still triggers OCR even when no shop icons are open.
+        req_manual = ScanRequest(
+            area, ctrl.scan_generation, True, {}, None, (), frozenset(), frozenset(),
+            frozenset(), (), 0, False,
+        )
+        f_manual = Future()
+        f_manual.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), (), None))
+        ctrl._finish_scan(f_manual, req_manual, area)
+        assert len(submitted) == 2
+    finally:
+        ctrl.close()

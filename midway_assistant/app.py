@@ -663,12 +663,19 @@ class AssistantApp:
         }
         if calibrated:
             candidates = {key: rect for key, rect in calibrated.items() if not _overlaps(rect, blocked)}
-            icons = tuple(
-                DetectedShopIcon(slot, match.name, candidates[slot], match.score,
-                                 "part" if slot.startswith("small_") else slot.split("_", 1)[0])
-                for slot, match in self.matcher.find_matches(image, candidates).items()
-            )
-            icons = enrich_part_cards(image, icons, blocked)
+            product_slots = [key for key in candidates if key.startswith("product_")]
+            matched = self.matcher.find_matches(image, candidates)
+            matched_products = sum(key.startswith("product_") for key in matched)
+            shop_detected = (not product_slots) or matched_products >= min(2, len(product_slots))
+            if shop_detected:
+                icons = tuple(
+                    DetectedShopIcon(slot, match.name, candidates[slot], match.score,
+                                     "part" if slot.startswith("small_") else slot.split("_", 1)[0])
+                    for slot, match in matched.items()
+                )
+                icons = enrich_part_cards(image, icons, blocked)
+            else:
+                icons = ()
             product_count = sum(key.startswith("product_") for key in calibrated)
             slots = product_count if product_count in (3, 4) else None
         else:
@@ -824,7 +831,8 @@ class AssistantApp:
             self.limited_relic_matches = ()
         now = time.monotonic()
         if self.ocr_task is None and (
-            request.manual or shop_changed or now - self.last_ocr_scan >= OCR_SCAN_INTERVAL
+            request.manual
+            or (shop_open and (shop_changed or now - self.last_ocr_scan >= OCR_SCAN_INTERVAL))
         ):
             self.last_ocr_scan = now
             self.ocr_request = request
