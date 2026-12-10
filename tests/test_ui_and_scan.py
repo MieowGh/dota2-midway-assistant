@@ -524,16 +524,20 @@ def test_mage_slayer_pool_click_scan_and_ordered_hud():
         assert equipment.preorder.heading.text() == "预购队列 · 0/6"
         assert not hasattr(equipment, "recommendations")
 
-        # Verify #1/#2/#3 unfinished are equal core tier ("★ 核心") and #4 is low priority ("低优").
-        from PySide6.QtWidgets import QLabel
+        # Verify #1/#2/#3 unfinished are equal core tier ("★ 核心") and #4 is low priority ("低优"),
+        # and missing parts render as compact icon chips (with "净缺 0" when completed).
+        from PySide6.QtWidgets import QLabel, QWidget
         sample_items = list(DATA["heroes"][ctrl.hero_key]["normal"])[:4]
         ctrl.inventory = Counter()
         ctrl.items_watched = sample_items
         ctrl.refresh()
         card_badges = []
         for card_item in equipment.preorder.grid.tiles.cards:
-            labels = [lbl.text() for lbl in card_item.widget().findChildren(QLabel)]
+            card_w = card_item.widget()
+            labels = [lbl.text() for lbl in card_w.findChildren(QLabel)]
             card_badges.append("★ 核心" if "★ 核心" in labels else "低优" if "低优" in labels else "")
+            chips = [w for w in card_w.findChildren(QWidget) if w.objectName() == "dcMissingPart"]
+            assert chips, "expected missing part icon chips on unfinished preorder card"
         assert card_badges == ["★ 核心", "★ 核心", "★ 核心", "低优"]
     finally:
         ctrl.close()

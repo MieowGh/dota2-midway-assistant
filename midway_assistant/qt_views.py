@@ -521,7 +521,7 @@ class _Equipment(QWidget):
         self.scroll = _Scroll()
         body.addWidget(self.scroll, 1)
         self.preorder_clear = _button("清空预购", actions.clear_preorder_items, compact=True)
-        self.preorder = _Section("预购队列", 300, 98, heading_action=self.preorder_clear)
+        self.preorder = _Section("预购队列", 300, 102, heading_action=self.preorder_clear)
         self.antique = _Section("古董池", 204, 72)
         self.regular = _Section("常规装备池", 204, 72)
         self.limited = _Section("限时特惠", 220, 72)
@@ -681,19 +681,81 @@ class _Equipment(QWidget):
         fee = _money(plan.total_cost) if plan.total_cost is not None else "待报价"
         metrics.addWidget(_Title(f"剩余 {fee}  ·  刷出 {_percent(odds)}", MUTED, bold=False), 1)
         body.addWidget(status)
+        parts_row = QWidget()
+        parts_line = _layout(parts_row, horizontal=True, spacing=3)
         missing_text = "、".join(
             f"{state.item_name(part)} ×{count}" + (" ●" if part in buyable else "")
             for part, count in missing.items()
         )
-        parts = _Title(f"净缺 {missing_text or '0'}", MUTED if missing else CYAN, bold=False)
-        tooltip = parts.title
+        tooltip = f"净缺 {missing_text or '0'}"
         if buyable.intersection(missing):
             tooltip += "\n● 当前可购"
-        parts.setToolTip(tooltip)
-        body.addWidget(parts)
+        parts_row.setToolTip(tooltip)
+        if not missing:
+            parts_line.addWidget(_label("净缺 0", CYAN))
+        else:
+            parts_line.addWidget(_label("净缺", MUTED))
+            icon_entries = []
+            scroll_count = 0
+            scroll_names = []
+            scroll_buyable = False
+            for part, count in missing.items():
+                if part.startswith(("recipe_scroll", "item_recipe_")):
+                    scroll_count += count
+                    scroll_names.append(f"{state.item_name(part)} ×{count}")
+                    scroll_buyable |= part in buyable or "recipe_scroll" in buyable
+                else:
+                    icon_entries.append((
+                        part,
+                        state.data["items"].get(part, {}).get("icon"),
+                        count,
+                        f"{state.item_name(part)} ×{count}",
+                        part in buyable,
+                    ))
+            if scroll_count:
+                icon_entries.append((
+                    "recipe_scroll",
+                    "assets/items/recipe.png",
+                    scroll_count,
+                    f"图纸 ×{scroll_count}（{'、'.join(scroll_names)}）",
+                    scroll_buyable,
+                ))
+            max_icons = 8
+            visible_entries = icon_entries if len(icon_entries) <= max_icons else icon_entries[: max_icons - 1]
+            for part_id, icon_path, count, tip_label, can_buy in visible_entries:
+                parts_line.addWidget(self._missing_part_chip(part_id, icon_path, count, tip_label, can_buy))
+            if len(icon_entries) > max_icons:
+                extra = icon_entries[max_icons - 1 :]
+                more = _badge(f"+{len(extra)}", MUTED)
+                more.setToolTip("\n".join(entry[3] for entry in extra))
+                parts_line.addWidget(more)
+        parts_line.addStretch(1)
+        body.addWidget(parts_row)
         card.setToolTip(self._detail_text(key))
         _right_click(card, partial(self._show_details, key))
         return card
+
+    def _missing_part_chip(self, part_id, icon_path, count, tip_label, can_buy):
+        chip = QWidget()
+        chip.setFixedSize(28, 21)
+        chip.setObjectName("dcMissingPart")
+        chip.setAccessibleName(tip_label)
+        border = GOLD if can_buy else "#483868"
+        chip.setStyleSheet(f"QWidget#dcMissingPart {{ border: 1px solid {border}; border-radius: 3px; background: #1e172c; }}")
+        grid = QGridLayout(chip)
+        grid.setContentsMargins(1, 1, 1, 1)
+        grid.setSpacing(0)
+        grid.addWidget(_icon(self.icon, icon_path, 26, 19), 0, 0)
+        if count > 1:
+            qty = QLabel(f"×{count}")
+            qty.setTextFormat(Qt.TextFormat.PlainText)
+            qty.setStyleSheet(
+                "color: #ffd56b; background: rgba(15, 11, 20, 215);"
+                " font-size: 9px; font-weight: 700; padding: 0 2px; border-radius: 2px;"
+            )
+            grid.addWidget(qty, 0, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
+        chip.setToolTip(f"{tip_label}\n● 当前可购" if can_buy else tip_label)
+        return chip
 
     def _item_plan(self, key):
         entry = self.preorder_by_item.get(key)
