@@ -21,8 +21,8 @@ _SOUVENIR_GRID = np.arange(SOUVENIR_SIZE) - (SOUVENIR_SIZE - 1) / 2
 _SOUVENIR_R2 = _SOUVENIR_GRID[:, None] ** 2 + _SOUVENIR_GRID[None, :] ** 2
 _SOUVENIR_MASK = _SOUVENIR_R2 <= 9 ** 2
 _COOLDOWN_FULL_MASK = _SOUVENIR_R2 <= 9.5 ** 2
-_COOLDOWN_CENTER_MASK = _SOUVENIR_R2 <= 5.8 ** 2
-_COOLDOWN_SHADE = 0.45
+_COOLDOWN_CENTER_MASK = (_SOUVENIR_GRID[None, :] / 10.0) ** 2 + (_SOUVENIR_GRID[:, None] / 8.0) ** 2 <= 1.0
+_COOLDOWN_SHADE = 0.32
 _MASK_Y, _MASK_X = np.nonzero(_SOUVENIR_MASK)
 _SAMPLE_Y, _SAMPLE_X = np.nonzero(_SOUVENIR_MASK & (np.arange(SOUVENIR_SIZE)[:, None] % 3 == 1)
                                   & (np.arange(SOUVENIR_SIZE)[None, :] % 3 == 1))
@@ -324,7 +324,7 @@ def _find_cooldown_digit_centers(roi_rgb: np.ndarray, unit: float) -> list[tuple
                 b[3] = max(b[3], eb[3])
 
     max_px = round(140 * unit * unit)
-    max_w = 16.0 * unit
+    max_w = 18.0 * unit
     max_h = 14.0 * unit
     centers: list[tuple[float, float]] = []
     for pts, (y0, y1, x0, x1) in zip(clusters, boxes):
@@ -332,8 +332,7 @@ def _find_cooldown_digit_centers(roi_rgb: np.ndarray, unit: float) -> list[tuple
             continue
         if (x1 - x0) > max_w or (y1 - y0) > max_h:
             continue
-        arr = np.asarray(pts, dtype=np.float32)
-        centers.append((float(arr[:, 1].mean()), float(arr[:, 0].mean())))
+        centers.append(((x0 + x1) / 2.0, (y0 + y1) / 2.0))
     return centers
 
 
@@ -556,12 +555,17 @@ class ShopHighlighter:
             patch = _thumbnail_rgb(roi.crop((x0, y0, x1, y1)), (SOUVENIR_SIZE, SOUVENIR_SIZE))
             pmin = patch.min(axis=2)
             pmax = patch.max(axis=2)
-            is_digit = _COOLDOWN_CENTER_MASK & (pmax > 0.52) & ((pmax - pmin) < 0.25)
+            raw_digit = _COOLDOWN_CENTER_MASK & (pmax > 0.42) & ((pmax - pmin) < 0.28)
+            is_digit = raw_digit.copy()
+            is_digit[1:, :] |= raw_digit[:-1, :]
+            is_digit[:-1, :] |= raw_digit[1:, :]
+            is_digit[:, 1:] |= raw_digit[:, :-1]
+            is_digit[:, :-1] |= raw_digit[:, 1:]
             valid = _COOLDOWN_FULL_MASK & ~is_digit
-            if int(valid.sum()) < 160:
+            if int(valid.sum()) < 130:
                 return None
             p_v = patch[valid]
-            if float(p_v.std()) < 0.085 or float(np.percentile(p_v, 90)) < 0.25:
+            if float(p_v.std()) < 0.045 or float(np.percentile(p_v, 90)) < 0.14:
                 return None
             t_v = stack[:, valid, :]
             err_u = np.mean((t_v - p_v[None, :, :]) ** 2, axis=2)
@@ -581,11 +585,11 @@ class ShopHighlighter:
             a = scaled_t - scaled_t.mean()
             b = pv_r - pv_r.mean()
             denom = float(np.linalg.norm(a) * np.linalg.norm(b))
-            if denom < 1e-6 or float(np.dot(a, b) / denom) < 0.78:
+            if denom < 1e-6 or float(np.dot(a, b) / denom) < 0.80:
                 return None
             return i0, e0, rect
 
-        step = max(1.0, 1.5 * unit)
+        step = max(1.0, 1.0 * unit)
         for rcx, rcy in digit_centers:
             gx, gy = left + rcx, top + rcy
             if any(math.hypot(gx - x, gy - y) < max(12.0 * unit, r) for x, y, r in centers):

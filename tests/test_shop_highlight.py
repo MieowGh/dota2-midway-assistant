@@ -242,10 +242,13 @@ def test_souvenir_scan_detects_cooldown_digits_and_radial_shadow():
     matcher = ShopHighlighter((), relic_templates=[IconTemplate.from_image(name, art) for name, art in arts.items()])
     screenshot = Image.new("RGB", (960, 540), (16, 17, 24))
 
-    for offset, (name, text, shade_frac) in enumerate((("shield", "4", 0.35), ("nova", "12", 0.65))):
+    for offset, (name, text, shade_frac, shade_gain) in enumerate((
+        ("shield", "4", 0.35, 0.45),
+        ("nova", "21", 1.0, 0.30),
+    )):
         tile = arts[name].resize((26, 26), Image.Resampling.BILINEAR)
         pixels = np.asarray(tile, dtype=np.float32)
-        pixels[:, : round(26 * shade_frac), :] *= 0.45
+        pixels[:, : round(26 * shade_frac), :] *= shade_gain
         shaded = Image.fromarray(pixels.astype(np.uint8))
         ImageDraw.Draw(shaded).text((9 if len(text) == 1 else 6, 8), text, fill=(248, 248, 248))
         paste_souvenir(screenshot, shaded, 695 + offset * 38, 495, 26)
