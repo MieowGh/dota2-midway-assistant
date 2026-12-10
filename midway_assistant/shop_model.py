@@ -13,6 +13,7 @@ import numpy as np
 
 
 MAX_PREORDER_ITEMS = 6
+CORE_PREORDER_COUNT = 3
 
 
 @dataclass(frozen=True)
@@ -429,7 +430,7 @@ def recommend_shop_purchases(
     manual: bool = False,
     limited_prices: Mapping[str, int] | None = None,
 ) -> tuple[ShopPurchaseRecommendation, ...]:
-    """Prioritize offers against the first unfinished preorder and estimate their effects."""
+    """Prioritize offers against the equal core tier (#1-#3 unfinished) and estimate their effects."""
     items = data["items"]
     visible = tuple(dict.fromkeys(visible_shop_items))
     discounts = limited_prices or {}
@@ -442,7 +443,10 @@ def recommend_shop_purchases(
     unfinished = [entry for entry in entries if not entry.completed]
     if not unfinished:
         return ()
-    primary, *secondary = unfinished
+    core = unfinished[:CORE_PREORDER_COUNT]
+    secondary = unfinished[CORE_PREORDER_COUNT:]
+    core_ranks = {entry.rank for entry in core}
+    core_items = tuple(entry.item for entry in core)
     targets = {entry.item: entry for entry in unfinished}
     parts: dict[str, list[int]] = {}
     for entry in unfinished:
@@ -450,19 +454,20 @@ def recommend_shop_purchases(
             parts.setdefault(part, []).append(entry.rank)
     scroll_prices = _missing_scroll_prices(items, unfinished, parts)
     next_target = secondary[0].item if secondary else None
-    finishes = (primary.item, next_target) if next_target is not None else (primary.item,)
+    finishes = (*core_items, next_target) if next_target is not None else core_items
     seed_parts = (
-        part for part in primary.missing_parts
+        part for entry in core for part in entry.missing_parts
         if not part.startswith(("item_recipe_", "recipe_scroll"))
     )
     candidates = visible or tuple(dict.fromkeys((*finishes, *seed_parts)))
     seen, skipped, fixed = tuple(seen), tuple(skipped), tuple(fixed)
 
-    def primary_odds(held: Mapping[str, int]) -> float:
+    def core_odds(held: Mapping[str, int]) -> float:
         weights = shop_weights(
             data, hero, stage, gold, inventory=held, seen=seen, skipped=skipped, fixed=fixed, manual=manual,
         )
-        return estimate_marginals(weights, slots=shop_slots, fixed=fixed, trials=3000, seed=0).get(primary.item, 0.0)
+        marginals = estimate_marginals(weights, slots=shop_slots, fixed=fixed, trials=3000, seed=0)
+        return sum(marginals.get(item, 0.0) for item in core_items)
 
     recommendations = []
     baseline = None
@@ -475,10 +480,10 @@ def recommend_shop_purchases(
         if target is None and not part_ranks:
             continue
         if baseline is None:
-            baseline = primary_odds(inventory)
+            baseline = core_odds(inventory)
         held = Counter(inventory)
         held[simulated_item] += 1
-        delta = round(primary_odds(held) - baseline, 12)
+        delta = round(core_odds(held) - baseline, 12)
         safe = delta >= -0.005
 
         price = discounts.get(item, items.get(item, {}).get("cost"))
@@ -492,22 +497,23 @@ def recommend_shop_purchases(
         if target is not None:
             ranks.add(target.rank)
         rank = min(ranks)
-        if target is primary:
+        core_part_ranks = [r for r in part_ranks if r in core_ranks]
+        if target is not None and target.rank in core_ranks:
             action = "primary_finish"
-            focus_rank = primary.rank
-            reason = f"#{focus_rank} 主攻成品"
-        elif primary.rank in part_ranks and (visible or item != next_target):
+            focus_rank = target.rank
+            reason = f"#{focus_rank} 核心成品"
+        elif core_part_ranks and (visible or item != next_target):
             action = "primary_seed"
-            focus_rank = primary.rank
-            reason = f"#{focus_rank} 缺件"
+            focus_rank = min(core_part_ranks)
+            reason = f"#{focus_rank} 核心缺件"
         elif target is not None:
             action = "secondary_finish" if safe else "secondary_part_pollutes"
             focus_rank = target.rank
-            reason = f"#{focus_rank} {'顺延成品' if safe else '副目标成品'}"
+            reason = f"#{focus_rank} 低优成品"
         else:
             action = "secondary_part_safe" if safe else "secondary_part_pollutes"
             focus_rank = rank
-            reason = f"#{focus_rank} {'可顺手补的缺件' if safe else '缺件'}"
+            reason = f"#{focus_rank} {'可顺手补的低优缺件' if safe else '低优缺件'}"
         if target is not None and action != "primary_seed":
             if price is None:
                 reason += " · 待报价"
@@ -524,24 +530,28 @@ def recommend_shop_purchases(
             reason += "，兼顾 " + "、".join(f"#{other}" for other in sorted(ranks))
         change = f"{delta:+.1%}"
         if action == "secondary_part_pollutes":
-            reason += f" · ⚠ 稀释 #{primary.rank} 刷出率 {change}，慎买"
+            reason += f" · ⚠ 稀释核心刷出率 {change}，慎买"
         elif action != "primary_finish":
             if delta >= 0.002:
-                reason += f" · 拉高 #{primary.rank} 刷出率 {change}"
+                reason += f" · 拉高核心刷出率 {change}"
             elif delta <= -0.002:
-                reason += f" · #{primary.rank} 刷出率 {change}"
+                reason += f" · 核心刷出率 {change}"
             elif action in ("secondary_finish", "secondary_part_safe"):
-                reason += f" · 不稀释 #{primary.rank}"
+                reason += " · 不稀释核心"
         recommendations.append(ShopPurchaseRecommendation(item, rank, action, reason, delta, price, affordable))
 
     if not visible:
         seeds = sorted(
             (rec for rec in recommendations if rec.action == "primary_seed"),
-            key=lambda rec: (-rec.primary_odds_delta, rec.item),
+            key=lambda rec: (-rec.primary_odds_delta, rec.rank, rec.item),
         )
         selected = {*finishes, *(rec.item for rec in seeds[:3])}
         recommendations = [rec for rec in recommendations if rec.item in selected]
     return tuple(sorted(recommendations, key=lambda rec: (
-        _RECOMMENDATION_ACTIONS.index(rec.action), rec.rank,
-        bool(visible) and not rec.affordable, -rec.primary_odds_delta, rec.item,
+        _RECOMMENDATION_ACTIONS.index(rec.action),
+        bool(visible) and not rec.affordable,
+        0 if rec.rank in core_ranks else rec.rank,
+        -rec.primary_odds_delta,
+        rec.rank,
+        rec.item,
     )))

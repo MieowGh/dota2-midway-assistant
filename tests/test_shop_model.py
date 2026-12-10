@@ -322,21 +322,30 @@ def test_preorder_queue_keeps_mage_slayer_components_when_finished_item_is_offer
 
 def test_visible_preorder_recommendations_rank_finishes_safe_parts_and_pollution(monkeypatch):
     catalog = data({
-        "main": item(700, recipe(("shared", 1), ("other", 1)), offer=True),
-        "next": item(900, recipe(
+        "core1": item(700, recipe(("shared", 1), ("other", 1)), offer=True),
+        "core2": item(650),
+        "core3": item(800, recipe(("core3_part", 1)), offer=True),
+        "low1": item(900, recipe(
             ("shared", 1), ("cheap", 1), ("borderline", 1), ("costly", 1), ("polluting_part", 1),
             ("polluting_finish", 1),
         ), offer=True),
-        "later": item(900, recipe(("later_part", 1)), offer=True),
-        "owned": item(20), "finish": item(650), "polluting_finish": item(200),
+        "low2": item(200),
+        "owned": item(20), "polluting_finish": item(200),
         "cheap": item(40), "costly": item(200), "borderline": item(60), "polluting_part": item(30),
-        "shared": item(50), "other": item(120), "later_part": item(20), "unrelated": item(10),
+        "shared": item(50), "other": item(120), "core3_part": item(20), "unrelated": item(10),
     })
     held = {"owned": 1}
+    # Combined core odds across core1 + core2 + core3; baseline is 0.20 + 0.10 + 0.10 = 0.40
     odds = {
-        "main": 0.25, "shared": 0.31, "finish": 0.22, "cheap": 0.23,
-        "borderline": 0.195, "costly": 0.35, "later_part": 0.35,
-        "polluting_part": 0.17, "polluting_finish": 0.18,
+        "core1": (0.25, 0.10, 0.10),
+        "core2": (0.20, 0.12, 0.10),
+        "core3_part": (0.18, 0.08, 0.10),  # even if delta is negative, core3 part is never marked pollute
+        "shared": (0.31, 0.10, 0.10),
+        "cheap": (0.23, 0.10, 0.10),
+        "borderline": (0.195, 0.10, 0.10),
+        "costly": (0.35, 0.10, 0.10),
+        "polluting_part": (0.17, 0.10, 0.10),
+        "polluting_finish": (0.18, 0.10, 0.10),
     }
     modeled_items = []
 
@@ -347,11 +356,12 @@ def test_visible_preorder_recommendations_rank_finishes_safe_parts_and_pollution
         new_items = inventory.keys() - held.keys()
         if not new_items:
             modeled_items.append(None)
-            return {"main": 0.2}
+            return {"core1": 0.2, "core2": 0.1, "core3": 0.1}
         (candidate,) = new_items
         assert inventory[candidate] == 1
         modeled_items.append(candidate)
-        return {"main": odds[candidate]}
+        c1, c2, c3 = odds[candidate]
+        return {"core1": c1, "core2": c2, "core3": c3}
 
     def marginals(weights, *, slots, fixed, trials, seed):
         assert (slots, fixed, trials, seed) == (4, ("fixed",), 3000, 0)
@@ -360,56 +370,65 @@ def test_visible_preorder_recommendations_rank_finishes_safe_parts_and_pollution
     monkeypatch.setattr(shop_model, "shop_weights", weights)
     monkeypatch.setattr(shop_model, "estimate_marginals", marginals)
     recommendations = recommend_shop_purchases(
-        catalog, "hero", 2, 100, ("owned", "main", "finish", "next", "polluting_finish", "later"), held,
-        visible_shop_items=("unrelated", *reversed(odds), "finish"), shop_slots=4,
+        catalog, "hero", 2, 100, ("owned", "core1", "core2", "core3", "low1", "polluting_finish"), held,
+        visible_shop_items=("unrelated", *reversed(odds), "core2"), shop_slots=4,
         seen=iter(("seen",)), skipped=iter(("skipped",)), fixed=iter(("fixed",)), manual=True,
-        limited_prices={"finish": 90},
+        limited_prices={"core2": 90},
     )
 
     assert [(rec.item, rec.rank, rec.action) for rec in recommendations] == [
-        ("main", 2, "primary_finish"),
+        ("core2", 3, "primary_finish"),
+        ("core1", 2, "primary_finish"),
         ("shared", 2, "primary_seed"),
-        ("finish", 3, "secondary_finish"),
-        ("cheap", 4, "secondary_part_safe"),
-        ("borderline", 4, "secondary_part_safe"),
-        ("costly", 4, "secondary_part_safe"),
-        ("later_part", 6, "secondary_part_safe"),
-        ("polluting_part", 4, "secondary_part_pollutes"),
-        ("polluting_finish", 4, "secondary_part_pollutes"),
+        ("core3_part", 4, "primary_seed"),
+        ("cheap", 5, "secondary_part_safe"),
+        ("borderline", 5, "secondary_part_safe"),
+        ("costly", 5, "secondary_part_safe"),
+        ("polluting_part", 5, "secondary_part_pollutes"),
+        ("polluting_finish", 5, "secondary_part_pollutes"),
     ]
     by_item = {rec.item: rec for rec in recommendations}
-    assert "兼顾 #4" in by_item["shared"].reason
+    assert "兼顾 #5" in by_item["shared"].reason
     assert "+11.0%" in by_item["shared"].reason
     assert by_item["borderline"].primary_odds_delta == pytest.approx(-0.005)
     assert "-0.5%" in by_item["borderline"].reason
-    assert (by_item["finish"].price, by_item["finish"].affordable) == (90, True)
+    assert (by_item["core2"].price, by_item["core2"].affordable) == (90, True)
     assert (by_item["costly"].price, by_item["costly"].affordable) == (200, False)
-    assert "#5 副目标成品" in by_item["polluting_finish"].reason
-    assert "兼顾 #4" in by_item["polluting_finish"].reason
+    assert "#6 低优成品" in by_item["polluting_finish"].reason
+    assert "兼顾 #5" in by_item["polluting_finish"].reason
     assert "慎买" in by_item["polluting_finish"].reason
+    assert "慎买" not in by_item["core3_part"].reason
     assert modeled_items == [None, *reversed(odds)]
     assert held == {"owned": 1}
 
 
-def test_hidden_shop_limits_recommendations_to_primary_and_next_finish(monkeypatch):
+def test_hidden_shop_limits_recommendations_to_core_tier_and_next_finish(monkeypatch):
     seeds = ("a", "b", "c", "d")
     catalog = data({
-        "main": item(1000, recipe(*((seed, 1) for seed in seeds)), offer=True),
-        "next": item(100, recipe(("next_part", 1)), offer=True),
-        "later": item(100), "next_part": item(50),
+        "core1": item(1000, recipe(*((seed, 1) for seed in seeds)), offer=True),
+        "core2": item(300),
+        "core3": item(400),
+        "low1": item(100, recipe(("low_part", 1)), offer=True),
+        "low2": item(100), "low_part": item(50),
         **{seed: item(100) for seed in seeds},
     })
     seed_odds = {"a": 0.2, "b": 0.4, "c": 0.3, "d": 0.1}
     monkeypatch.setattr(shop_model, "shop_weights", lambda *args, inventory, **kwargs: inventory)
     monkeypatch.setattr(
         shop_model, "estimate_marginals",
-        lambda inventory, **kwargs: {"main": seed_odds.get(next(iter(inventory), ""), 0.1)},
+        lambda inventory, **kwargs: {"core1": seed_odds.get(next(iter(inventory), ""), 0.1)},
     )
 
-    recommendations = recommend_shop_purchases(catalog, "hero", 1, 500, ("main", "next", "later"), {})
+    recommendations = recommend_shop_purchases(
+        catalog, "hero", 1, 500, ("core1", "core2", "core3", "low1", "low2"), {},
+    )
 
-    assert [rec.item for rec in recommendations] == ["main", "b", "c", "a", "next"]
-    assert [rec.action for rec in recommendations] == ["primary_finish", *(["primary_seed"] * 3), "secondary_finish"]
+    assert [rec.item for rec in recommendations] == ["core1", "core2", "core3", "b", "c", "a", "low1"]
+    assert [rec.action for rec in recommendations] == [
+        "primary_finish", "primary_finish", "primary_finish",
+        *(["primary_seed"] * 3),
+        "secondary_finish",
+    ]
     assert (recommendations[0].price, recommendations[-1].price) == (400, 50)
     assert all(rec.reason.startswith("若刷到") for rec in recommendations)
 

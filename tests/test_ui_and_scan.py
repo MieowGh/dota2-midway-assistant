@@ -522,7 +522,19 @@ def test_mage_slayer_pool_click_scan_and_ordered_hud():
         equipment.preorder_clear.click()
         ctrl.refresh()
         assert equipment.preorder.heading.text() == "预购队列 · 0/6"
-        assert equipment.recommendations.isHidden()
+        assert not hasattr(equipment, "recommendations")
+
+        # Verify #1/#2/#3 unfinished are equal core tier ("★ 核心") and #4 is low priority ("低优").
+        from PySide6.QtWidgets import QLabel
+        sample_items = list(DATA["heroes"][ctrl.hero_key]["normal"])[:4]
+        ctrl.inventory = Counter()
+        ctrl.items_watched = sample_items
+        ctrl.refresh()
+        card_badges = []
+        for card_item in equipment.preorder.grid.tiles.cards:
+            labels = [lbl.text() for lbl in card_item.widget().findChildren(QLabel)]
+            card_badges.append("★ 核心" if "★ 核心" in labels else "低优" if "低优" in labels else "")
+        assert card_badges == ["★ 核心", "★ 核心", "★ 核心", "低优"]
     finally:
         ctrl.close()
 

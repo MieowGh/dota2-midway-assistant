@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from .augment_model import SKILL_POOLS, TIERS
-from .shop_model import MAX_PREORDER_ITEMS
+from .shop_model import CORE_PREORDER_COUNT, MAX_PREORDER_ITEMS
 
 
 TEXT = "#fff4ed"
@@ -522,8 +522,6 @@ class _Equipment(QWidget):
         body.addWidget(self.scroll, 1)
         self.preorder_clear = _button("清空预购", actions.clear_preorder_items, compact=True)
         self.preorder = _Section("预购队列", 300, 98, heading_action=self.preorder_clear)
-        self.recommendations = _Section("优先级购买建议")
-        self.recommendations.hide()
         self.antique = _Section("古董池", 204, 72)
         self.regular = _Section("常规装备池", 204, 72)
         self.limited = _Section("限时特惠", 220, 72)
@@ -537,7 +535,7 @@ class _Equipment(QWidget):
             self.limited.extra.addWidget(chip)
             self.classes[key] = (name, chip)
         self.limited.extra.addStretch()
-        for section in (self.preorder, self.recommendations, self.antique, self.regular, self.limited):
+        for section in (self.preorder, self.antique, self.regular, self.limited):
             self.scroll.body.addWidget(section)
 
     def refresh(self, *_):
@@ -547,14 +545,13 @@ class _Equipment(QWidget):
         watched_only = self.filter.currentIndex() == 1
         preorder = tuple(state.preorder_items)
         entries = tuple(state.preorder_entries)
-        recommendations = tuple(state.purchase_recommendations)
         visible = frozenset(state.visible_items)
         buyable = state.preorder_buyable_items
         stage = state.current_stage or min(state.next_stage, len(state.stage_names))
         signature = (
             state.hero_key, stage, state.gold, state.manual_refresh, state.shop_slots,
             state.chances, state.limited, frozenset(state.inventory.items()),
-            preorder, entries, recommendations, visible, buyable, query, watched_only,
+            preorder, entries, visible, buyable, query, watched_only,
         )
         self.summary.setText(
             f"商店 {state.stage_names.get(stage, '—')}  ·  金币 {state.gold:,}  ·  槽位 {state.shop_slots}"
@@ -571,20 +568,14 @@ class _Equipment(QWidget):
             item = items.get(key)
             return item is not None and _matches(query, key, item["name"], item.get("english"))
 
-        primary = next((entry for entry in entries if not entry.completed), None)
+        core_ranks = {entry.rank for entry in [e for e in entries if not e.completed][:CORE_PREORDER_COUNT]}
         self.preorder.replace(
-            [self._preorder_card(entry, entry is primary, len(preorder), buyable) for entry in entries],
+            [self._preorder_card(entry, entry.rank in core_ranks, len(preorder), buyable) for entry in entries],
             "点击装备卡加入预购队列",
             show_count=False,
         )
         self.preorder.heading.setText(f"预购队列 · {len(preorder)}/{MAX_PREORDER_ITEMS}")
         self.preorder_clear.setEnabled(bool(preorder))
-        self.recommendations.setVisible(primary is not None)
-        self.recommendations.replace(
-            [self._recommendation(rec) for rec in recommendations] if primary is not None else [],
-            "当前商店暂无可评估的预购装备或配件",
-            show_count=False,
-        )
         limited = state.limited
         for key, (name, chip) in self.classes.items():
             odds = limited.class_probabilities.get(key, 0) if limited else 0
@@ -682,9 +673,9 @@ class _Equipment(QWidget):
         if entry.completed:
             metrics.addWidget(_badge("✓ 已合成", CYAN))
         elif primary:
-            metrics.addWidget(_badge("★ 主攻", GOLD))
+            metrics.addWidget(_badge("★ 核心", GOLD))
         else:
-            metrics.addWidget(_badge("顺位"))
+            metrics.addWidget(_badge("低优"))
         limited_odds = state.limited.equipment_slot_probabilities if state.limited else {}
         odds = state.chances.get(key, limited_odds.get(key, 0))
         fee = _money(plan.total_cost) if plan.total_cost is not None else "待报价"
@@ -702,33 +693,6 @@ class _Equipment(QWidget):
         body.addWidget(parts)
         card.setToolTip(self._detail_text(key))
         _right_click(card, partial(self._show_details, key))
-        return card
-
-    def _recommendation(self, rec):
-        labels = {
-            "primary_finish": ("主攻 · 直接成装", GOLD),
-            "primary_seed": ("主攻 · 起件", GOLD),
-            "secondary_finish": ("后续 · 直接成装", CYAN),
-            "secondary_part_safe": ("后续 · 配件", CYAN),
-            "secondary_part_pollutes": ("⚠ 污染主攻池", PEACH),
-        }
-        label, color = labels[rec.action]
-        card = _card()
-        body = _layout(card, margin=6, spacing=2)
-        headline = QWidget()
-        row = _layout(headline, horizontal=True)
-        row.addWidget(_badge(f"#{rec.rank}", color))
-        row.addWidget(_Title(self.actions.item_name(rec.item)), 1)
-        row.addWidget(_badge(label, color))
-        if rec.price is None:
-            row.addWidget(_label("待报价", MUTED))
-        else:
-            fee = _money(rec.price)
-            row.addWidget(_label(fee, TEXT if rec.affordable else PEACH))
-            if not rec.affordable:
-                row.addWidget(_label("金币不足", PEACH))
-        body.addWidget(headline)
-        body.addWidget(_label(rec.reason, color, wrap=True))
         return card
 
     def _item_plan(self, key):
