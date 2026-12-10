@@ -153,10 +153,12 @@ def test_highlight_boxes_only_parts_and_limited_offers_never_top_product():
         ctrl.close()
 
 
-def test_hotkeys_removed_and_hud_toggle_keeps_main_panel():
+def test_hotkeys_removed_and_hud_toggle_keeps_main_panel(monkeypatch):
+    import midway_assistant.app as app_module
     import midway_assistant.screen as screen_module
 
     _qt_app()
+    monkeypatch.setattr(app_module, "get_dota_client_area", lambda: None)
     assert not hasattr(screen_module, "GlobalHotkeys")
     assert not hasattr(screen_module, "HOTKEYS")
 

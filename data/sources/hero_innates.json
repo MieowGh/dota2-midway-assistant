@@ -1,10 +1,12 @@
 {
-  "_comment": "Verified innate ability keys in Dota 2 Midway of Madness (Dark Carnival, client 7014) for Valve's m_flAffixInnateRollWeight = 0.5.",
+  "_comment": "Verified innate ability keys in Dota 2 Midway of Madness (Dark Carnival, client 7022) for Valve's m_flAffixInnateRollWeight = 0.5.",
   "innates": {
     "arc_warden": ["arc_warden_summon_runes_dc"],
     "axe": ["axe_one_man_army_dc"],
+    "bex": ["bex_madness"],
     "crystal_maiden": ["crystal_maiden_glacial_guard"],
     "dark_seer": ["dark_seer_aggrandize", "dark_seer_aggrandize_dc"],
+    "dawnbreaker": ["dawnbreaker_break_of_dawn", "dawnbreaker_break_of_dawn_dc"],
     "dazzle": ["dazzle_innate_weave"],
     "gyrocopter": ["gyrocopter_afterburner"],
     "hoodwink": ["hoodwink_mistwoods_wayfarer"],

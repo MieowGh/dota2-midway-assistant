@@ -13,10 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "data" / "sources"
 ASSET_DIRS = ("heroes", "items", "antique-items", "relics")
 
-# Client 7014 scripts/npc/heroes: DOTA_ATTRIBUTE_ALL is universal.
+# Client 7022 scripts/npc/heroes: DOTA_ATTRIBUTE_ALL is universal.
 HERO_ATTRIBUTES = {
     "strength": (
-        "axe", "kunkka", "largo", "legion_commander", "mars", "shredder",
+        "axe", "dawnbreaker", "kunkka", "largo", "legion_commander", "mars", "shredder",
         "spirit_breaker",
     ),
     "agility": (
@@ -24,7 +24,7 @@ HERO_ATTRIBUTES = {
         "ursa",
     ),
     "intelligence": (
-        "crystal_maiden", "dark_seer", "invoker", "keeper_of_the_light", "lina",
+        "bex", "crystal_maiden", "dark_seer", "invoker", "keeper_of_the_light", "lina",
         "muerta", "oracle",
     ),
     "universal": (
@@ -145,7 +145,7 @@ SUPPLEMENTAL_ITEMS = {
 }
 
 KV3_TOKEN = re.compile(
-    r'\s*(<!--.*?-->|//[^\n]*|"(?:[^"\\]|\\.)*"|[{}\[\]=,]|[^\s{}\[\]=,]+)',
+    r'\s*(<!--.*?-->|//[^\n]*|[A-Za-z_][A-Za-z0-9_]*:"(?:[^"\\]|\\.)*"|"(?:[^"\\]|\\.)*"|[{}\[\]=,]|[^\s{}\[\]=,]+)',
     re.DOTALL,
 )
 
@@ -185,7 +185,12 @@ def read_kv3(path: Path) -> dict:
                     pop(",")
             pop("]")
             return entries
-        return json.loads(token)
+        if not token.startswith('"') and ':"' in token and token.endswith('"'):
+            return json.loads(token.split(":", 1)[1])
+        try:
+            return json.loads(token)
+        except json.JSONDecodeError:
+            return token
 
     result = value()
     if not isinstance(result, dict) or position != len(tokens):
@@ -348,16 +353,26 @@ def build(companion: Path) -> dict:
         for record in records
         if record["category"] == "relic"
     }
-    slot_types = {
-        "equipment": "Item", "souvenir": "Souvenir", "shard": "Shard", "augment_tool": "AugmentTool",
-    }
+    raw_slot_weights = mode["m_mapLimitedTimeSlotTypeToWeight"]
+    augment_tool_weight = (
+        raw_slot_weights.get("EDarkCarnivalLimitedTimeSlotType_AugmentTool", 0)
+        + raw_slot_weights.get("EDarkCarnivalLimitedTimeSlotType_AugmentUpgrader", 0)
+        + raw_slot_weights.get("EDarkCarnivalLimitedTimeSlotType_AugmentCleanser", 0)
+    )
+    limited_augment_tools = [
+        *mode.get("m_LimitedTimeOfferAugmentTools", {}).get("m_vecItemNames", []),
+        *mode.get("m_LimitedTimeOfferAugmentUpgraders", {}).get("m_vecItemNames", []),
+        *mode.get("m_LimitedTimeOfferAugmentCleansers", {}).get("m_vecItemNames", []),
+    ]
     shop_rules = {
         **{key: mode[field] for key, field in SHOP_FIELDS.items()},
         "limitedSlotWeights": {
-            key: mode["m_mapLimitedTimeSlotTypeToWeight"][f"EDarkCarnivalLimitedTimeSlotType_{kind}"]
-            for key, kind in slot_types.items()
+            "equipment": raw_slot_weights["EDarkCarnivalLimitedTimeSlotType_Item"],
+            "souvenir": raw_slot_weights["EDarkCarnivalLimitedTimeSlotType_Souvenir"],
+            "shard": raw_slot_weights["EDarkCarnivalLimitedTimeSlotType_Shard"],
+            "augment_tool": augment_tool_weight,
         },
-        "limitedAugmentTools": mode["m_LimitedTimeOfferAugmentTools"]["m_vecItemNames"],
+        "limitedAugmentTools": limited_augment_tools,
     }
     augment_rules = {
         **{key: mode[field] for key, field in AUGMENT_FIELDS.items()},

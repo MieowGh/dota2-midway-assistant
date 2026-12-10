@@ -1,8 +1,8 @@
 {
   "meta": {
-    "client": "7014",
-    "build": "27219811",
-    "date": "2026-12-07",
+    "client": "7022",
+    "build": "11327836",
+    "date": "2026-12-09",
     "recipeIcon": "assets/items/recipe.png"
   },
   "stages": [
@@ -157,13 +157,14 @@
     "scrollSlots": 1,
     "limitedSlots": 1,
     "limitedSlotWeights": {
-      "equipment": 65,
+      "equipment": 62,
       "souvenir": 15,
       "shard": 15,
-      "augment_tool": 5
+      "augment_tool": 8
     },
     "limitedAugmentTools": [
-      "item_dark_carnival_socket_tool_upgrade"
+      "item_dark_carnival_socket_tool_upgrade",
+      "item_dark_carnival_socket_tool_cleanse"
     ]
   },
   "augmentRules": {
@@ -241,8 +242,8 @@
         "item_swift_blink",
         "item_skadi",
         "item_manta",
-        "item_bloodthorn",
-        "item_greater_crit"
+        "item_greater_crit",
+        "item_starforge"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -255,7 +256,8 @@
         "item_dc_paladin_sword",
         "item_dc_trident",
         "item_dc_khanda",
-        "item_watchers_gaze"
+        "item_watchers_gaze",
+        "item_dc_apex"
       ],
       "relic": [
         "item_dark_carnival_relic_gatling_core",
@@ -271,14 +273,13 @@
         "item_dark_carnival_relic_fatal_bonds",
         "item_dark_carnival_relic_caustic_finale",
         "item_dark_carnival_relic_side_gunner",
-        "item_dark_carnival_relic_tailwind",
         "item_dark_carnival_relic_frostbite_skull",
-        "item_dark_carnival_relic_old_pebble"
+        "item_dark_carnival_relic_old_pebble",
+        "item_dark_carnival_relic_deploy_turrets"
       ],
       "flex": [
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
-        "item_dark_carnival_relic_deploy_turrets",
         "item_dark_carnival_relic_shukuchi",
         "item_dark_carnival_relic_tag_team",
         "item_dark_carnival_relic_unicycle",
@@ -287,12 +288,12 @@
         "item_dark_carnival_relic_clasureme_cloak",
         "item_dark_carnival_relic_death_ward",
         "item_dark_carnival_relic_proximity_mine",
-        "item_dark_carnival_relic_gorgons_gem",
         "item_dark_carnival_relic_chaotic_sacrifice",
         "item_dark_carnival_relic_spectral_prowlers",
         "item_dark_carnival_relic_strygwyrs_tooth",
         "item_dark_carnival_relic_moon_glaive",
-        "item_dark_carnival_relic_tether"
+        "item_dark_carnival_relic_tether",
+        "item_dark_carnival_relic_tailwind"
       ],
       "innates": [
         "arc_warden_summon_runes_dc"
@@ -303,16 +304,12 @@
       "attribute": "strength",
       "icon": "assets/heroes/axe.png",
       "normal": [
-        "item_crimson_guard",
-        "item_pipe",
         "item_shivas_guard",
         "item_assault",
         "item_black_king_bar",
         "item_overwhelming_blink",
         "item_sange_and_yasha",
         "item_harpoon",
-        "item_consecrated_wraps",
-        "item_radiance",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
@@ -329,7 +326,10 @@
         "item_dc_giants_ring",
         "item_dc_spell_prism",
         "item_dc_timeless_relic",
-        "item_dc_minotaur_horn"
+        "item_dc_minotaur_horn",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -374,6 +374,84 @@
         "axe_one_man_army_dc"
       ]
     },
+    "bex": {
+      "name": "贝格至友",
+      "attribute": "intelligence",
+      "icon": "assets/heroes/bex.png",
+      "normal": [
+        "item_guardian_greaves",
+        "item_crellas_crozier",
+        "item_octarine_core",
+        "item_bloodstone",
+        "item_shivas_guard",
+        "item_arcane_blink",
+        "item_overwhelming_blink",
+        "item_wind_waker",
+        "item_black_king_bar",
+        "item_assault",
+        "item_ultimate_scepter",
+        "item_aghanims_shard",
+        "item_dc_boots_of_bearing",
+        "item_ristuls_devotion",
+        "item_starforge",
+        "item_radiance"
+      ],
+      "antique": [
+        "item_wand_of_the_brine",
+        "item_necronomicon_4",
+        "item_dc_havoc_hammer",
+        "item_dc_paladin_sword",
+        "item_dc_timeless_relic",
+        "item_dc_spell_prism",
+        "item_dc_trickster_cloak",
+        "item_dc_force_boots",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_treads_of_ermacor",
+        "item_dc_devils_will",
+        "item_dc_trident"
+      ],
+      "relic": [
+        "item_dark_carnival_relic_bloated_bilesac",
+        "item_dark_carnival_relic_fertile_wraps",
+        "item_dark_carnival_relic_curse_whistle",
+        "item_dark_carnival_relic_engorgers_orb",
+        "item_dark_carnival_relic_oyo_malt_draught",
+        "item_dark_carnival_relic_stormcrafters_armor",
+        "item_dark_carnival_relic_trample_hooves",
+        "item_dark_carnival_relic_chaotic_sacrifice",
+        "item_dark_carnival_relic_frostbite_skull",
+        "item_dark_carnival_relic_wisp_spirits",
+        "item_dark_carnival_relic_arcane_bolt",
+        "item_dark_carnival_relic_veil_of_avernus",
+        "item_dark_carnival_relic_proximity_mine",
+        "item_dark_carnival_relic_deploy_turrets",
+        "item_dark_carnival_relic_shadow_wave",
+        "item_dark_carnival_relic_death_ward"
+      ],
+      "flex": [
+        "item_dark_carnival_relic_shopkeepers_favor",
+        "item_dark_carnival_relic_goblins_greed",
+        "item_dark_carnival_relic_strygwyrs_tooth",
+        "item_dark_carnival_relic_admirals_cutlass",
+        "item_dark_carnival_relic_dark_rift_scythe",
+        "item_dark_carnival_relic_wild_raptors",
+        "item_dark_carnival_relic_nishai_totem",
+        "item_dark_carnival_relic_runic_infusion",
+        "item_dark_carnival_relic_clasureme_cloak",
+        "item_dark_carnival_relic_gorgons_gem",
+        "item_dark_carnival_relic_overload",
+        "item_dark_carnival_relic_healing_ward",
+        "item_dark_carnival_relic_supernova",
+        "item_dark_carnival_relic_unicycle",
+        "item_dark_carnival_relic_holy_persuasion",
+        "item_dark_carnival_relic_bone_guard",
+        "item_dark_carnival_relic_aggrons_lucky_tibia"
+      ],
+      "innates": [
+        "bex_madness"
+      ]
+    },
     "crystal_maiden": {
       "name": "水晶室女",
       "attribute": "intelligence",
@@ -389,11 +467,11 @@
         "item_arcane_blink",
         "item_wind_waker",
         "item_gungir",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_black_king_bar",
-        "item_caduceus"
+        "item_caduceus",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -403,9 +481,10 @@
         "item_dc_timeless_relic",
         "item_dc_spell_prism",
         "item_dc_paladin_sword",
-        "item_dc_vambrace",
         "item_dc_force_boots",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_clasureme_cloak",
@@ -429,7 +508,6 @@
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
         "item_dark_carnival_relic_strygwyrs_tooth",
-        "item_dark_carnival_relic_side_gunner",
         "item_dark_carnival_relic_tether",
         "item_dark_carnival_relic_holy_persuasion",
         "item_dark_carnival_relic_proximity_mine",
@@ -467,8 +545,8 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_dc_boots_of_bearing",
-        "item_consecrated_wraps",
-        "item_ristuls_devotion"
+        "item_ristuls_devotion",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -479,9 +557,11 @@
         "item_dc_giants_ring",
         "item_dc_spell_prism",
         "item_dc_trickster_cloak",
-        "item_dc_vambrace",
         "item_dc_force_boots",
-        "item_dc_minotaur_horn"
+        "item_dc_minotaur_horn",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_treads_of_ermacor"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -525,6 +605,86 @@
         "dark_seer_aggrandize_dc"
       ]
     },
+    "dawnbreaker": {
+      "name": "破晓辰星",
+      "attribute": "strength",
+      "icon": "assets/heroes/dawnbreaker.png",
+      "normal": [
+        "item_desolator",
+        "item_black_king_bar",
+        "item_greater_crit",
+        "item_assault",
+        "item_guardian_greaves",
+        "item_shivas_guard",
+        "item_overwhelming_blink",
+        "item_harpoon",
+        "item_sange_and_yasha",
+        "item_ultimate_scepter",
+        "item_aghanims_shard",
+        "item_satanic",
+        "item_berserkers_sabatons",
+        "item_ristuls_devotion"
+      ],
+      "antique": [
+        "item_treads_of_ermacor",
+        "item_dc_penta_edged_sword",
+        "item_dc_havoc_hammer",
+        "item_dc_elven_tunic",
+        "item_dc_paladin_sword",
+        "item_dc_giants_ring",
+        "item_dc_spell_prism",
+        "item_dc_timeless_relic",
+        "item_dc_minotaur_horn",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_dc_vindicators_axe"
+      ],
+      "relic": [
+        "item_dark_carnival_relic_gleaming_hammer",
+        "item_dark_carnival_relic_pulsar_explosion",
+        "item_dark_carnival_relic_solar_battery",
+        "item_dark_carnival_relic_oyo_malt_draught",
+        "item_dark_carnival_relic_tether",
+        "item_dark_carnival_relic_trample_hooves",
+        "item_dark_carnival_relic_wild_raptors",
+        "item_dark_carnival_relic_veil_of_avernus",
+        "item_dark_carnival_relic_old_pebble",
+        "item_dark_carnival_relic_dark_rift_scythe",
+        "item_dark_carnival_relic_bristleback",
+        "item_dark_carnival_relic_shadow_wave",
+        "item_dark_carnival_relic_counter_helix",
+        "item_dark_carnival_relic_nishai_totem",
+        "item_dark_carnival_relic_sunward_armor",
+        "item_dark_carnival_relic_fire_remnant"
+      ],
+      "flex": [
+        "item_dark_carnival_relic_shopkeepers_favor",
+        "item_dark_carnival_relic_goblins_greed",
+        "item_dark_carnival_relic_strygwyrs_tooth",
+        "item_dark_carnival_relic_admirals_cutlass",
+        "item_dark_carnival_relic_froglings",
+        "item_dark_carnival_relic_proximity_mine",
+        "item_dark_carnival_relic_deploy_turrets",
+        "item_dark_carnival_relic_wisp_spirits",
+        "item_dark_carnival_relic_caustic_finale",
+        "item_dark_carnival_relic_purification",
+        "item_dark_carnival_relic_arcane_bolt",
+        "item_dark_carnival_relic_gummy_vitamin",
+        "item_dark_carnival_relic_aggrons_lucky_tibia",
+        "item_dark_carnival_relic_supernova",
+        "item_dark_carnival_relic_whirling_death",
+        "item_dark_carnival_relic_juxtapose",
+        "item_dark_carnival_relic_unicycle",
+        "item_dark_carnival_relic_runic_infusion",
+        "item_dark_carnival_relic_berserkers_blood",
+        "item_dark_carnival_relic_tag_team"
+      ],
+      "innates": [
+        "dawnbreaker_break_of_dawn",
+        "dawnbreaker_break_of_dawn_dc"
+      ]
+    },
     "dazzle": {
       "name": "戴泽",
       "attribute": "universal",
@@ -532,21 +692,16 @@
       "normal": [
         "item_dc_boots_of_bearing",
         "item_guardian_greaves",
-        "item_kaya_and_sange",
         "item_octarine_core",
         "item_wind_waker",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_black_king_bar",
         "item_caduceus",
-        "item_desolator",
         "item_greater_crit",
         "item_arcane_blink",
         "item_hurricane_pike",
-        "item_moon_shard",
-        "item_monkey_king_bar",
-        "item_null_talisman"
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -555,7 +710,12 @@
         "item_dc_timeless_relic",
         "item_dc_spell_prism",
         "item_dc_force_boots",
-        "item_dc_telescope"
+        "item_dc_telescope",
+        "item_dc_trident",
+        "item_watchers_gaze",
+        "item_treads_of_ermacor",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_clasureme_cloak",
@@ -622,7 +782,8 @@
         "item_black_king_bar",
         "item_aghanims_shard",
         "item_wind_waker",
-        "item_berserkers_sabatons"
+        "item_berserkers_sabatons",
+        "item_starforge"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -632,7 +793,9 @@
         "item_dc_spell_prism",
         "item_dc_elven_tunic",
         "item_slippers_of_the_abyss",
-        "item_dc_princes_knife"
+        "item_dc_princes_knife",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -696,7 +859,8 @@
         "item_gungir",
         "item_black_king_bar",
         "item_aghanims_shard",
-        "item_caduceus"
+        "item_caduceus",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -710,7 +874,8 @@
         "item_dc_spell_prism",
         "item_dc_force_boots",
         "item_dc_princes_knife",
-        "item_dc_khanda"
+        "item_dc_khanda",
+        "item_dc_apex"
       ],
       "relic": [
         "item_dark_carnival_relic_gummy_vitamin",
@@ -774,7 +939,8 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_black_king_bar",
-        "item_caduceus"
+        "item_caduceus",
+        "item_starforge"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -786,7 +952,8 @@
         "item_dc_spell_prism",
         "item_dc_force_boots",
         "item_dc_trident",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex"
       ],
       "relic": [
         "item_dark_carnival_relic_aggrons_lucky_tibia",
@@ -835,18 +1002,16 @@
         "item_guardian_greaves",
         "item_octarine_core",
         "item_wind_waker",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_black_king_bar",
         "item_arcane_blink",
-        "item_null_talisman",
         "item_crellas_crozier",
         "item_ristuls_devotion",
         "item_bloodstone",
-        "item_pipe",
         "item_shivas_guard",
-        "item_gungir"
+        "item_gungir",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -858,7 +1023,9 @@
         "item_dc_telescope",
         "item_dc_trident",
         "item_dc_paladin_sword",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_celestial_saddle",
@@ -934,7 +1101,9 @@
         "item_dc_paladin_sword",
         "item_dc_spell_prism",
         "item_dc_princes_knife",
-        "item_dc_trident"
+        "item_dc_trident",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -987,7 +1156,6 @@
         "item_greater_crit",
         "item_black_king_bar",
         "item_shivas_guard",
-        "item_crimson_guard",
         "item_assault",
         "item_satanic",
         "item_skadi",
@@ -1009,7 +1177,9 @@
         "item_dc_spell_prism",
         "item_slippers_of_the_abyss",
         "item_watchers_gaze",
-        "item_dc_minotaur_horn"
+        "item_dc_minotaur_horn",
+        "item_dc_vermillion_robe",
+        "item_dc_apex"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1059,9 +1229,6 @@
       "normal": [
         "item_dc_boots_of_bearing",
         "item_guardian_greaves",
-        "item_pipe",
-        "item_consecrated_wraps",
-        "item_crimson_guard",
         "item_kaya_and_sange",
         "item_shivas_guard",
         "item_octarine_core",
@@ -1072,7 +1239,8 @@
         "item_aghanims_shard",
         "item_caduceus",
         "item_bloodstone",
-        "item_ristuls_devotion"
+        "item_ristuls_devotion",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -1085,7 +1253,10 @@
         "item_dc_giants_ring",
         "item_dc_spell_prism",
         "item_dc_force_boots",
-        "item_dc_khanda"
+        "item_dc_khanda",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1142,10 +1313,7 @@
         "item_satanic",
         "item_bfury",
         "item_black_king_bar",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
-        "item_crimson_guard",
-        "item_radiance",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
         "item_butterfly",
@@ -1161,7 +1329,11 @@
         "item_dc_paladin_sword",
         "item_dc_giants_ring",
         "item_dc_spell_prism",
-        "item_dc_minotaur_horn"
+        "item_dc_minotaur_horn",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1227,7 +1399,8 @@
         "item_gungir",
         "item_ultimate_scepter",
         "item_black_king_bar",
-        "item_aghanims_shard"
+        "item_aghanims_shard",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -1242,7 +1415,9 @@
         "item_dc_spell_prism",
         "item_dc_force_boots",
         "item_dc_khanda",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -1297,8 +1472,6 @@
         "item_moon_shard",
         "item_sange_and_yasha",
         "item_harpoon",
-        "item_consecrated_wraps",
-        "item_radiance",
         "item_octarine_core",
         "item_overwhelming_blink",
         "item_wind_waker",
@@ -1317,7 +1490,11 @@
         "item_dc_spell_prism",
         "item_dc_penta_edged_sword",
         "item_dc_minotaur_horn",
-        "item_dc_princes_knife"
+        "item_dc_princes_knife",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1355,7 +1532,8 @@
         "item_dark_carnival_relic_eldwurms_heart",
         "item_dark_carnival_relic_kraken_shell",
         "item_dark_carnival_relic_whirling_death",
-        "item_dark_carnival_relic_unicycle"
+        "item_dark_carnival_relic_unicycle",
+        "item_dark_carnival_relic_tag_team"
       ],
       "innates": [
         "marci_special_delivery_dc"
@@ -1366,16 +1544,12 @@
       "attribute": "strength",
       "icon": "assets/heroes/mars.png",
       "normal": [
-        "item_crimson_guard",
-        "item_pipe",
         "item_shivas_guard",
         "item_assault",
         "item_black_king_bar",
         "item_overwhelming_blink",
         "item_sange_and_yasha",
         "item_harpoon",
-        "item_consecrated_wraps",
-        "item_radiance",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
@@ -1392,7 +1566,10 @@
         "item_dc_giants_ring",
         "item_dc_spell_prism",
         "item_dc_timeless_relic",
-        "item_dc_minotaur_horn"
+        "item_dc_minotaur_horn",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1425,7 +1602,7 @@
         "item_dark_carnival_relic_wisp_spirits",
         "item_dark_carnival_relic_caustic_finale",
         "item_dark_carnival_relic_purification",
-        "item_dark_carnival_relic_arcane_bolt",
+        "item_dark_carnival_relic_tag_team",
         "item_dark_carnival_relic_gummy_vitamin",
         "item_dark_carnival_relic_aggrons_lucky_tibia",
         "item_dark_carnival_relic_supernova",
@@ -1456,7 +1633,8 @@
         "item_ultimate_scepter",
         "item_black_king_bar",
         "item_aghanims_shard",
-        "item_wind_waker"
+        "item_wind_waker",
+        "item_starforge"
       ],
       "antique": [
         "item_slippers_of_the_abyss",
@@ -1468,7 +1646,9 @@
         "item_dc_timeless_relic",
         "item_dc_spell_prism",
         "item_dc_force_boots",
-        "item_dc_trident"
+        "item_dc_trident",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -1530,7 +1710,8 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_caduceus",
-        "item_crellas_crozier"
+        "item_crellas_crozier",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -1542,7 +1723,9 @@
         "item_dc_timeless_relic",
         "item_dc_spell_prism",
         "item_slippers_of_the_abyss",
-        "item_dc_princes_knife"
+        "item_dc_princes_knife",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -1593,7 +1776,6 @@
         "item_guardian_greaves",
         "item_octarine_core",
         "item_wind_waker",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_black_king_bar",
@@ -1602,7 +1784,8 @@
         "item_ethereal_blade",
         "item_crellas_crozier",
         "item_bloodstone",
-        "item_shivas_guard"
+        "item_shivas_guard",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -1615,7 +1798,9 @@
         "item_dc_trident",
         "item_dc_khanda",
         "item_dc_paladin_sword",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_wheel_of_fortune",
@@ -1665,8 +1850,6 @@
         "item_guardian_greaves",
         "item_arcane_blink",
         "item_overwhelming_blink",
-        "item_pipe",
-        "item_crimson_guard",
         "item_kaya_and_sange",
         "item_crellas_crozier",
         "item_shivas_guard",
@@ -1675,9 +1858,9 @@
         "item_assault",
         "item_wind_waker",
         "item_ultimate_scepter",
-        "item_consecrated_wraps",
         "item_black_king_bar",
-        "item_aghanims_shard"
+        "item_aghanims_shard",
+        "item_starforge"
       ],
       "antique": [
         "item_necronomicon_4",
@@ -1689,7 +1872,10 @@
         "item_dc_spell_prism",
         "item_dc_force_boots",
         "item_dc_minotaur_horn",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1750,7 +1936,8 @@
         "item_aghanims_shard",
         "item_satanic",
         "item_caduceus",
-        "item_mjollnir"
+        "item_mjollnir",
+        "item_starforge"
       ],
       "antique": [
         "item_slippers_of_the_abyss",
@@ -1766,7 +1953,9 @@
         "item_dc_spell_prism",
         "item_wand_of_the_brine",
         "item_dc_ballista",
-        "item_dc_force_boots"
+        "item_dc_force_boots",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -1840,7 +2029,9 @@
         "item_dc_timeless_relic",
         "item_dc_spell_prism",
         "item_dc_telescope",
-        "item_dc_khanda"
+        "item_dc_khanda",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -1887,21 +2078,17 @@
       "attribute": "strength",
       "icon": "assets/heroes/spirit_breaker.png",
       "normal": [
-        "item_crimson_guard",
-        "item_pipe",
         "item_shivas_guard",
         "item_assault",
         "item_black_king_bar",
         "item_overwhelming_blink",
-        "item_consecrated_wraps",
-        "item_radiance",
         "item_wind_waker",
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
         "item_ristuls_devotion",
         "item_octarine_core",
-        "item_bracer"
+        "item_starforge"
       ],
       "antique": [
         "item_slippers_of_the_abyss",
@@ -1914,7 +2101,11 @@
         "item_dc_trickster_cloak",
         "item_dc_havoc_hammer",
         "item_dc_timeless_relic",
-        "item_dc_trident"
+        "item_dc_trident",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_arcanists_armor",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_oyo_malt_draught",
@@ -1932,13 +2123,12 @@
         "item_dark_carnival_relic_proximity_mine",
         "item_dark_carnival_relic_trample_hooves",
         "item_dark_carnival_relic_jaw_of_the_vile",
-        "item_dark_carnival_relic_admirals_cutlass"
+        "item_dark_carnival_relic_caustic_finale"
       ],
       "flex": [
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
         "item_dark_carnival_relic_strygwyrs_tooth",
-        "item_dark_carnival_relic_dark_rift_scythe",
         "item_dark_carnival_relic_aggrons_lucky_tibia",
         "item_dark_carnival_relic_supernova",
         "item_dark_carnival_relic_spectral_prowlers",
@@ -1949,7 +2139,8 @@
         "item_dark_carnival_relic_death_ward",
         "item_dark_carnival_relic_sun_beam",
         "item_dark_carnival_relic_runic_infusion",
-        "item_dark_carnival_relic_unicycle"
+        "item_dark_carnival_relic_unicycle",
+        "item_dark_carnival_relic_admirals_cutlass"
       ],
       "innates": [
         "spirit_breaker_bull_rush"
@@ -1963,18 +2154,17 @@
         "item_crellas_crozier",
         "item_shivas_guard",
         "item_arcane_blink",
-        "item_consecrated_wraps",
         "item_ultimate_scepter",
         "item_guardian_greaves",
         "item_bloodstone",
         "item_wind_waker",
-        "item_null_talisman",
         "item_gungir",
         "item_octarine_core",
         "item_black_king_bar",
         "item_aghanims_shard",
         "item_caduceus",
-        "item_dc_boots_of_bearing"
+        "item_dc_boots_of_bearing",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -1987,7 +2177,9 @@
         "item_dc_force_boots",
         "item_dc_trident",
         "item_dc_giants_ring",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_arcanists_armor"
       ],
       "relic": [
         "item_dark_carnival_relic_clasureme_cloak",
@@ -2011,7 +2203,6 @@
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
         "item_dark_carnival_relic_strygwyrs_tooth",
-        "item_dark_carnival_relic_side_gunner",
         "item_dark_carnival_relic_aggrons_lucky_tibia",
         "item_dark_carnival_relic_nishai_totem",
         "item_dark_carnival_relic_tether",
@@ -2062,7 +2253,9 @@
         "item_slippers_of_the_abyss",
         "item_dc_elven_tunic",
         "item_watchers_gaze",
-        "item_dc_ballista"
+        "item_dc_ballista",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -2126,7 +2319,6 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
-        "item_hydras_breath",
         "item_falcon_blade",
         "item_wind_waker",
         "item_ristuls_devotion"
@@ -2139,7 +2331,9 @@
         "item_dc_giants_ring",
         "item_slippers_of_the_abyss",
         "item_dc_elven_tunic",
-        "item_watchers_gaze"
+        "item_watchers_gaze",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_rampage_paws",
@@ -2176,7 +2370,8 @@
         "item_dark_carnival_relic_moon_glaive",
         "item_dark_carnival_relic_side_gunner",
         "item_dark_carnival_relic_clasureme_cloak",
-        "item_dark_carnival_relic_spectral_prowlers"
+        "item_dark_carnival_relic_spectral_prowlers",
+        "item_dark_carnival_relic_tag_team"
       ],
       "innates": [
         "ursa_maul"
@@ -2195,13 +2390,13 @@
         "item_bloodstone",
         "item_gungir",
         "item_wind_waker",
-        "item_radiance",
         "item_hydras_breath",
         "item_ultimate_scepter",
         "item_black_king_bar",
         "item_aghanims_shard",
         "item_falcon_blade",
-        "item_devastator"
+        "item_devastator",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -2215,7 +2410,10 @@
         "item_slippers_of_the_abyss",
         "item_dc_ballista",
         "item_dc_force_boots",
-        "item_dc_trident"
+        "item_dc_trident",
+        "item_dc_vermillion_robe",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_tether",
@@ -2276,7 +2474,8 @@
         "item_gungir",
         "item_ultimate_scepter",
         "item_aghanims_shard",
-        "item_black_king_bar"
+        "item_black_king_bar",
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -2289,7 +2488,9 @@
         "item_dc_spell_prism",
         "item_dc_princes_knife",
         "item_dc_trident",
-        "item_dc_devils_will"
+        "item_dc_devils_will",
+        "item_dc_apex",
+        "item_dc_vindicators_axe"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -2348,12 +2549,11 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_swift_blink",
-        "item_gungir",
-        "item_bloodthorn",
         "item_moon_shard",
         "item_hydras_breath",
         "item_skadi",
-        "item_wind_waker"
+        "item_wind_waker",
+        "item_starforge"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -2361,10 +2561,12 @@
         "item_dc_trickster_cloak",
         "item_dc_spell_prism",
         "item_dc_paladin_sword",
-        "item_slippers_of_the_abyss",
         "item_watchers_gaze",
         "item_dc_trident",
-        "item_dc_princes_knife"
+        "item_dc_princes_knife",
+        "item_dc_apex",
+        "item_dc_vindicators_axe",
+        "item_dc_elven_tunic"
       ],
       "relic": [
         "item_dark_carnival_relic_sunbreeze_twine",
@@ -2392,7 +2594,6 @@
         "item_dark_carnival_relic_deploy_turrets",
         "item_dark_carnival_relic_holy_persuasion",
         "item_dark_carnival_relic_wild_raptors",
-        "item_dark_carnival_relic_tether",
         "item_dark_carnival_relic_gummy_vitamin",
         "item_dark_carnival_relic_death_ward",
         "item_dark_carnival_relic_stormcrafters_armor",
@@ -2842,7 +3043,7 @@
       "cost": 505,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/bracer.png",
+      "icon": "assets/items/bracer.png",
       "recipes": [
         {
           "scrollCost": 210,
@@ -3211,7 +3412,7 @@
       ]
     },
     "item_dagon_5": {
-      "name": "达贡之神力 5 级",
+      "name": "达贡之神力",
       "english": "Dagon",
       "cost": 7400,
       "antique": false,
@@ -3226,6 +3427,86 @@
               "quantity": 1
             }
           ]
+        }
+      ]
+    },
+    "item_dc_apex": {
+      "name": "极",
+      "english": "Apex",
+      "cost": 7800,
+      "antique": true,
+      "requiresOffer": true,
+      "icon": "assets/antique-items/dc_apex.png",
+      "recipes": [
+        {
+          "scrollCost": 3000,
+          "components": [
+            {
+              "id": "item_dc_vambrace",
+              "quantity": 1
+            },
+            {
+              "id": "item_reaver",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_apex"
+        },
+        {
+          "scrollCost": 3000,
+          "components": [
+            {
+              "id": "item_dc_vambrace",
+              "quantity": 1
+            },
+            {
+              "id": "item_mystic_staff",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_apex"
+        },
+        {
+          "scrollCost": 3000,
+          "components": [
+            {
+              "id": "item_dc_vambrace",
+              "quantity": 1
+            },
+            {
+              "id": "item_eagle",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_apex"
+        }
+      ]
+    },
+    "item_dc_arcanists_armor": {
+      "name": "秘术师铠甲",
+      "english": "Arcanist's Armor",
+      "cost": 8250,
+      "antique": true,
+      "requiresOffer": true,
+      "icon": "assets/antique-items/dc_arcanists_armor.png",
+      "recipes": [
+        {
+          "scrollCost": 1500,
+          "components": [
+            {
+              "id": "item_consecrated_wraps",
+              "quantity": 1
+            },
+            {
+              "id": "item_pipe",
+              "quantity": 1
+            },
+            {
+              "id": "item_buckler",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_arcanists_armor"
         }
       ]
     },
@@ -3906,6 +4187,58 @@
         }
       ]
     },
+    "item_dc_vermillion_robe": {
+      "name": "朱红长袍",
+      "english": "Vermillion Robe",
+      "cost": 9425,
+      "antique": true,
+      "requiresOffer": true,
+      "icon": "assets/antique-items/dc_vermillion_robe.png",
+      "recipes": [
+        {
+          "scrollCost": 1000,
+          "components": [
+            {
+              "id": "item_radiance",
+              "quantity": 1
+            },
+            {
+              "id": "item_crimson_guard",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_vermillion_robe"
+        }
+      ]
+    },
+    "item_dc_vindicators_axe": {
+      "name": "正义之斧",
+      "english": "Vindicator's Axe",
+      "cost": 6250,
+      "antique": true,
+      "requiresOffer": true,
+      "icon": "assets/antique-items/dc_vindicators_axe.png",
+      "recipes": [
+        {
+          "scrollCost": 250,
+          "components": [
+            {
+              "id": "item_mask_of_madness",
+              "quantity": 1
+            },
+            {
+              "id": "item_demon_edge",
+              "quantity": 1
+            },
+            {
+              "id": "item_yasha",
+              "quantity": 1
+            }
+          ],
+          "id": "item_recipe_dc_vindicators_axe"
+        }
+      ]
+    },
     "item_demon_edge": {
       "name": "恶魔刀锋",
       "english": "Demon Edge",
@@ -4408,7 +4741,7 @@
       "cost": 4000,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/kaya_and_sange.png",
+      "icon": "assets/items/kaya_and_sange.png",
       "recipes": [
         {
           "scrollCost": 0,
@@ -4598,6 +4931,29 @@
         }
       ]
     },
+    "item_meteor_hammer": {
+      "name": "陨星锤",
+      "english": "Meteor Hammer",
+      "cost": 2750,
+      "antique": false,
+      "requiresOffer": true,
+      "icon": "assets/items/meteor_hammer.png",
+      "recipes": [
+        {
+          "scrollCost": 300,
+          "components": [
+            {
+              "id": "item_kaya",
+              "quantity": 1
+            },
+            {
+              "id": "item_crown",
+              "quantity": 1
+            }
+          ]
+        }
+      ]
+    },
     "item_mithril_hammer": {
       "name": "秘银锤",
       "english": "Mithril Hammer",
@@ -4728,7 +5084,7 @@
       ]
     },
     "item_necronomicon_3": {
-      "name": "死灵书 3 级",
+      "name": "死灵书",
       "english": "Necronomicon",
       "cost": 5200,
       "antique": false,
@@ -4772,7 +5128,7 @@
       "cost": 505,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/null_talisman.png",
+      "icon": "assets/items/null_talisman.png",
       "recipes": [
         {
           "scrollCost": 210,
@@ -5397,7 +5753,7 @@
       "cost": 4000,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/sange_and_yasha.png",
+      "icon": "assets/items/sange_and_yasha.png",
       "recipes": [
         {
           "scrollCost": 0,
@@ -5682,6 +6038,29 @@
       "requiresOffer": false,
       "icon": "assets/antique-items/staff_of_wizardry.png",
       "recipes": []
+    },
+    "item_starforge": {
+      "name": "锻星炉",
+      "english": "Starforge",
+      "cost": 6000,
+      "antique": false,
+      "requiresOffer": true,
+      "icon": "assets/items/starforge.png",
+      "recipes": [
+        {
+          "scrollCost": 450,
+          "components": [
+            {
+              "id": "item_meteor_hammer",
+              "quantity": 1
+            },
+            {
+              "id": "item_ultimate_orb",
+              "quantity": 1
+            }
+          ]
+        }
+      ]
     },
     "item_stonework_pendant": {
       "name": "石制坠饰",
@@ -6092,7 +6471,7 @@
       "cost": 505,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/wraith_band.png",
+      "icon": "assets/items/wraith_band.png",
       "recipes": [
         {
           "scrollCost": 210,
@@ -6138,7 +6517,7 @@
       "cost": 4000,
       "antique": false,
       "requiresOffer": true,
-      "icon": "assets/antique-items/yasha_and_kaya.png",
+      "icon": "assets/items/yasha_and_kaya.png",
       "recipes": [
         {
           "scrollCost": 0,
@@ -6190,7 +6569,7 @@
       "name": "斯莱瑞克之心",
       "english": "Slyrak's Heart",
       "icon": "assets/relics/eldwurms_heart.png",
-      "description": "击杀20个敌人后变身为远程攻击的龙，持续15秒。 变为巨龙时获得35移动速度，300攻击距离和150技能施法距离。另外你的攻击会对275范围内的敌人造成50%溅射伤害。"
+      "description": "击杀20个敌人后变身为远程攻击的龙，持续15秒。\n\n变为巨龙时获得35移动速度，300攻击距离和150技能施法距离。另外你的攻击会对275范围内的敌人造成35%溅射伤害。"
     },
     "item_dark_carnival_relic_oyo_malt_draught": {
       "name": "奥尤社麦芽生啤",
@@ -6214,7 +6593,7 @@
       "name": "基本法则之线",
       "english": "Fundamental Threads",
       "icon": "assets/relics/tether.png",
-      "description": "自动连接 600 范围内最近的 1 名友方英雄，双方均获得 8% 移速。你恢复生命或魔法时，连接目标也获得该恢复量的 60%。 相距超过 1000 时断开连接。"
+      "description": "自动与600距离内最近的1名友方英雄建立羁绊，为双方提供8%移动速度加成。你回复生命或魔法时，羁绊单位会获得回复量的40%。\n\n与友方单位的距离超过1000时，羁绊会断开。"
     },
     "item_dark_carnival_relic_gummy_vitamin": {
       "name": "维生素软糖",
@@ -6292,7 +6671,7 @@
       "name": "斯洛姆哨声",
       "english": "Slom Whistle",
       "icon": "assets/relics/wild_raptors.png",
-      "description": "获得2只环绕你飞行的猛禽,它们会俯冲攻击附近的敌人，造成5 + 50%自身力量值的伤害，并将其缠绕0.8秒。"
+      "description": "获得2只环绕你飞行的猛禽，它们会俯冲攻击附近的敌人，造成5 + 60%自身力量值的伤害，并将其缠绕0.8秒。"
     },
     "item_dark_carnival_relic_holy_persuasion": {
       "name": "爱由莎的吊坠",
@@ -6460,13 +6839,13 @@
       "name": "针叶铁蒺藜",
       "english": "Conifer Caltrops",
       "icon": "assets/relics/conifer_caltrops.png",
-      "description": "急速奔逃激活时立即种下一棵树，此后每移动 300 距离再种下一棵。树立即对 500 范围内的一名敌人发射爆栗出击，弹射次数为原技能的 30%。"
+      "description": "密林奔走生效时会立刻种下一棵树，并且每行进400距离都会种下一棵。树木会立刻向附近500范围内的一个敌人发射爆栗出击，弹跳次数为爆栗出击的25%。"
     },
     "item_dark_carnival_relic_squirrel_scope": {
       "name": "松鼠瞄准镜",
       "english": "Squirrel Scope",
       "icon": "assets/relics/squirrel_scope.png",
-      "description": "一箭穿心可在 1 级学习，最高等级 +1。 用一箭穿心击杀队长会刷新其冷却，并永久获得 1% 技能增强，每关最多获得 3%。"
+      "description": "一箭穿心可在1级时学习，且最高等级+1。\n\n使用一箭穿心击杀敌方队长会刷新其冷却时间，并永久获得1%技能增强，每关最高为5%。"
     },
     "item_dark_carnival_relic_frosty_locket": {
       "name": "霜冻吊坠",
@@ -6478,7 +6857,7 @@
       "name": "微型冰屋",
       "english": "Miniature Igloo",
       "icon": "assets/relics/miniature_igloo.png",
-      "description": "冰封禁制的持续时间延长1秒，并且能以水晶室女或友军为目标。对友方的冰封禁制不会缠绕,，会治疗相当于其伤害30%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。"
+      "description": "冰封禁制的持续时间延长1秒，并且能以水晶室女或友军为目标。对友方的冰封禁制不会缠绕，会治疗相当于其伤害50%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。"
     },
     "item_dark_carnival_relic_pyrebrand": {
       "name": "焚火烙印",
@@ -6610,13 +6989,13 @@
       "name": "燃油阵列",
       "english": "Napalm Array",
       "icon": "assets/relics/napalm_array.png",
-      "description": "高射火炮前1次攻击的每发炮弹都会沿其路径留下火焰路径，持续4秒，每0.5秒对路径中的敌人造成等同于矮人直升机50%攻击力的伤害。"
+      "description": "高射火炮前1次攻击的每发炮弹都会沿其路径留下火焰路径，持续4秒，每0.5秒对路径中的敌人造成等同于矮人直升机40%攻击力的伤害。"
     },
     "item_dark_carnival_relic_wingmans_badge": {
       "name": "僚机徽章",
       "english": "Wingman's Badge",
       "icon": "assets/relics/wingmans_badge.png",
-      "description": "召唤飞弹可在1级时学习召，且最高等级+1。 每次召唤飞弹的攻击都会召唤1架僚机飞越战场，用火箭弹幕打击范围内的每个敌人。"
+      "description": "召唤飞弹可在1级时学习，且最高等级+1。\n\n每次召唤飞弹的攻击都会召唤2架僚机飞越战场，用火箭弹幕打击范围内的每个敌人。"
     },
     "item_dark_carnival_relic_dancing_dragon": {
       "name": "龙翼",
@@ -6844,7 +7223,7 @@
       "name": "月光箭羽",
       "english": "Moonlit Fletching",
       "icon": "assets/relics/moonlit_fletching.png",
-      "description": "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升2%。"
+      "description": "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升3%。"
     },
     "item_dark_carnival_relic_moonstrider_saddle": {
       "name": "月行者鞍座",
@@ -6910,7 +7289,7 @@
       "name": "狂暴旋翼",
       "english": "Raging Rotor",
       "icon": "assets/relics/raging_rotor.png",
-      "description": "反击螺旋可以主动激活，消耗50点魔法，没有冷却时间。2秒内激活技能5次会使斧王进入癫狂状态，他会起飞，并且每0.25秒自动释放一次反击螺旋，持续3秒。"
+      "description": "反击螺旋可以主动激活，消耗60点魔法。2秒内激活技能5次会使斧王进入癫狂状态，他会起飞，并且每0.25秒自动释放一次反击螺旋，持续3秒。"
     },
     "item_dark_carnival_relic_red_mist_war_drum": {
       "name": "血腥战旗",
@@ -6946,7 +7325,7 @@
       "name": "阿兹瑞斯的长矛",
       "english": "Azwraith's Spear",
       "icon": "assets/relics/juxtapose.png",
-      "description": "你的攻击有40%的几率制造一个幻象，该幻象会攻击你的目标，持续7秒。幻象造成60%的伤害，并承受300%的伤害。幻象有9%的几率制造持续时间减半的幻象。同一时间最多可存在6个幻象。"
+      "description": "你的攻击有40%的几率制造一个幻象，该幻象会攻击你的目标，持续7秒。幻象造成40%的伤害，并承受300%的伤害。幻象有9%的几率制造持续时间减半的幻象。同一时间最多可存在6个幻象。"
     },
     "item_dark_carnival_relic_unicycle": {
       "name": "独轮车",
@@ -7042,7 +7421,7 @@
       "name": "调谐核心",
       "english": "Attunement Core",
       "icon": "assets/relics/attunement_core.png",
-      "description": "风暴双雄不再具有任何惩罚，持续时间延长6秒。"
+      "description": "风暴双雄可在1级时学习，且最高等级+1。\n\n风暴双雄不再有任何惩罚，持续时间延长3秒。"
     },
     "item_dark_carnival_relic_dezun_charm": {
       "name": "德尊护符",
@@ -7150,19 +7529,19 @@
       "name": "命运之轮",
       "english": "Wheel of Fortune",
       "icon": "assets/relics/wheel_of_fortune.png",
-      "description": "气运之末拥有30%几率致命一击，对所有击中的敌人造成350%伤害。"
+      "description": "气运之末拥有30%几率致命一击，对所有击中的敌人造成400%伤害。"
     },
     "item_dark_carnival_relic_fatespinners_threads": {
       "name": "命运纺织者的丝线",
       "english": "Fatespinner's Threads",
       "icon": "assets/relics/fatespinners_threads.png",
-      "description": "命运敕令减免的伤害也会以200%减免数值作为魔法伤害反弹给该友军600范围内所有敌人。涤罪之焰的伤害会以平常伤害减免量进行反弹，而不是全额伤害。"
+      "description": "命运敕令减免的伤害也会以300%减免数值作为魔法伤害反弹给该友军700范围内所有敌人。涤罪之焰的伤害会以平常伤害减免量进行反弹，而不是全额伤害。"
     },
     "item_dark_carnival_relic_pyromancers_flint": {
       "name": "织焰者的火花",
       "english": "Flameweaver's Spark",
       "icon": "assets/relics/pyromancers_flint.png",
-      "description": "每当神谕者施放其他技能，还会施放100%威力的涤罪之焰。"
+      "description": "每当神谕者施放其他技能，还会施放75%威力的涤罪之焰。"
     },
     "item_dark_carnival_relic_false_prophets_manuscripts": {
       "name": "虚妄先知的手稿",
@@ -7180,7 +7559,7 @@
       "name": "神圣法衣",
       "english": "Sanctified Shroud",
       "icon": "assets/relics/sanctified_shroud.png",
-      "description": "致盲之光使其作用范围内的友军获得闪避，闪避几率等同于致盲之光丢失几率的100%。该状态的持续时间为致盲之光减益效果持续时间的200%。"
+      "description": "致盲之光使其作用范围内的友军获得护盾，抵挡等同于75%致盲之光丢失几率的所有伤害。护盾的持续时间为致盲之光减益效果持续时间的150%。"
     },
     "item_dark_carnival_relic_prayer_beads": {
       "name": "念珠",
@@ -7198,13 +7577,13 @@
       "name": "晴风细绳",
       "english": "Sunbreeze Twine",
       "icon": "assets/relics/sunbreeze_twine.png",
-      "description": "束缚击每击中一个目标（包括主目标），风行者都会获得12%伤害增强，持续7秒。非英雄单位和树木提供25%加成效果。"
+      "description": "束缚击每击中一个目标（包括主目标），风行者都会获得20%伤害增强，持续7秒。非英雄单位和树木提供10%加成效果。"
     },
     "item_dark_carnival_relic_behemoths_sinew": {
       "name": "巨兽之筋",
       "english": "Behemoth's Sinew",
       "icon": "assets/relics/behemoths_sinew.png",
-      "description": "强力击击杀的每个非英雄单位都会使强力击的伤害永久提升1点。 如果是菁英、队长或首领在强力击击中后4秒内阵亡，伤害永久提升5点。"
+      "description": "菁英、队长或首领被强力击击中3秒内阵亡会使强力击的伤害永久提升8点。"
     },
     "item_dark_carnival_relic_bladed_fletchettes": {
       "name": "带刃箭羽",
@@ -7216,7 +7595,7 @@
       "name": "散射棱镜",
       "english": "Scattering Prism",
       "icon": "assets/relics/scattering_prism.png",
-      "description": "集中火力不再需要施法目标，而是对风行者攻击距离 + 150范围内的随机敌人发动攻击。每秒发动固定次数的攻击，并且每4箭才会击中一次同个敌人。以英雄优先。 集中火力的持续时间减半。"
+      "description": "集中火力可以对自身施法来施放旋风，对她攻击距离 + 150范围内的随机敌人发动攻击，而非单个目标。旋风每秒发动固定次数的攻击，并且每4箭才会命中一次同个敌人，以英雄优先。\n\n旋风的持续时间为集中火力的75%。"
     },
     "item_dark_carnival_relic_boomstick": {
       "name": "猎枪",
@@ -7241,6 +7620,54 @@
       "english": "Colosseum",
       "icon": "assets/relics/colosseum.png",
       "description": "热血竞技场会升起2道同心圆墙。每道墙都有各自的长矛，而单位所处的每一道墙内获得的加成都会叠加。"
+    },
+    "item_dark_carnival_relic_gleaming_hammer": {
+      "name": "闪光重锤",
+      "english": "Gleaming Hammer",
+      "icon": "assets/relics/gleaming_hammer.png",
+      "description": "Solar Guardian can be learned at level 1.\n\nCelestial Hammer stays on the ground for 10 seconds, or until Dawnbreaker recalls it with Converge. While grounded, it radiates a Solar Guardian aura with 50% of Solar Guardian's radius, pulsing for 40% of Solar Guardian's damage and healing."
+    },
+    "item_dark_carnival_relic_sunward_armor": {
+      "name": "Sunward Armor",
+      "english": "Sunward Armor",
+      "icon": "assets/relics/sunward_armor.png",
+      "description": "When attacked, or when taking more than 100 spell damage, Dawnbreaker has a 17% chance to counter with a Starbreaker swipe. Luminosity's charged attack becomes a Starbreaker smash."
+    },
+    "item_dark_carnival_relic_pulsar_explosion": {
+      "name": "Pulsar Explosion",
+      "english": "Pulsar Explosion",
+      "icon": "assets/relics/pulsar_explosion.png",
+      "description": "Solar Guardian can be learned at level 1 and gains +1 max level.\n\nWhen Dawnbreaker lands with Solar Guardian, 8 Celestial Hammers fire in all directions. Each hammer stays on the ground for 1 second, then returns to Dawnbreaker, leaving a burning trail. Landing also fills Break of Dawn to max stacks and holds them for 8 seconds."
+    },
+    "item_dark_carnival_relic_solar_battery": {
+      "name": "太阳能电池",
+      "english": "Solar Battery",
+      "icon": "assets/relics/solar_battery.png",
+      "description": "Luminosity can be cast for 75 mana with a 15s cooldown. For 5 seconds, Dawnbreaker gains 100 attack speed and every attack is a powered-up Luminosity attack."
+    },
+    "item_dark_carnival_relic_bloated_bilesac": {
+      "name": "胆囊肿胀",
+      "english": "Bloated Bilesac",
+      "icon": "assets/relics/bloated_bilesac.png",
+      "description": "寰宇魔物阵亡时会爆炸，对冲击范围内所有敌人造成100%寰宇魔物冲击伤害和疯狂值。被击中的敌人减速100%，持续0.2秒。低阶魔物爆炸造成50%伤害、疯狂值和减速时间。"
+    },
+    "item_dark_carnival_relic_fertile_wraps": {
+      "name": "Fertile Wraps",
+      "english": "Fertile Wraps",
+      "icon": "assets/relics/fertile_wraps.png",
+      "description": "Enemies that die while under the effects of Eldritch Grasp have a 50% chance to spawn a Cosmic Horror. Requires Cosmic Horrors to be learned."
+    },
+    "item_dark_carnival_relic_curse_whistle": {
+      "name": "诅咒口哨",
+      "english": "Curse Whistle",
+      "icon": "assets/relics/curse_whistle.png",
+      "description": "被尖啸击中的友军会受到等同于尖啸伤害的治疗，并获得40%物理和魔法吸血，持续3秒。小贝在尖啸期间拥有吸血的增益效果。"
+    },
+    "item_dark_carnival_relic_engorgers_orb": {
+      "name": "鲸吞宝珠",
+      "english": "Engorger's Orb",
+      "icon": "assets/relics/engorgers_orb.png",
+      "description": "神嚎之沌可在1级时学习，且最大等级+1。\n\n神嚎之沌生效时，小贝在600距离内击杀的每个敌人会为剩余时间内的神嚎之沌提供+1作用范围加成，并且持续时间延长1/0.1秒（击杀队长/其他单位）。额外持续时间最高为200%基础持续时间。"
     }
   },
   "affixes": [
@@ -7303,10 +7730,10 @@
           "key": "acorn_shot_damage",
           "label": "额外伤害",
           "values": [
-            45,
-            75,
-            105,
-            145
+            60,
+            90,
+            120,
+            150
           ]
         },
         {
@@ -7460,10 +7887,10 @@
           "key": "total_damage",
           "label": "总伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -7607,10 +8034,10 @@
           "key": "duration",
           "label": "加成持续时间",
           "values": [
+            1.5,
             2,
             2.5,
-            3,
-            3.5
+            3
           ]
         }
       ],
@@ -7955,7 +8382,7 @@
           "key": "sharpshooter_damage_pct",
           "label": "一箭穿心伤害",
           "values": [
-            15,
+            20,
             25,
             30,
             35
@@ -8190,10 +8617,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -8684,10 +9111,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
@@ -8806,10 +9233,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -8952,10 +9379,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -9089,10 +9516,10 @@
           "key": "damage",
           "label": "全额伤害",
           "values": [
-            120,
-            180,
-            240,
-            300
+            175,
+            250,
+            325,
+            400
           ]
         }
       ],
@@ -9528,7 +9955,7 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
+        false,
         true,
         true,
         true
@@ -9538,8 +9965,8 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
+            0,
             1,
-            1.5,
             1.5,
             2
           ]
@@ -9989,20 +10416,20 @@
           "key": "shard_barrier_per_unit",
           "label": "每个单位提供护盾",
           "values": [
+            6,
             9,
             12,
-            15,
-            18
+            15
           ]
         },
         {
           "key": "shard_barrier_per_captain",
           "label": "每个队长提供护盾",
           "values": [
-            40,
-            60,
-            80,
-            100
+            30,
+            50,
+            70,
+            90
           ]
         }
       ],
@@ -10023,7 +10450,7 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
+        false,
         true,
         true,
         true
@@ -10033,10 +10460,10 @@
           "key": "shield_duration",
           "label": "护盾持续时间",
           "values": [
+            0,
             1,
             2,
-            3,
-            4
+            3
           ]
         }
       ],
@@ -10687,10 +11114,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -12002,10 +12429,10 @@
           "key": "buff_amplification",
           "label": "额外持续时间",
           "values": [
-            6,
-            9,
-            12,
-            15
+            4,
+            7,
+            10,
+            13
           ],
           "unit": "%"
         }
@@ -12047,10 +12474,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -12213,10 +12640,10 @@
           "key": "radius",
           "label": "作用范围",
           "values": [
+            25,
             50,
             75,
-            100,
-            125
+            100
           ]
         }
       ],
@@ -12257,10 +12684,10 @@
           "key": "total_ticks",
           "label": "践踏次数",
           "values": [
+            0,
             1,
             2,
-            3,
-            4
+            3
           ]
         }
       ],
@@ -12369,10 +12796,10 @@
           "key": "mana_cost_reduction",
           "label": "魔法消耗降低",
           "values": [
+            4,
             5,
             6,
-            7,
-            8
+            7
           ],
           "unit": "%"
         }
@@ -12404,10 +12831,10 @@
           "key": "damage_portion_pct",
           "label": "伤害回响",
           "values": [
+            4,
             5,
             6,
-            7,
-            8
+            7
           ],
           "unit": "%"
         }
@@ -12508,9 +12935,9 @@
           "label": "伤害",
           "values": [
             12,
-            18,
-            24,
-            30
+            20,
+            28,
+            36
           ]
         }
       ],
@@ -12541,10 +12968,10 @@
           "key": "heal_burst",
           "label": "治疗",
           "values": [
-            15,
+            12,
             20,
-            25,
-            30
+            28,
+            36
           ]
         }
       ],
@@ -12575,10 +13002,10 @@
           "key": "movespeed_bonus_burst",
           "label": "移动速度",
           "values": [
-            6,
-            8,
-            10,
-            12
+            5,
+            7,
+            9,
+            11
           ],
           "unit": "%"
         }
@@ -12645,10 +13072,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -12811,10 +13238,10 @@
           "key": "impact_damage",
           "label": "撞击伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -12957,10 +13384,10 @@
           "key": "damage",
           "label": "每次射击基础伤害",
           "values": [
-            16,
-            24,
-            32,
-            40
+            20,
+            30,
+            40,
+            50
           ]
         },
         {
@@ -13124,10 +13551,10 @@
           "key": "burn_damage",
           "label": "每秒烧灼",
           "values": [
-            20,
-            30,
-            40,
-            50
+            35,
+            50,
+            65,
+            80
           ]
         }
       ],
@@ -13358,10 +13785,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -13514,10 +13941,10 @@
           "key": "arrow_bonus_damage",
           "label": "最大额外伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -13930,10 +14357,10 @@
           "key": "dragon_slave_damage",
           "label": "伤害",
           "values": [
-            60,
-            90,
-            120,
-            150
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -14086,10 +14513,10 @@
           "key": "light_strike_array_damage",
           "label": "伤害",
           "values": [
-            50,
-            75,
             100,
-            125
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -14457,7 +14884,7 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
+        false,
         true,
         true,
         true
@@ -14467,10 +14894,10 @@
           "key": "flame_cloak_duration",
           "label": "持续时间",
           "values": [
+            0,
             1,
             2,
-            3,
-            4
+            3
           ]
         }
       ],
@@ -14501,10 +14928,10 @@
           "key": "spell_amp",
           "label": "技能增强",
           "values": [
-            6,
-            8,
-            10,
-            12
+            3,
+            5,
+            7,
+            9
           ],
           "unit": "%"
         },
@@ -14582,10 +15009,10 @@
           "key": "nova_damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            185,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -14885,20 +15312,20 @@
           "key": "base_mana_regen",
           "label": "魔法恢复",
           "values": [
-            0.5,
-            0.75,
             1,
-            1.25
+            1.25,
+            1.5,
+            1.75
           ]
         },
         {
           "key": "mana_amount",
           "label": "魔法回复",
           "values": [
-            50,
-            75,
             100,
-            125
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -15209,10 +15636,10 @@
           "key": "shrapnel_damage",
           "label": "伤害",
           "values": [
-            16,
-            24,
-            32,
-            40
+            20,
+            35,
+            50,
+            65
           ]
         }
       ],
@@ -15580,10 +16007,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            150,
-            225,
-            300,
-            375
+            175,
+            250,
+            325,
+            400
           ]
         }
       ],
@@ -15658,20 +16085,20 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            50,
             100,
             150,
-            200
+            200,
+            250
           ]
         },
         {
           "key": "knockback_distance",
           "label": "击退距离",
           "values": [
-            50,
             100,
             150,
-            200
+            200,
+            250
           ]
         }
       ],
@@ -15702,20 +16129,20 @@
           "key": "radius",
           "label": "作用范围",
           "values": [
-            25,
             50,
             75,
-            100
+            100,
+            125
           ]
         },
         {
           "key": "slow",
           "label": "移动速度减缓",
           "values": [
-            5,
             10,
             15,
-            20
+            20,
+            25
           ],
           "unit": "%"
         },
@@ -15723,9 +16150,9 @@
           "key": "debuff_duration",
           "label": "减速持续时间",
           "values": [
-            0.5,
-            1,
+            1.25,
             1.5,
+            1.75,
             2
           ]
         }
@@ -16045,10 +16472,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            60,
-            90,
+            80,
             120,
-            150
+            160,
+            200
           ]
         }
       ],
@@ -16338,19 +16765,19 @@
           "label": "飞行伤害",
           "values": [
             80,
-            100,
             120,
-            140
+            160,
+            200
           ]
         },
         {
           "key": "damage_per_second",
           "label": "每秒造成伤害",
           "values": [
-            50,
+            40,
             60,
-            70,
-            80
+            80,
+            100
           ]
         }
       ],
@@ -16415,10 +16842,10 @@
           "key": "damage_per_second",
           "label": "每秒伤害",
           "values": [
-            40,
-            50,
-            60,
-            70
+            24,
+            36,
+            48,
+            60
           ]
         },
         {
@@ -16547,10 +16974,10 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            45,
-            85,
+            75,
+            100,
             125,
-            165
+            150
           ]
         }
       ],
@@ -16581,10 +17008,10 @@
           "key": "rockets_per_second",
           "label": "每秒发射导弹数",
           "values": [
-            3,
             4,
             5,
-            6
+            6,
+            7
           ]
         }
       ],
@@ -16704,10 +17131,10 @@
           "key": "damage_amp_duration",
           "label": "伤害加深持续时间",
           "values": [
-            1,
+            1.5,
             2,
-            3,
-            4
+            2.5,
+            3
           ]
         }
       ],
@@ -16738,10 +17165,10 @@
           "key": "hit_damage",
           "label": "伤害",
           "values": [
-            110,
-            205,
-            300,
-            395
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -17051,10 +17478,10 @@
           "key": "damage",
           "label": "导弹伤害",
           "values": [
-            150,
             200,
-            250,
-            300
+            275,
+            350,
+            425
           ]
         }
       ],
@@ -17266,20 +17693,20 @@
           "key": "axe_damage",
           "label": "飞斧伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -18186,10 +18613,10 @@
           "key": "torrent_damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -18343,10 +18770,10 @@
           "key": "damage_bonus",
           "label": "攻击力加成",
           "values": [
-            35,
-            55,
-            75,
-            95
+            40,
+            70,
+            100,
+            130
           ]
         },
         {
@@ -18524,10 +18951,10 @@
           "key": "return_damage",
           "label": "返回伤害",
           "values": [
-            75,
-            125,
-            175,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -18603,10 +19030,10 @@
           "key": "AbilityDamage",
           "label": "技能伤害",
           "values": [
-            150,
-            225,
-            300,
-            375
+            160,
+            240,
+            320,
+            400
           ]
         }
       ],
@@ -18829,7 +19256,7 @@
       "tiers": [
         false,
         false,
-        true,
+        false,
         true
       ],
       "stats": [
@@ -18839,8 +19266,8 @@
           "values": [
             0,
             0,
-            1,
-            2
+            0,
+            1
           ]
         }
       ],
@@ -18871,10 +19298,10 @@
           "key": "cannon_ball_damage_pct",
           "label": "炮弹伤害",
           "values": [
+            10,
+            15,
             20,
-            25,
-            30,
-            35
+            25
           ],
           "unit": "%"
         },
@@ -18883,9 +19310,9 @@
           "label": "炮击轮数",
           "values": [
             0,
+            0,
             1,
-            2,
-            3
+            2
           ]
         }
       ],
@@ -18950,9 +19377,9 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            50,
             75,
             100,
+            125,
             150
           ]
         }
@@ -18984,10 +19411,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            175,
+            225,
+            275
           ]
         }
       ],
@@ -19130,10 +19557,10 @@
           "key": "damage_per_second",
           "label": "每秒伤害",
           "values": [
-            20,
-            30,
-            40,
-            50
+            24,
+            36,
+            48,
+            60
           ]
         }
       ],
@@ -19645,9 +20072,9 @@
           "label": "伤害上限",
           "values": [
             100,
-            150,
-            200,
-            250
+            175,
+            250,
+            325
           ]
         }
       ],
@@ -20081,9 +20508,9 @@
           "label": "伤害",
           "values": [
             40,
-            60,
-            80,
-            100
+            70,
+            100,
+            130
           ]
         }
       ],
@@ -20116,8 +20543,8 @@
           "values": [
             50,
             75,
-            125,
-            150
+            100,
+            125
           ]
         }
       ],
@@ -20746,10 +21173,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -21181,10 +21608,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21215,10 +21642,10 @@
           "key": "freeze_damage",
           "label": "冷却伤害（冰）",
           "values": [
-            7,
-            14,
-            21,
-            28
+            8,
+            16,
+            24,
+            32
           ]
         },
         {
@@ -21269,10 +21696,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21314,10 +21741,10 @@
           "key": "health_regen",
           "label": "生命恢复（冰）",
           "values": [
-            2,
             4,
             6,
-            8
+            8,
+            10
           ]
         }
       ],
@@ -21358,10 +21785,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21392,10 +21819,10 @@
           "key": "base_damage",
           "label": "基础伤害",
           "values": [
-            20,
-            40,
-            60,
-            80
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
@@ -21446,10 +21873,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21481,29 +21908,29 @@
           "label": "每个击中单位恢复魔法",
           "values": [
             2,
+            3,
             4,
-            6,
-            8
+            5
           ]
         },
         {
           "key": "mana_restore_per_captain",
           "label": "每个击中队长恢复魔法",
           "values": [
-            15,
-            25,
-            35,
-            45
+            20,
+            30,
+            40,
+            50
           ]
         },
         {
           "key": "damage",
           "label": "伤害（雷）",
           "values": [
-            25,
-            50,
-            75,
-            100
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -21534,10 +21961,10 @@
           "key": "area_of_effect",
           "label": "范围",
           "values": [
-            45,
-            85,
+            100,
             125,
-            165
+            150,
+            175
           ]
         }
       ],
@@ -21578,10 +22005,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21612,10 +22039,10 @@
           "key": "bonus_attack_speed",
           "label": "攻击速度提升（雷）",
           "values": [
-            15,
-            25,
-            35,
-            45
+            16,
+            24,
+            32,
+            40
           ]
         },
         {
@@ -21666,10 +22093,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21700,10 +22127,10 @@
           "key": "burn_dps",
           "label": "每秒烧灼伤害（火）",
           "values": [
-            7,
-            14,
-            21,
-            28
+            8,
+            16,
+            32,
+            40
           ]
         },
         {
@@ -21754,10 +22181,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21842,10 +22269,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21876,20 +22303,20 @@
           "key": "spirit_damage",
           "label": "攻击力（火）",
           "values": [
-            9,
-            17,
-            25,
-            33
+            16,
+            24,
+            32,
+            40
           ]
         },
         {
           "key": "spirit_hp",
           "label": "生命值（冰）",
           "values": [
-            90,
-            170,
-            250,
-            330
+            200,
+            300,
+            400,
+            500
           ]
         }
       ],
@@ -21930,10 +22357,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -21964,20 +22391,20 @@
           "key": "damage_per_second",
           "label": "每秒伤害（火）",
           "values": [
-            9,
-            17,
-            25,
-            33
+            16,
+            24,
+            32,
+            40
           ]
         },
         {
           "key": "duration",
           "label": "持续时间（冰）",
           "values": [
-            0.45,
-            0.85,
-            1.25,
-            1.65
+            2.5,
+            3,
+            3.5,
+            4
           ]
         }
       ],
@@ -22018,10 +22445,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
             8,
-            10
+            12,
+            16,
+            20
           ]
         }
       ],
@@ -22052,20 +22479,20 @@
           "key": "damage",
           "label": "伤害（火）",
           "values": [
-            35,
-            70,
-            105,
-            140
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
           "key": "knockback_duration",
           "label": "击退持续时间（冰）",
           "values": [
-            0.2,
-            0.35,
-            0.5,
-            0.65
+            0.4,
+            0.6,
+            0.8,
+            1
           ]
         }
       ],
@@ -22263,10 +22690,10 @@
           "key": "impact_damage",
           "label": "撞击伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
@@ -22743,10 +23170,10 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            50,
-            75,
-            100,
-            125
+            20,
+            40,
+            60,
+            80
           ]
         },
         {
@@ -22754,9 +23181,9 @@
           "label": "伤害",
           "values": [
             100,
+            150,
             200,
-            300,
-            400
+            250
           ]
         }
       ],
@@ -22821,10 +23248,10 @@
           "key": "damage",
           "label": "每秒伤害",
           "values": [
-            6,
-            9,
-            12,
-            15
+            16,
+            24,
+            32,
+            40
           ]
         }
       ],
@@ -23080,10 +23507,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            30,
-            45,
             60,
-            75
+            90,
+            120,
+            150
           ]
         }
       ],
@@ -23382,10 +23809,10 @@
           "key": "armor_change",
           "label": "每次叠加改变护甲",
           "values": [
+            0.2,
+            0.3,
             0.4,
-            0.6,
-            0.8,
-            1
+            0.5
           ]
         }
       ],
@@ -23416,10 +23843,10 @@
           "key": "movement_speed",
           "label": "冲刺移速加成",
           "values": [
-            50,
-            75,
             100,
-            125
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -23528,10 +23955,10 @@
           "key": "movement_speed",
           "label": "移动速度提升",
           "values": [
-            3,
-            4,
-            5,
-            6
+            6,
+            8,
+            10,
+            12
           ],
           "unit": "%"
         }
@@ -23563,10 +23990,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
-            1,
-            1.5,
             2,
-            2.5
+            2.5,
+            3,
+            3.5
           ]
         }
       ],
@@ -23813,10 +24240,10 @@
           "key": "damage",
           "label": "额外攻击力",
           "values": [
-            50,
-            75,
-            100,
-            125
+            150,
+            200,
+            250,
+            300
           ]
         }
       ],
@@ -24084,20 +24511,20 @@
           "key": "shock_radius",
           "label": "作用范围",
           "values": [
-            40,
-            60,
-            80,
-            100
+            50,
+            75,
+            100,
+            125
           ]
         },
         {
           "key": "hop_distance",
           "label": "跳跃距离",
           "values": [
-            40,
-            60,
-            80,
-            100
+            50,
+            75,
+            100,
+            125
           ]
         },
         {
@@ -24139,10 +24566,10 @@
           "key": "AbilityDamage",
           "label": "技能伤害",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -24286,10 +24713,10 @@
           "key": "damage_per_stack",
           "label": "每次攻击伤害",
           "values": [
-            3,
-            4,
-            5,
-            6
+            8,
+            10,
+            12,
+            14
           ]
         }
       ],
@@ -24310,7 +24737,7 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        false,
+        true,
         true,
         true,
         true
@@ -24320,10 +24747,10 @@
           "key": "max_swipe_stack",
           "label": "最大叠加层数",
           "values": [
-            0,
             1,
-            1,
-            2
+            2,
+            3,
+            4
           ]
         }
       ],
@@ -24467,10 +24894,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
-            0.25,
-            0.5,
-            0.75,
-            1
+            0.6,
+            0.9,
+            1.2,
+            1.5
           ]
         }
       ],
@@ -24725,7 +25152,7 @@
       "isInnate": true,
       "tiers": [
         false,
-        true,
+        false,
         true,
         true
       ],
@@ -24735,9 +25162,9 @@
           "label": "神符数量",
           "values": [
             0,
+            0,
             1,
-            2,
-            3
+            2
           ]
         }
       ],
@@ -24768,10 +25195,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
-            1,
-            2,
+            1.5,
             3,
-            4
+            4.5,
+            6
           ]
         }
       ],
@@ -24802,10 +25229,10 @@
           "key": "damage_per_second",
           "label": "每秒伤害/治疗",
           "values": [
-            10,
             20,
             30,
-            40
+            40,
+            50
           ]
         }
       ],
@@ -24914,10 +25341,10 @@
           "key": "attack_speed_bonus",
           "label": "攻击速度加成",
           "values": [
-            15,
-            30,
-            45,
-            60
+            20,
+            40,
+            60,
+            80
           ]
         }
       ],
@@ -24948,10 +25375,10 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            40,
-            80,
-            120,
-            160
+            50,
+            75,
+            100,
+            125
           ]
         }
       ],
@@ -25060,10 +25487,10 @@
           "key": "spark_damage_base",
           "label": "额外伤害",
           "values": [
-            40,
-            80,
-            120,
-            160
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -25094,10 +25521,10 @@
           "key": "damage_radius",
           "label": "幽魂攻击作用范围",
           "values": [
-            40,
-            80,
+            60,
+            90,
             120,
-            160
+            150
           ]
         }
       ],
@@ -25230,7 +25657,7 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
+        false,
         true,
         true,
         true
@@ -25240,10 +25667,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
-            2,
-            4,
-            6,
-            8
+            0,
+            3,
+            5,
+            7
           ]
         }
       ],
@@ -25274,9 +25701,9 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            5,
-            10,
-            15,
+            8,
+            12,
+            16,
             20
           ]
         },
@@ -25518,10 +25945,10 @@
           "key": "damage_reduction_pct",
           "label": "攻击力/技能伤害降低",
           "values": [
-            6,
-            9,
-            12,
-            15
+            1,
+            2,
+            3,
+            4
           ],
           "unit": "%"
         }
@@ -25665,10 +26092,10 @@
           "key": "damage",
           "label": "攻击力",
           "values": [
-            90,
-            135,
-            180,
-            225
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -25699,20 +26126,20 @@
           "key": "heal_per_second",
           "label": "每秒治疗量",
           "values": [
-            5,
-            10,
-            15,
-            20
+            12,
+            16,
+            20,
+            24
           ]
         },
         {
           "key": "total_heal_tooltip",
           "label": "治疗生命值总量",
           "values": [
-            50,
-            100,
-            150,
-            200
+            120,
+            160,
+            200,
+            240
           ]
         }
       ],
@@ -25822,9 +26249,9 @@
           "label": "持续时间",
           "values": [
             1,
+            1.5,
             2,
-            3,
-            4
+            2.5
           ]
         }
       ],
@@ -25855,10 +26282,10 @@
           "key": "heal_amp_pct",
           "label": "结算治疗增强",
           "values": [
-            15,
+            20,
             30,
-            45,
-            60
+            40,
+            50
           ],
           "unit": "%"
         }
@@ -25978,10 +26405,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
+            0.5,
             1,
-            2,
-            3,
-            4
+            1.5,
+            2
           ]
         },
         {
@@ -26066,10 +26493,10 @@
           "key": "total_damage",
           "label": "最高伤害",
           "values": [
-            80,
-            120,
             160,
-            200
+            240,
+            320,
+            400
           ]
         }
       ],
@@ -26100,10 +26527,10 @@
           "key": "range",
           "label": "距离",
           "values": [
-            150,
-            225,
+            200,
             300,
-            375
+            400,
+            500
           ]
         }
       ],
@@ -26149,41 +26576,6 @@
             8,
             10
           ]
-        }
-      ],
-      "description": ""
-    },
-    {
-      "id": "item_dark_carnival_affix_keeper_of_the_light_blinding_light_miss_rate",
-      "name": "落空概率",
-      "category": "hero",
-      "hero": "keeper_of_the_light",
-      "target": "致盲之光",
-      "targetKeys": [
-        "keeper_of_the_light_blinding_light"
-      ],
-      "targetEnglish": "Blinding Light",
-      "availability": "",
-      "pool": "standard",
-      "dropDisabled": false,
-      "isInnate": false,
-      "tiers": [
-        true,
-        true,
-        true,
-        true
-      ],
-      "stats": [
-        {
-          "key": "miss_rate",
-          "label": "落空概率",
-          "values": [
-            10,
-            15,
-            20,
-            25
-          ],
-          "unit": "%"
         }
       ],
       "description": ""
@@ -26325,10 +26717,10 @@
           "key": "mana_restore",
           "label": "魔法回复",
           "values": [
-            40,
-            60,
-            80,
-            100
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -26461,10 +26853,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
+            4,
+            6,
             8,
-            12,
-            16,
-            20
+            10
           ]
         }
       ],
@@ -26608,10 +27000,10 @@
           "key": "wisp_damage",
           "label": "伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -26721,10 +27113,10 @@
           "key": "duration",
           "label": "持续时间",
           "values": [
-            0.25,
             0.5,
             0.75,
-            1
+            1,
+            1.25
           ]
         }
       ],
@@ -26766,9 +27158,9 @@
           "key": "max_movespeed",
           "label": "最大移动速度",
           "values": [
-            25,
-            50,
-            75,
+            40,
+            60,
+            80,
             100
           ]
         }
@@ -26800,10 +27192,10 @@
           "key": "stun_duration",
           "label": "束缚时间",
           "values": [
-            0.5,
-            0.75,
-            1,
-            1.25
+            0.8,
+            1.2,
+            1.6,
+            2
           ]
         }
       ],
@@ -26958,9 +27350,9 @@
           "label": "弩箭宽度",
           "values": [
             10,
-            15,
             20,
-            25
+            30,
+            40
           ]
         },
         {
@@ -27089,10 +27481,10 @@
           "key": "movespeed_bonus_pct",
           "label": "移动速度加成",
           "values": [
-            5,
             10,
             15,
-            20
+            20,
+            25
           ],
           "unit": "%"
         }
@@ -27124,10 +27516,10 @@
           "key": "AbilityDuration",
           "label": "持续时间",
           "values": [
-            0.4,
-            0.6,
-            0.8,
-            1
+            0.75,
+            1,
+            1.25,
+            1.5
           ]
         }
       ],
@@ -27272,9 +27664,9 @@
           "label": "DURATION",
           "values": [
             2,
+            3,
             4,
-            6,
-            8
+            5
           ]
         }
       ],
@@ -27383,10 +27775,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            50,
-            75,
             100,
-            125
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -27417,10 +27809,10 @@
           "key": "stun_duration",
           "label": "眩晕时间",
           "values": [
-            0.2,
-            0.3,
             0.4,
-            0.5
+            0.6,
+            0.8,
+            1
           ]
         }
       ],
@@ -27529,10 +27921,10 @@
           "key": "crit_mult",
           "label": "致命一击伤害",
           "values": [
-            20,
-            30,
             40,
-            50
+            60,
+            80,
+            100
           ],
           "unit": "%"
         }
@@ -27676,10 +28068,10 @@
           "key": "physical_damage_reduction",
           "label": "正面伤害降低",
           "values": [
+            2,
+            3,
             4,
-            6,
-            8,
-            10
+            5
           ],
           "unit": "%"
         },
@@ -27687,10 +28079,10 @@
           "key": "physical_damage_reduction_side",
           "label": "侧面伤害降低",
           "values": [
+            1,
             2,
             3,
-            4,
-            5
+            4
           ],
           "unit": "%"
         }
@@ -27722,10 +28114,10 @@
           "key": "redirect_speed_penatly",
           "label": "开启后移速损失",
           "values": [
-            -4,
-            -8,
-            -12,
-            -16
+            -3,
+            -6,
+            -9,
+            -12
           ],
           "unit": "%"
         }
@@ -27791,10 +28183,10 @@
           "key": "regen_pct_per_unit",
           "label": "每个单位提供生命恢复",
           "values": [
+            0.5,
             1,
-            2,
-            3,
-            4
+            1.5,
+            2
           ],
           "unit": "%"
         },
@@ -27802,10 +28194,10 @@
           "key": "regen_pct_per_captain",
           "label": "每个队长提供生命恢复",
           "values": [
+            2.5,
             5,
-            10,
-            15,
-            20
+            7.5,
+            10
           ],
           "unit": "%"
         },
@@ -27813,10 +28205,10 @@
           "key": "regen_pct_per_boss",
           "label": "每个首领提供生命恢复",
           "values": [
+            5,
             10,
-            20,
-            30,
-            40
+            15,
+            20
           ],
           "unit": "%"
         }
@@ -27848,44 +28240,10 @@
           "key": "spear_damage",
           "label": "战矛伤害",
           "values": [
-            40,
-            60,
             80,
-            100
-          ]
-        }
-      ],
-      "description": ""
-    },
-    {
-      "id": "item_dark_carnival_affix_mars_arena_of_blood_dc_duration",
-      "name": "持续时间",
-      "category": "hero",
-      "hero": "mars",
-      "target": "热血竞技场",
-      "targetKeys": [
-        "mars_arena_of_blood_dc"
-      ],
-      "targetEnglish": "Arena Of Blood",
-      "availability": "",
-      "pool": "standard",
-      "dropDisabled": false,
-      "isInnate": false,
-      "tiers": [
-        true,
-        true,
-        true,
-        true
-      ],
-      "stats": [
-        {
-          "key": "duration",
-          "label": "持续时间",
-          "values": [
-            0.5,
-            0.75,
-            1,
-            1.25
+            120,
+            160,
+            200
           ]
         }
       ],
@@ -27916,10 +28274,10 @@
           "key": "health_regen",
           "label": "友军生命恢复",
           "values": [
-            20,
-            30,
             40,
-            50
+            60,
+            80,
+            100
           ]
         }
       ],
@@ -28032,40 +28390,6 @@
             20,
             25,
             30
-          ]
-        }
-      ],
-      "description": ""
-    },
-    {
-      "id": "item_dark_carnival_affix_mars_spear_dc_max_impale_captains",
-      "name": "最多刺中队长数量",
-      "category": "hero",
-      "hero": "mars",
-      "target": "战神迅矛",
-      "targetKeys": [
-        "mars_spear_dc"
-      ],
-      "targetEnglish": "Spear of Mars",
-      "availability": "魔晶强化池",
-      "pool": "shard",
-      "dropDisabled": false,
-      "isInnate": false,
-      "tiers": [
-        false,
-        false,
-        true,
-        true
-      ],
-      "stats": [
-        {
-          "key": "max_impale_captains",
-          "label": "最多刺中队长数量",
-          "values": [
-            0,
-            0,
-            1,
-            1
           ]
         }
       ],
@@ -28492,8 +28816,8 @@
           "values": [
             0,
             0,
-            4,
-            5
+            2,
+            3
           ]
         }
       ],
@@ -28697,8 +29021,8 @@
           "values": [
             0,
             0,
-            -8,
-            -10
+            8,
+            10
           ],
           "unit": "%"
         },
@@ -29123,8 +29447,8 @@
           "values": [
             0,
             0,
-            10,
-            15
+            5,
+            10
           ],
           "unit": "%"
         },
@@ -29134,8 +29458,8 @@
           "values": [
             0,
             0,
-            0.5,
-            0.75
+            0.25,
+            0.5
           ]
         },
         {
@@ -29795,8 +30119,8 @@
           "values": [
             0,
             0,
-            15,
-            20
+            30,
+            60
           ],
           "unit": "%"
         }
@@ -30859,7 +31183,7 @@
       "tiers": [
         false,
         false,
-        false,
+        true,
         true
       ],
       "stats": [
@@ -30869,8 +31193,8 @@
           "values": [
             0,
             0,
-            0,
-            10
+            10,
+            20
           ],
           "unit": "%"
         },
@@ -30914,8 +31238,8 @@
           "values": [
             0,
             0,
-            8,
-            10
+            10,
+            20
           ],
           "unit": "%"
         },
@@ -30925,8 +31249,8 @@
           "values": [
             0,
             0,
-            15,
-            20
+            30,
+            60
           ]
         }
       ],
@@ -31378,7 +31702,7 @@
           "values": [
             0,
             0,
-            16,
+            10,
             20
           ]
         },
@@ -31388,8 +31712,8 @@
           "values": [
             0,
             0,
-            15,
-            20
+            13,
+            25
           ],
           "unit": "%"
         }
@@ -31468,8 +31792,8 @@
           "values": [
             0,
             0,
-            20,
-            30
+            25,
+            50
           ],
           "unit": "%"
         }
@@ -31513,8 +31837,8 @@
           "values": [
             0,
             0,
-            15,
-            30
+            25,
+            50
           ],
           "unit": "%"
         },
@@ -32080,8 +32404,8 @@
           "values": [
             0,
             0,
-            7,
-            10
+            3,
+            5
           ],
           "unit": "%"
         },
@@ -32091,8 +32415,8 @@
           "values": [
             0,
             0,
-            15,
-            20
+            5,
+            10
           ],
           "unit": "%"
         }
@@ -32136,8 +32460,8 @@
           "values": [
             0,
             0,
-            8,
-            10
+            12,
+            15
           ]
         }
       ],
@@ -32642,8 +32966,8 @@
           "values": [
             0,
             0,
-            25,
-            50
+            20,
+            40
           ],
           "unit": "%"
         },
@@ -32653,8 +32977,8 @@
           "values": [
             0,
             0,
-            1.5,
-            3
+            1,
+            2
           ]
         },
         {
@@ -32663,8 +32987,8 @@
           "values": [
             0,
             0,
-            1,
-            2
+            0,
+            1
           ]
         }
       ],
@@ -33081,8 +33405,8 @@
           "values": [
             0,
             0,
-            2,
-            3
+            1,
+            2
           ]
         }
       ],
@@ -33240,8 +33564,8 @@
           "values": [
             0,
             0,
-            50,
-            100
+            250,
+            500
           ]
         }
       ],
@@ -33793,8 +34117,8 @@
           "values": [
             0,
             0,
-            20,
-            30
+            25,
+            50
           ],
           "unit": "%"
         }
@@ -34609,8 +34933,8 @@
           "values": [
             0,
             0,
-            1,
-            2
+            2,
+            3
           ],
           "unit": "%"
         }
@@ -36772,8 +37096,8 @@
           "values": [
             0,
             0,
-            8,
-            12
+            6,
+            9
           ]
         }
       ],
@@ -37010,7 +37334,7 @@
       "isInnate": false,
       "tiers": [
         false,
-        false,
+        true,
         true,
         true
       ],
@@ -37020,9 +37344,9 @@
           "label": "致命一击伤害",
           "values": [
             0,
-            0,
-            100,
-            150
+            75,
+            125,
+            175
           ],
           "unit": "%"
         }
@@ -37045,7 +37369,7 @@
       "isInnate": false,
       "tiers": [
         false,
-        false,
+        true,
         true,
         true
       ],
@@ -37055,9 +37379,9 @@
           "label": "反弹伤害",
           "values": [
             0,
-            0,
-            35,
-            50
+            50,
+            75,
+            100
           ],
           "unit": "%"
         }
@@ -37080,7 +37404,7 @@
       "isInnate": false,
       "tiers": [
         false,
-        false,
+        true,
         true,
         true
       ],
@@ -37090,9 +37414,9 @@
           "label": "涤罪之焰威力",
           "values": [
             0,
-            0,
-            40,
-            60
+            15,
+            25,
+            35
           ],
           "unit": "%"
         }
@@ -37238,41 +37562,6 @@
       "description": ""
     },
     {
-      "id": "item_dark_carnival_affix_relic_wizards_staff_health_restoration_pct",
-      "name": "生命回复",
-      "category": "souvenir",
-      "hero": "",
-      "target": "巫师法杖",
-      "targetKeys": [
-        "item_dark_carnival_relic_wizards_staff"
-      ],
-      "targetEnglish": "Wizard's Staff",
-      "availability": "",
-      "pool": "souvenir",
-      "dropDisabled": false,
-      "isInnate": false,
-      "tiers": [
-        false,
-        false,
-        true,
-        true
-      ],
-      "stats": [
-        {
-          "key": "health_restoration_pct",
-          "label": "生命回复",
-          "values": [
-            0,
-            0,
-            12,
-            15
-          ],
-          "unit": "%"
-        }
-      ],
-      "description": ""
-    },
-    {
       "id": "item_dark_carnival_affix_relic_sunbreeze_twine_buff_duration",
       "name": "效果持续时间",
       "category": "souvenir",
@@ -37299,8 +37588,8 @@
           "values": [
             0,
             0,
-            3,
-            4
+            2,
+            3
           ]
         }
       ],
@@ -37321,8 +37610,8 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        false,
-        false,
+        true,
+        true,
         true,
         true
       ],
@@ -37331,10 +37620,10 @@
           "key": "damage_per_marked_kill",
           "label": "每次击杀非小兵提升伤害",
           "values": [
-            0,
-            0,
+            2,
             4,
-            5
+            6,
+            8
           ]
         }
       ],
@@ -37355,8 +37644,8 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        false,
-        false,
+        true,
+        true,
         true,
         true
       ],
@@ -37365,10 +37654,10 @@
           "key": "attack_damage_pct",
           "label": "攻击伤害",
           "values": [
-            0,
-            0,
-            30,
-            40
+            15,
+            25,
+            35,
+            45
           ],
           "unit": "%"
         }
@@ -37424,8 +37713,8 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
-        true,
+        false,
+        false,
         true,
         true
       ],
@@ -37434,8 +37723,8 @@
           "key": "explosion_damage_pct",
           "label": "基于迅矛伤害的爆炸伤害",
           "values": [
-            25,
-            50,
+            0,
+            0,
             75,
             100
           ],
@@ -37493,8 +37782,8 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
-        true,
+        false,
+        false,
         true,
         true
       ],
@@ -37503,8 +37792,8 @@
           "key": "scepter_bonus_damage",
           "label": "士兵额外伤害",
           "values": [
-            25,
-            50,
+            0,
+            0,
             75,
             100
           ]
@@ -37527,9 +37816,9 @@
       "dropDisabled": false,
       "isInnate": false,
       "tiers": [
-        true,
-        true,
-        true,
+        false,
+        false,
+        false,
         true
       ],
       "stats": [
@@ -37537,10 +37826,10 @@
           "key": "ring_count",
           "label": "盾墙数量",
           "values": [
-            1,
-            1,
-            2,
-            2
+            0,
+            0,
+            0,
+            1
           ]
         }
       ],
@@ -37577,7 +37866,7 @@
           "key": "movement_speed_penalty",
           "label": "移动速度损失",
           "values": [
-            25
+            15
           ]
         }
       ],
@@ -37614,7 +37903,7 @@
           "key": "health_pct_penalty",
           "label": "最大生命值损失",
           "values": [
-            15
+            10
           ],
           "unit": "%"
         }
@@ -37653,7 +37942,7 @@
           "key": "aoe_penalty",
           "label": "作用范围损失",
           "values": [
-            45
+            30
           ]
         }
       ],
@@ -37683,14 +37972,14 @@
           "key": "aoe_bonus",
           "label": "作用范围",
           "values": [
-            60
+            65
           ]
         },
         {
           "key": "cooldown_penalty_pct",
           "label": "冷却时间增加",
           "values": [
-            11
+            8
           ],
           "unit": "%"
         }
@@ -38197,6 +38486,2360 @@
       ],
       "description": "+15% 魔法抗性",
       "eventNpc": "闪闪"
+    },
+    {
+      "id": "item_dark_carnival_affix_invoker_forge_spirit_spirit_count",
+      "name": "精灵数量（冰） / 精灵数量（火）",
+      "category": "hero",
+      "hero": "invoker",
+      "target": "熔炉精灵",
+      "targetKeys": [
+        "invoker_forge_spirit"
+      ],
+      "targetEnglish": "Forge Spirit",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "stats": [
+        {
+          "key": "extra_spirit_count_quas",
+          "label": "精灵数量（冰）",
+          "values": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "extra_spirit_count_exort",
+          "label": "精灵数量（火）",
+          "values": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_spirit_breaker_greater_bash_debuff_immune_bonus_damage_pct",
+      "name": "对减益免疫的额外伤害",
+      "category": "hero",
+      "hero": "spirit_breaker",
+      "target": "巨力重击",
+      "targetKeys": [
+        "spirit_breaker_greater_bash_dc"
+      ],
+      "targetEnglish": "Greater Bash",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "debuff_immune_bonus_damage_pct",
+          "label": "对减益免疫的额外伤害",
+          "values": [
+            10,
+            15,
+            20,
+            25
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_keeper_of_the_light_blinding_light_damage",
+      "name": "伤害",
+      "category": "hero",
+      "hero": "keeper_of_the_light",
+      "target": "致盲之光",
+      "targetKeys": [
+        "keeper_of_the_light_blinding_light"
+      ],
+      "targetEnglish": "Blinding Light",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "damage",
+          "label": "伤害",
+          "values": [
+            100,
+            150,
+            200,
+            250
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_fire_wreath_damage",
+      "name": "挥击/撞击额外伤害 / 撞击额外伤害",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "星破天惊",
+      "targetKeys": [
+        "dawnbreaker_fire_wreath"
+      ],
+      "targetEnglish": "Starbreaker",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "swipe_damage",
+          "label": "挥击/撞击额外伤害",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "smash_damage",
+          "label": "撞击额外伤害",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_fire_wreath_radius_stun",
+      "name": "挥击/撞击范围 / 撞击范围 / 撞击眩晕时间",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "星破天惊",
+      "targetKeys": [
+        "dawnbreaker_fire_wreath"
+      ],
+      "targetEnglish": "Starbreaker",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "swipe_radius",
+          "label": "挥击/撞击范围",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "smash_radius",
+          "label": "撞击范围",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "smash_stun_duration",
+          "label": "撞击眩晕时间",
+          "values": [
+            0.2,
+            0.3,
+            0.4,
+            0.5
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_fire_wreath_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "星破天惊",
+      "targetKeys": [
+        "dawnbreaker_fire_wreath"
+      ],
+      "targetEnglish": "Starbreaker",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_fire_wreath_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "星破天惊",
+      "targetKeys": [
+        "dawnbreaker_fire_wreath"
+      ],
+      "targetEnglish": "Starbreaker",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_celestial_hammer_damage",
+      "name": "战锤伤害 / 炽烈之径每秒烧灼 / 炽烈之径持续时间",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "上界重锤",
+      "targetKeys": [
+        "dawnbreaker_celestial_hammer"
+      ],
+      "targetEnglish": "Celestial Hammer",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "hammer_damage",
+          "label": "战锤伤害",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "burn_damage",
+          "label": "炽烈之径每秒烧灼",
+          "values": [
+            16,
+            24,
+            32,
+            40
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "flare_debuff_duration",
+          "label": "炽烈之径持续时间",
+          "values": [
+            0.5,
+            0.75,
+            1,
+            1.25
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_celestial_hammer_range_radius",
+      "name": "施法距离 / 炽烈之径作用范围",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "上界重锤",
+      "targetKeys": [
+        "dawnbreaker_celestial_hammer"
+      ],
+      "targetEnglish": "Celestial Hammer",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "range",
+          "label": "施法距离",
+          "values": [
+            150,
+            225,
+            300,
+            375
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "flare_radius",
+          "label": "炽烈之径作用范围",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_celestial_hammer_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "上界重锤",
+      "targetKeys": [
+        "dawnbreaker_celestial_hammer"
+      ],
+      "targetEnglish": "Celestial Hammer",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_celestial_hammer_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "上界重锤",
+      "targetKeys": [
+        "dawnbreaker_celestial_hammer"
+      ],
+      "targetEnglish": "Celestial Hammer",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_luminosity_heal",
+      "name": "来自队长的治疗 / 来自单位的治疗 / 治疗作用范围",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "熠熠生辉",
+      "targetKeys": [
+        "dawnbreaker_luminosity_dc"
+      ],
+      "targetEnglish": "Luminosity",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "heal_pct",
+          "label": "来自队长的治疗",
+          "values": [
+            4,
+            8,
+            12,
+            16
+          ],
+          "unit": "%",
+          "plus": false
+        },
+        {
+          "key": "heal_pct_from_units",
+          "label": "来自单位的治疗",
+          "values": [
+            2,
+            4,
+            6,
+            8
+          ],
+          "unit": "%",
+          "plus": false
+        },
+        {
+          "key": "heal_radius",
+          "label": "治疗作用范围",
+          "values": [
+            100,
+            150,
+            200,
+            250
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_luminosity_bonus_damage",
+      "name": "致命一击伤害",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "熠熠生辉",
+      "targetKeys": [
+        "dawnbreaker_luminosity_dc"
+      ],
+      "targetEnglish": "Luminosity",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "bonus_damage",
+          "label": "致命一击伤害",
+          "values": [
+            20,
+            30,
+            40,
+            50
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_luminosity_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "熠熠生辉",
+      "targetKeys": [
+        "dawnbreaker_luminosity_dc"
+      ],
+      "targetEnglish": "Luminosity",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_break_of_dawn_damage",
+      "name": "每层伤害加成",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "辰星破晓",
+      "targetKeys": [
+        "dawnbreaker_break_of_dawn_dc"
+      ],
+      "targetEnglish": "Break of Dawn",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": true,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "dmg_pct_per_stack",
+          "label": "每层伤害加成",
+          "values": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_solar_guardian_pulse",
+      "name": "每次脉冲治疗 / 每次脉冲伤害",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "天光现世",
+      "targetKeys": [
+        "dawnbreaker_solar_guardian"
+      ],
+      "targetEnglish": "Solar Guardian",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "base_heal",
+          "label": "每次脉冲治疗",
+          "values": [
+            45,
+            50,
+            65,
+            80
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "base_damage",
+          "label": "每次脉冲伤害",
+          "values": [
+            30,
+            40,
+            50,
+            60
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_solar_guardian_radius_landing",
+      "name": "落地作用范围 / 落地眩晕时间 / 落地伤害",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "天光现世",
+      "targetKeys": [
+        "dawnbreaker_solar_guardian"
+      ],
+      "targetEnglish": "Solar Guardian",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "radius",
+          "label": "落地作用范围",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "land_stun_duration",
+          "label": "落地眩晕时间",
+          "values": [
+            0.2,
+            0.3,
+            0.4,
+            0.5
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "land_damage",
+          "label": "落地伤害",
+          "values": [
+            40,
+            60,
+            80,
+            100
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_solar_guardian_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "天光现世",
+      "targetKeys": [
+        "dawnbreaker_solar_guardian"
+      ],
+      "targetEnglish": "Solar Guardian",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_solar_guardian_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "天光现世",
+      "targetKeys": [
+        "dawnbreaker_solar_guardian"
+      ],
+      "targetEnglish": "Solar Guardian",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_dawnbreaker_solar_guardian_scepter_aura_duration",
+      "name": "神杖升级光环持续时间",
+      "category": "hero",
+      "hero": "dawnbreaker",
+      "target": "天光现世",
+      "targetKeys": [
+        "dawnbreaker_solar_guardian"
+      ],
+      "targetEnglish": "Solar Guardian",
+      "availability": "神杖强化池",
+      "pool": "scepter",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "scepter_aura_duration",
+          "label": "神杖升级光环持续时间",
+          "values": [
+            1,
+            1.5,
+            2,
+            2.5
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_cosmic_horrors_impact",
+      "name": "冲击伤害 / 作用范围 / 缠绕持续时间",
+      "category": "hero",
+      "hero": "bex",
+      "target": "寰宇魔物",
+      "targetKeys": [
+        "bex_cosmic_horrors"
+      ],
+      "targetEnglish": "Cosmic Horrors",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "impact_damage",
+          "label": "冲击伤害",
+          "values": [
+            80,
+            120,
+            160,
+            200
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "impact_radius",
+          "label": "作用范围",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "root_duration",
+          "label": "缠绕持续时间",
+          "values": [
+            0.6,
+            0.8,
+            1,
+            1.2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_cosmic_horrors_horror_stats",
+      "name": "魔物生命值 / 魔物攻击力 / 魔物移动速度",
+      "category": "hero",
+      "hero": "bex",
+      "target": "寰宇魔物",
+      "targetKeys": [
+        "bex_cosmic_horrors"
+      ],
+      "targetEnglish": "Cosmic Horrors",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "horror_health",
+          "label": "魔物生命值",
+          "values": [
+            80,
+            120,
+            160,
+            200
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "horror_damage_tooltip",
+          "label": "魔物攻击力",
+          "values": [
+            15,
+            20,
+            25,
+            30
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "horror_damage_min",
+          "label": "魔物最小攻击力",
+          "values": [
+            15,
+            20,
+            25,
+            30
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "horror_damage_max",
+          "label": "魔物最大攻击力",
+          "values": [
+            15,
+            20,
+            25,
+            30
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "horror_speed",
+          "label": "魔物移动速度",
+          "values": [
+            20,
+            30,
+            40,
+            50
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_cosmic_horrors_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "bex",
+      "target": "寰宇魔物",
+      "targetKeys": [
+        "bex_cosmic_horrors"
+      ],
+      "targetEnglish": "Cosmic Horrors",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_cosmic_horrors_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "bex",
+      "target": "寰宇魔物",
+      "targetKeys": [
+        "bex_cosmic_horrors"
+      ],
+      "targetEnglish": "Cosmic Horrors",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_eldritch_grasp_damage",
+      "name": "每秒伤害 / 拉拽伤害",
+      "category": "hero",
+      "hero": "bex",
+      "target": "邪异之握",
+      "targetKeys": [
+        "bex_eldritch_grasp"
+      ],
+      "targetEnglish": "Eldritch Grasp",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "damage_per_second",
+          "label": "每秒伤害",
+          "values": [
+            10,
+            15,
+            20,
+            25
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "pull_damage",
+          "label": "拉拽伤害",
+          "values": [
+            80,
+            120,
+            160,
+            200
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_eldritch_grasp_radius_slow_snap",
+      "name": "作用范围 / 抓取范围 / 移动速度减缓 / 拉断距离",
+      "category": "hero",
+      "hero": "bex",
+      "target": "邪异之握",
+      "targetKeys": [
+        "bex_eldritch_grasp"
+      ],
+      "targetEnglish": "Eldritch Grasp",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "tentacle_range",
+          "label": "作用范围",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "latch_range",
+          "label": "抓取范围",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "slow_pct",
+          "label": "移动速度减缓",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "%",
+          "plus": false
+        },
+        {
+          "key": "pull_break_distance",
+          "label": "拉断距离",
+          "values": [
+            50,
+            175,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_eldritch_grasp_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "bex",
+      "target": "邪异之握",
+      "targetKeys": [
+        "bex_eldritch_grasp"
+      ],
+      "targetEnglish": "Eldritch Grasp",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_eldritch_grasp_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "bex",
+      "target": "邪异之握",
+      "targetKeys": [
+        "bex_eldritch_grasp"
+      ],
+      "targetEnglish": "Eldritch Grasp",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_shriek_damage_instances",
+      "name": "每次伤害 / 伤害次数",
+      "category": "hero",
+      "hero": "bex",
+      "target": "舒格斯尖啸",
+      "targetKeys": [
+        "bex_shriek"
+      ],
+      "targetEnglish": "Shriek of Shuggoth",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "damage",
+          "label": "每次伤害",
+          "values": [
+            12,
+            18,
+            24,
+            30
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "projectile_count",
+          "label": "伤害次数",
+          "values": [
+            4,
+            5,
+            6,
+            7
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_shriek_radius",
+      "name": "作用范围 / 神嚎之沌作用范围",
+      "category": "hero",
+      "hero": "bex",
+      "target": "舒格斯尖啸",
+      "targetKeys": [
+        "bex_shriek"
+      ],
+      "targetEnglish": "Shriek of Shuggoth",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "projectile_width_end",
+          "label": "作用范围",
+          "values": [
+            30,
+            60,
+            90,
+            120
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "radial_blast_radius",
+          "label": "神嚎之沌作用范围",
+          "values": [
+            30,
+            60,
+            90,
+            120
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_shriek_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "bex",
+      "target": "舒格斯尖啸",
+      "targetKeys": [
+        "bex_shriek"
+      ],
+      "targetEnglish": "Shriek of Shuggoth",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_shriek_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "bex",
+      "target": "舒格斯尖啸",
+      "targetKeys": [
+        "bex_shriek"
+      ],
+      "targetEnglish": "Shriek of Shuggoth",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_howling_mass_duration_barrier",
+      "name": "持续时间 / 护盾",
+      "category": "hero",
+      "hero": "bex",
+      "target": "神嚎之沌",
+      "targetKeys": [
+        "bex_howling_mass"
+      ],
+      "targetEnglish": "The Howling Mass",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "duration",
+          "label": "持续时间",
+          "values": [
+            1,
+            1.5,
+            2,
+            2.5
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "shield_base",
+          "label": "护盾",
+          "values": [
+            300,
+            400,
+            500,
+            600
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_howling_mass_damage",
+      "name": "每秒伤害 / 伤害范围 / 伤害",
+      "category": "hero",
+      "hero": "bex",
+      "target": "神嚎之沌 / 鲸吞",
+      "targetKeys": [
+        "bex_howling_mass",
+        "bex_engorge"
+      ],
+      "targetEnglish": "The Howling Mass / Engorge",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "damage_per_second",
+          "label": "每秒伤害",
+          "values": [
+            35,
+            50,
+            65,
+            80
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "damage_radius",
+          "label": "伤害范围",
+          "values": [
+            50,
+            75,
+            100,
+            125
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "engorge_damage",
+          "label": "伤害",
+          "values": [
+            100,
+            150,
+            200,
+            250
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_howling_mass_AbilityCooldown_AbilityManaCost",
+      "name": "冷却时间 / 魔法消耗",
+      "category": "hero",
+      "hero": "bex",
+      "target": "神嚎之沌 / 鲸吞",
+      "targetKeys": [
+        "bex_howling_mass",
+        "bex_engorge"
+      ],
+      "targetEnglish": "The Howling Mass / Engorge",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityCooldown",
+          "label": "冷却时间",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "AbilityManaCost",
+          "label": "魔法消耗",
+          "values": [
+            4,
+            6,
+            8,
+            10
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_howling_mass_level",
+      "name": "额外等级",
+      "category": "hero",
+      "hero": "bex",
+      "target": "神嚎之沌",
+      "targetKeys": [
+        "bex_howling_mass"
+      ],
+      "targetEnglish": "The Howling Mass",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "stats": [
+        {
+          "key": "additional_levels",
+          "label": "额外等级",
+          "values": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_howling_mass_horror_release_threshold",
+      "name": "魔物释放阈值",
+      "category": "hero",
+      "hero": "bex",
+      "target": "神嚎之沌",
+      "targetKeys": [
+        "bex_howling_mass"
+      ],
+      "targetEnglish": "The Howling Mass",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "horror_release_threshold",
+          "label": "魔物释放阈值",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_madness_damage",
+      "name": "额外魔法伤害 / 额外爆发伤害",
+      "category": "hero",
+      "hero": "bex",
+      "target": "疯狂之渊",
+      "targetKeys": [
+        "bex_madness"
+      ],
+      "targetEnglish": "Mouth of Madness",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": true,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "bonus_magic_damage",
+          "label": "额外魔法伤害",
+          "values": [
+            20,
+            30,
+            40,
+            50
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "absolute_no_cc_damage",
+          "label": "额外爆发伤害",
+          "values": [
+            80,
+            120,
+            160,
+            200
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_tendril_damage_attack_rate",
+      "name": "伤害 / 攻击频率",
+      "category": "hero",
+      "hero": "bex",
+      "target": "彼端触须",
+      "targetKeys": [
+        "bex_tendril"
+      ],
+      "targetEnglish": "Tendril from Beyond",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "damage",
+          "label": "伤害",
+          "values": [
+            100,
+            150,
+            200,
+            250
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "attack_rate_tooltip",
+          "label": "攻击频率",
+          "values": [
+            8,
+            12,
+            16,
+            20
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_bex_tendril_attack_range_slow",
+      "name": "攻击距离 / 减速持续时间",
+      "category": "hero",
+      "hero": "bex",
+      "target": "彼端触须",
+      "targetKeys": [
+        "bex_tendril"
+      ],
+      "targetEnglish": "Tendril from Beyond",
+      "availability": "",
+      "pool": "standard",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "attack_range",
+          "label": "攻击距离",
+          "values": [
+            75,
+            125,
+            175,
+            200
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "slow_duration",
+          "label": "减速持续时间",
+          "values": [
+            0.2,
+            0.3,
+            0.4,
+            0.5
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_resounding_gong_duration_attack_speed_damage",
+      "name": "混乱持续时间 / 混乱攻击速度 / 混乱伤害",
+      "category": "souvenir",
+      "hero": "",
+      "target": "布鲁冯特之金辉光环",
+      "targetKeys": [
+        "item_dark_carnival_relic_resounding_gong"
+      ],
+      "targetEnglish": "Buluphont's Aureal Halo",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "confusion_duration_pct",
+          "label": "混乱持续时间",
+          "values": [
+            0,
+            0,
+            25,
+            50
+          ],
+          "unit": "%",
+          "plus": false
+        },
+        {
+          "key": "confusion_attack_speed",
+          "label": "混乱攻击速度",
+          "values": [
+            0,
+            0,
+            30,
+            50
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "confusion_damage_pct",
+          "label": "混乱伤害",
+          "values": [
+            0,
+            0,
+            10,
+            15
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_wizards_staff_empower_pct",
+      "name": "每次施法伤害和范围",
+      "category": "souvenir",
+      "hero": "",
+      "target": "巫师法杖",
+      "targetKeys": [
+        "item_dark_carnival_relic_wizards_staff"
+      ],
+      "targetEnglish": "Wizard's Staff",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "empower_pct",
+          "label": "每次施法伤害和范围",
+          "values": [
+            0,
+            0,
+            40,
+            50
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_wizards_staff_empower_duration",
+      "name": "增强持续时间",
+      "category": "souvenir",
+      "hero": "",
+      "target": "巫师法杖",
+      "targetKeys": [
+        "item_dark_carnival_relic_wizards_staff"
+      ],
+      "targetEnglish": "Wizard's Staff",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "empower_duration",
+          "label": "增强持续时间",
+          "values": [
+            0,
+            0,
+            2,
+            3
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_gleaming_hammer_solar_guardian_pct",
+      "name": "天光现世威力",
+      "category": "souvenir",
+      "hero": "",
+      "target": "闪光重锤",
+      "targetKeys": [
+        "item_dark_carnival_relic_gleaming_hammer"
+      ],
+      "targetEnglish": "Gleaming Hammer",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "solar_guardian_pct",
+          "label": "天光现世威力",
+          "values": [
+            0,
+            0,
+            20,
+            40
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_pulsar_explosion_break_of_dawn_duration",
+      "name": "辰星破晓持续时间",
+      "category": "souvenir",
+      "hero": "",
+      "target": "Pulsar Explosion",
+      "targetKeys": [
+        "item_dark_carnival_relic_pulsar_explosion"
+      ],
+      "targetEnglish": "Pulsar Explosion",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "break_of_dawn_duration",
+          "label": "辰星破晓持续时间",
+          "values": [
+            0,
+            0,
+            4,
+            6
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_solar_battery_bonuses",
+      "name": "持续时间 / 攻击速度加成",
+      "category": "souvenir",
+      "hero": "",
+      "target": "太阳能电池",
+      "targetKeys": [
+        "item_dark_carnival_relic_solar_battery"
+      ],
+      "targetEnglish": "Solar Battery",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "duration",
+          "label": "持续时间",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        },
+        {
+          "key": "attack_speed",
+          "label": "攻击速度加成",
+          "values": [
+            0,
+            0,
+            40,
+            60
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_sunward_armor_counter_chance",
+      "name": "反击几率",
+      "category": "souvenir",
+      "hero": "",
+      "target": "Sunward Armor",
+      "targetKeys": [
+        "item_dark_carnival_relic_sunward_armor"
+      ],
+      "targetEnglish": "Sunward Armor",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "counter_chance",
+          "label": "反击几率",
+          "values": [
+            4,
+            8,
+            12,
+            16
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_bloated_bilesac_impact_pct",
+      "name": "冲击伤害和疯狂值 / 减速持续时间",
+      "category": "souvenir",
+      "hero": "",
+      "target": "胆囊肿胀",
+      "targetKeys": [
+        "item_dark_carnival_relic_bloated_bilesac"
+      ],
+      "targetEnglish": "Bloated Bilesac",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "impact_pct",
+          "label": "冲击伤害和疯狂值",
+          "values": [
+            0,
+            0,
+            10,
+            20
+          ],
+          "unit": "%",
+          "plus": false
+        },
+        {
+          "key": "slow_duration",
+          "label": "减速持续时间",
+          "values": [
+            0,
+            0,
+            0.1,
+            0.2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_fertile_wraps_spawn_chance",
+      "name": "魔物生成几率",
+      "category": "souvenir",
+      "hero": "",
+      "target": "Fertile Wraps",
+      "targetKeys": [
+        "item_dark_carnival_relic_fertile_wraps"
+      ],
+      "targetEnglish": "Fertile Wraps",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "spawn_chance",
+          "label": "魔物生成几率",
+          "values": [
+            0,
+            0,
+            10,
+            20
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_curse_whistle_lifesteal_pct",
+      "name": "物理和魔法吸血",
+      "category": "souvenir",
+      "hero": "",
+      "target": "诅咒口哨",
+      "targetKeys": [
+        "item_dark_carnival_relic_curse_whistle"
+      ],
+      "targetEnglish": "Curse Whistle",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "lifesteal_pct",
+          "label": "物理和魔法吸血",
+          "values": [
+            0,
+            0,
+            5,
+            10
+          ],
+          "unit": "%",
+          "plus": false
+        }
+      ],
+      "description": ""
+    },
+    {
+      "id": "item_dark_carnival_affix_relic_engorgers_orb_aoe_per_kill",
+      "name": "每次击杀提供作用范围",
+      "category": "souvenir",
+      "hero": "",
+      "target": "鲸吞宝珠",
+      "targetKeys": [
+        "item_dark_carnival_relic_engorgers_orb"
+      ],
+      "targetEnglish": "Engorger's Orb",
+      "availability": "",
+      "pool": "souvenir",
+      "dropDisabled": false,
+      "isInnate": false,
+      "tiers": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "stats": [
+        {
+          "key": "aoe_per_kill",
+          "label": "每次击杀提供作用范围",
+          "values": [
+            0,
+            0,
+            1,
+            2
+          ],
+          "unit": "",
+          "plus": false
+        }
+      ],
+      "description": ""
     }
   ]
 }
