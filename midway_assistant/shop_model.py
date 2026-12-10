@@ -12,6 +12,9 @@ from typing import Any, NamedTuple
 import numpy as np
 
 
+MAX_PREORDER_ITEMS = 6
+
+
 @dataclass(frozen=True)
 class PurchasePlan:
     total_cost: int | None
@@ -21,6 +24,26 @@ class PurchasePlan:
     required_offers: dict[str, int]
     steps: list[tuple[str, str]]
     missing: dict[str, int]
+
+
+@dataclass(frozen=True)
+class PreorderEntry:
+    item: str
+    rank: int
+    completed: bool
+    missing_parts: tuple[str, ...]
+    plan: PurchasePlan
+
+
+@dataclass(frozen=True)
+class ShopPurchaseRecommendation:
+    item: str
+    rank: int
+    action: str
+    reason: str
+    primary_odds_delta: float
+    price: int | None
+    affordable: bool
 
 
 @dataclass(frozen=True)
@@ -150,6 +173,48 @@ def purchase_plan(
         steps=[(step.item, step.action) for step in plan.steps],
         missing=dict(missing),
     )
+
+
+def plan_preorder_queue(
+    data: Mapping[str, Any],
+    queue: Iterable[str],
+    inventory: Mapping[str, int],
+    *,
+    available: Iterable[str] | Mapping[str, int] | None = None,
+) -> tuple[PreorderEntry, ...]:
+    """Reserve inventory for each target in preorder order."""
+    if available is not None and not isinstance(available, Mapping):
+        available = tuple(available)
+    remaining = Counter(inventory)
+    entries = []
+    queued = set()
+    items = data["items"]
+    for item in queue:
+        if item in queued:
+            continue
+        queued.add(item)
+        completed = remaining[item] > 0
+        parts: dict[str, None] = {}
+        if completed:
+            remaining[item] -= 1
+            plan = PurchasePlan(
+                total_cost=0, purchases={}, used_inventory={item: 1}, scrolls={},
+                required_offers={}, steps=[(item, "use")], missing={},
+            )
+        else:
+            plan = purchase_plan(data, item, remaining, available=available)
+            parts.update((part, None) for part, action in plan.steps if part != item and action != "use")
+            if available and any(
+                part in available and items.get(part, {}).get("recipes") for part in plan.purchases
+            ):
+                # A ready-made offer can hide the route whose parts also appear in the shop.
+                expanded = purchase_plan(data, item, remaining)
+                parts.update((part, None) for part, action in expanded.steps if part != item and action != "use")
+            remaining.subtract(plan.used_inventory)
+        entries.append(PreorderEntry(item, len(entries) + 1, completed, tuple(parts), plan))
+        if len(entries) == MAX_PREORDER_ITEMS:
+            break
+    return tuple(entries)
 
 
 def _shop_stage(data: Mapping[str, Any], stage: int) -> Mapping[str, Any]:
@@ -328,3 +393,155 @@ def limited_offers(data: Mapping[str, Any], stage: int, gold: int) -> LimitedOff
     conditional = dict.fromkeys(prices, 1 / len(prices)) if prices else {}
     unconditional = {item: odds * classes["equipment"] for item, odds in conditional.items()}
     return LimitedOffers(classes, conditional, unconditional, prices)
+
+
+_RECOMMENDATION_ACTIONS = (
+    "primary_finish", "primary_seed", "secondary_finish", "secondary_part_safe", "secondary_part_pollutes",
+)
+
+
+def _missing_scroll_prices(
+    items: Mapping[str, Any], entries: Iterable[PreorderEntry], missing_parts: Mapping[str, Any],
+) -> dict[str, int | None]:
+    prices: dict[str, set[int | None]] = {}
+    for item in _component_pool(items, (entry.item for entry in entries)):
+        for recipe in items.get(item, {}).get("recipes", ()):
+            fee = recipe.get("scrollCost")
+            scroll = recipe_scroll_id(item, recipe)
+            if fee != 0 and scroll in missing_parts:
+                prices.setdefault(scroll, set()).add(fee)
+    return {scroll: next(iter(fees)) if len(fees) == 1 else None for scroll, fees in prices.items()}
+
+
+def recommend_shop_purchases(
+    data: Mapping[str, Any],
+    hero: str,
+    stage: int,
+    gold: int,
+    queue: Iterable[str],
+    inventory: Mapping[str, int],
+    *,
+    visible_shop_items: Iterable[str] = (),
+    shop_slots: int = 3,
+    seen: Iterable[str] = (),
+    skipped: Iterable[str] = (),
+    fixed: Iterable[str] = (),
+    manual: bool = False,
+    limited_prices: Mapping[str, int] | None = None,
+) -> tuple[ShopPurchaseRecommendation, ...]:
+    """Prioritize offers against the first unfinished preorder and estimate their effects."""
+    items = data["items"]
+    visible = tuple(dict.fromkeys(visible_shop_items))
+    discounts = limited_prices or {}
+    offer_prices = {}
+    for item in visible:
+        price = discounts.get(item, items.get(item, {}).get("cost"))
+        if price is not None:
+            offer_prices[item] = price
+    entries = plan_preorder_queue(data, queue, inventory, available=offer_prices)
+    unfinished = [entry for entry in entries if not entry.completed]
+    if not unfinished:
+        return ()
+    primary, *secondary = unfinished
+    targets = {entry.item: entry for entry in unfinished}
+    parts: dict[str, list[int]] = {}
+    for entry in unfinished:
+        for part in entry.missing_parts:
+            parts.setdefault(part, []).append(entry.rank)
+    scroll_prices = _missing_scroll_prices(items, unfinished, parts)
+    next_target = secondary[0].item if secondary else None
+    finishes = (primary.item, next_target) if next_target is not None else (primary.item,)
+    seed_parts = (
+        part for part in primary.missing_parts
+        if not part.startswith(("item_recipe_", "recipe_scroll"))
+    )
+    candidates = visible or tuple(dict.fromkeys((*finishes, *seed_parts)))
+    seen, skipped, fixed = tuple(seen), tuple(skipped), tuple(fixed)
+
+    def primary_odds(held: Mapping[str, int]) -> float:
+        weights = shop_weights(
+            data, hero, stage, gold, inventory=held, seen=seen, skipped=skipped, fixed=fixed, manual=manual,
+        )
+        return estimate_marginals(weights, slots=shop_slots, fixed=fixed, trials=3000, seed=0).get(primary.item, 0.0)
+
+    recommendations = []
+    baseline = None
+    for item in candidates:
+        simulated_item = item
+        if item == "recipe_scroll" and item not in parts and len(scroll_prices) == 1:
+            simulated_item = next(iter(scroll_prices))
+        target = targets.get(simulated_item)
+        part_ranks = parts.get(simulated_item, [])
+        if target is None and not part_ranks:
+            continue
+        if baseline is None:
+            baseline = primary_odds(inventory)
+        held = Counter(inventory)
+        held[simulated_item] += 1
+        delta = round(primary_odds(held) - baseline, 12)
+        safe = delta >= -0.005
+
+        price = discounts.get(item, items.get(item, {}).get("cost"))
+        if item not in discounts and price is None:
+            price = scroll_prices.get(simulated_item)
+        if not visible and target is not None and item not in discounts and target.plan.total_cost is not None:
+            price = target.plan.total_cost
+        affordable = price is not None and price <= gold
+
+        ranks = set(part_ranks)
+        if target is not None:
+            ranks.add(target.rank)
+        rank = min(ranks)
+        if target is primary:
+            action = "primary_finish"
+            focus_rank = primary.rank
+            reason = f"#{focus_rank} 主攻成品"
+        elif primary.rank in part_ranks and (visible or item != next_target):
+            action = "primary_seed"
+            focus_rank = primary.rank
+            reason = f"#{focus_rank} 缺件"
+        elif target is not None:
+            action = "secondary_finish" if safe else "secondary_part_pollutes"
+            focus_rank = target.rank
+            reason = f"#{focus_rank} {'顺延成品' if safe else '副目标成品'}"
+        else:
+            action = "secondary_part_safe" if safe else "secondary_part_pollutes"
+            focus_rank = rank
+            reason = f"#{focus_rank} {'可顺手补的缺件' if safe else '缺件'}"
+        if target is not None and action != "primary_seed":
+            if price is None:
+                reason += " · 待报价"
+            elif not affordable:
+                reason += f" · 差 {price - gold:,} 金"
+            elif visible:
+                reason += " · 可直接买"
+        if not visible:
+            reason = f"若刷到 · {reason}"
+        if simulated_item != item:
+            reason = f"需确认图纸归属 · {reason}"
+        ranks.discard(focus_rank)
+        if ranks:
+            reason += "，兼顾 " + "、".join(f"#{other}" for other in sorted(ranks))
+        change = f"{delta:+.1%}"
+        if action == "secondary_part_pollutes":
+            reason += f" · ⚠ 稀释 #{primary.rank} 刷出率 {change}，慎买"
+        elif action != "primary_finish":
+            if delta >= 0.002:
+                reason += f" · 拉高 #{primary.rank} 刷出率 {change}"
+            elif delta <= -0.002:
+                reason += f" · #{primary.rank} 刷出率 {change}"
+            elif action in ("secondary_finish", "secondary_part_safe"):
+                reason += f" · 不稀释 #{primary.rank}"
+        recommendations.append(ShopPurchaseRecommendation(item, rank, action, reason, delta, price, affordable))
+
+    if not visible:
+        seeds = sorted(
+            (rec for rec in recommendations if rec.action == "primary_seed"),
+            key=lambda rec: (-rec.primary_odds_delta, rec.item),
+        )
+        selected = {*finishes, *(rec.item for rec in seeds[:3])}
+        recommendations = [rec for rec in recommendations if rec.item in selected]
+    return tuple(sorted(recommendations, key=lambda rec: (
+        _RECOMMENDATION_ACTIONS.index(rec.action), rec.rank,
+        bool(visible) and not rec.affordable, -rec.primary_odds_delta, rec.item,
+    )))

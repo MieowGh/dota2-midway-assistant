@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from .augment_model import SKILL_POOLS, TIERS
+from .shop_model import MAX_PREORDER_ITEMS
 
 
 TEXT = "#fff4ed"
@@ -393,12 +394,19 @@ class _Grid(QWidget):
 
 
 class _Section(QWidget):
-    def __init__(self, title, card_width=None, card_height=None):
+    def __init__(self, title, card_width=None, card_height=None, *, heading_action=None):
         super().__init__()
         self.title = title
         body = _layout(self, spacing=8)
         self.heading = _label(title, PEACH, bold=True)
-        body.addWidget(self.heading)
+        if heading_action is None:
+            body.addWidget(self.heading)
+        else:
+            header = QWidget()
+            line = _layout(header, horizontal=True)
+            line.addWidget(self.heading, 1)
+            line.addWidget(heading_action)
+            body.addWidget(header)
         self.intro = QWidget()
         self.extra = _layout(self.intro, horizontal=True)
         body.addWidget(self.intro)
@@ -492,11 +500,12 @@ class _Equipment(QWidget):
         self.signature = None
         self.detail_key = None
         self.details = None
+        self.preorder_by_item = {}
         body = _layout(self)
         toolbar = QWidget()
         controls = _layout(toolbar, horizontal=True)
         self.filter = QComboBox()
-        self.filter.addItems(("全部装备", "已关注"))
+        self.filter.addItems(("全部装备", "已预购"))
         self.filter.currentIndexChanged.connect(self.refresh)
         controls.addWidget(self.filter)
         self.search = QLineEdit(placeholderText="搜索装备、古董或限时特惠")
@@ -511,7 +520,10 @@ class _Equipment(QWidget):
         body.addWidget(self.summary)
         self.scroll = _Scroll()
         body.addWidget(self.scroll, 1)
-        self.routes = _Section("关注路线", 268, 108)
+        self.preorder_clear = _button("清空预购", actions.clear_preorder_items, compact=True)
+        self.preorder = _Section("预购队列", 300, 98, heading_action=self.preorder_clear)
+        self.recommendations = _Section("优先级购买建议")
+        self.recommendations.hide()
         self.antique = _Section("古董池", 204, 72)
         self.regular = _Section("常规装备池", 204, 72)
         self.limited = _Section("限时特惠", 220, 72)
@@ -525,7 +537,7 @@ class _Equipment(QWidget):
             self.limited.extra.addWidget(chip)
             self.classes[key] = (name, chip)
         self.limited.extra.addStretch()
-        for section in (self.routes, self.antique, self.regular, self.limited):
+        for section in (self.preorder, self.recommendations, self.antique, self.regular, self.limited):
             self.scroll.body.addWidget(section)
 
     def refresh(self, *_):
@@ -533,12 +545,16 @@ class _Equipment(QWidget):
         self.manual.setChecked(state.manual_refresh)
         query = self.search.text().strip().casefold()
         watched_only = self.filter.currentIndex() == 1
-        watched, visible = frozenset(state.items_watched), frozenset(state.visible_items)
+        preorder = tuple(state.preorder_items)
+        entries = tuple(state.preorder_entries)
+        recommendations = tuple(state.purchase_recommendations)
+        visible = frozenset(state.visible_items)
+        buyable = state.preorder_buyable_items
         stage = state.current_stage or min(state.next_stage, len(state.stage_names))
         signature = (
             state.hero_key, stage, state.gold, state.manual_refresh, state.shop_slots,
             state.chances, state.limited, frozenset(state.inventory.items()),
-            watched, visible, query, watched_only,
+            preorder, entries, recommendations, visible, buyable, query, watched_only,
         )
         self.summary.setText(
             f"商店 {state.stage_names.get(stage, '—')}  ·  金币 {state.gold:,}  ·  槽位 {state.shop_slots}"
@@ -549,45 +565,70 @@ class _Equipment(QWidget):
         self.scroll.save_position()
         items = state.data["items"]
         hero = state.data["heroes"][state.hero_key]
-        antique_keys = set(hero["antique"])
+        self.preorder_by_item = {entry.item: entry for entry in entries}
 
         def matches(key):
             item = items.get(key)
             return item is not None and _matches(query, key, item["name"], item.get("english"))
 
-        route_keys = sorted((key for key in watched if matches(key)), key=state.item_name)
-        self.routes.replace(
-            [self._route(key, items[key], visible) for key in route_keys],
-            "点击装备卡可关注合成路线" if not watched else "没有符合条件的关注路线",
+        primary = next((entry for entry in entries if not entry.completed), None)
+        self.preorder.replace(
+            [self._preorder_card(entry, entry is primary, len(preorder), buyable) for entry in entries],
+            "点击装备卡加入预购队列",
+            show_count=False,
+        )
+        self.preorder.heading.setText(f"预购队列 · {len(preorder)}/{MAX_PREORDER_ITEMS}")
+        self.preorder_clear.setEnabled(bool(preorder))
+        self.recommendations.setVisible(primary is not None)
+        self.recommendations.replace(
+            [self._recommendation(rec) for rec in recommendations] if primary is not None else [],
+            "当前商店暂无可评估的预购装备或配件",
+            show_count=False,
         )
         limited = state.limited
         for key, (name, chip) in self.classes.items():
             odds = limited.class_probabilities.get(key, 0) if limited else 0
             chip.setText(f"{name} {odds:.0%}")
+        regular = hero["normal"]
+        if "item_mage_slayer" in items and "item_mage_slayer" not in regular:
+            regular = (*regular, "item_mage_slayer")
         pools = (
             (self.antique, hero["antique"]),
-            (self.regular, hero["normal"]),
+            (self.regular, regular),
             (self.limited, state.data["limited"]),
         )
+        full = len(preorder) >= MAX_PREORDER_ITEMS
         for section, keys in pools:
             section.replace([
-                self._item(key, items[key], key in watched, section is self.limited)
+                self._item(key, items[key], state.preorder_rank(key), full, section is self.limited)
                 for key in dict.fromkeys(keys)
-                if matches(key) and (not watched_only or key in watched)
+                if matches(key) and (not watched_only or key in self.preorder_by_item)
             ])
         self.scroll.restore_position()
         if self.details is not None and self.details.isVisible():
             self.details.update_text(state.item_name(self.detail_key), self._detail_text(self.detail_key))
 
-    def _item(self, key, item, watched, limited_pool):
+    def _item(self, key, item, rank, full, limited_pool):
         state = self.actions
+        watched = rank is not None
         card = _card("watched" if watched else "", partial(state.toggle_item, key))
-        card.setAccessibleName(("取消关注 " if watched else "关注 ") + item["name"])
+        if watched:
+            action = "点击移出预购"
+        elif full:
+            action = "预购队列已满"
+        else:
+            action = "点击加入预购"
+        card.setAccessibleName(f"{item['name']} · {action}")
         body = _layout(_tile_content(card), horizontal=True, margin=7)
         body.addWidget(_icon(self.icon, item.get("icon"), 56, 42))
         summary = QWidget()
         values = _layout(summary, spacing=2)
-        values.addWidget(_Title(item["name"], GOLD if watched else TEXT))
+        heading = QWidget()
+        title = _layout(heading, horizontal=True, spacing=3)
+        title.addWidget(_Title(item["name"], GOLD if watched else TEXT), 1)
+        if watched:
+            title.addWidget(_badge(f"#{rank}", GOLD))
+        values.addWidget(heading)
         if limited_pool:
             limited = state.limited
             price = limited.discounted_prices.get(key) if limited else None
@@ -596,7 +637,7 @@ class _Equipment(QWidget):
             meta = f"折扣价 {fee}  ·  单槽总体概率 {_percent(odds)}"
         else:
             odds = state.chances.get(key, 0)
-            price = state.plan(key).total_cost
+            price = self._item_plan(key).total_cost
             fee = _money(price) if price is not None else "待报价"
             meta = f"剩余费用 {fee}  ·  刷出概率 {_percent(odds)}"
         metrics = QWidget()
@@ -606,13 +647,14 @@ class _Equipment(QWidget):
         values.addWidget(metrics)
         body.addWidget(summary, 1)
 
-        card.setToolTip(f"{meta}\n\n{self._detail_text(key)}\n\n点击{'取消关注' if watched else '关注'}")
+        card.setToolTip(f"{meta}\n\n{self._detail_text(key)}\n\n{action}")
         _right_click(card, partial(self._show_details, key))
         return card
 
-    def _route(self, key, item, visible):
+    def _preorder_card(self, entry, primary, queue_size, buyable):
         state = self.actions
-        plan = state.plan(key)
+        key, rank, plan = entry.item, entry.rank, entry.plan
+        item = state.data["items"][key]
         missing = dict(plan.purchases)
         for counts in (plan.required_offers, plan.scrolls, plan.missing):
             for part, count in counts.items():
@@ -621,50 +663,81 @@ class _Equipment(QWidget):
         body = _layout(card, margin=7, spacing=3)
         summary = QWidget()
         header = _layout(summary, horizontal=True)
+        header.addWidget(_badge(f"#{rank}", GOLD))
         header.addWidget(_icon(self.icon, item.get("icon"), 38, 28))
         header.addWidget(_Title(item["name"], GOLD), 1)
-        remove = _button("×", partial(state.toggle_item, key), compact=True)
-        remove.setToolTip("取消关注")
-        remove.setAccessibleName(f"取消关注 {item['name']}")
-        header.addWidget(remove)
+        for text, label, action, enabled in (
+            ("↑", "上移", partial(state.move_preorder_item, key, -1), rank > 1),
+            ("↓", "下移", partial(state.move_preorder_item, key, 1), rank < queue_size),
+            ("×", "移出预购", partial(state.toggle_item, key), True),
+        ):
+            button = _button(text, action, compact=True)
+            button.setEnabled(enabled)
+            button.setToolTip(label)
+            button.setAccessibleName(f"{label} {item['name']}")
+            header.addWidget(button)
         body.addWidget(summary)
-        limited = state.limited
-        odds = limited.equipment_slot_probabilities.get(key, 0) if limited else 0
-        price = limited.discounted_prices.get(key) if limited else None
-        if key in state.chances or key not in state.data["limited"]:
-            odds = state.chances.get(key, 0)
-            price = plan.total_cost
-        body.addWidget(_label(
-            f"剩余 {_money(price) if price is not None else '待报价'}  ·  刷出 {_percent(odds)}", MUTED,
-        ))
-        pool = QWidget()
-        parts = _layout(pool, horizontal=True, spacing=3)
-        if not missing:
-            parts.addWidget(_label("配件齐全", CYAN))
-        for part, count in list(missing.items())[:5]:
-            part_widget = QWidget()
-            line = _layout(part_widget, horizontal=True, spacing=1)
-            info = state.data["items"].get(part, {})
-            path = state.data["meta"].get("recipeIcon") if part in plan.scrolls else info.get("icon")
-            part_icon = _icon(self.icon, path, 23, 18)
-            line.addWidget(part_icon)
-            if part in visible:
-                line.addWidget(_label("●", CYAN))
-            if count > 1:
-                line.addWidget(_label(f"×{count}", MUTED))
-            part_widget.setToolTip(f"{state.item_name(part)} ×{count}" + (" · 当前可购" if part in visible else ""))
-            parts.addWidget(part_widget)
-        if len(missing) > 5:
-            parts.addWidget(_label(f"+{len(missing) - 5}", MUTED))
-        parts.addStretch()
-        body.addWidget(pool)
+        status = QWidget()
+        metrics = _layout(status, horizontal=True)
+        if entry.completed:
+            metrics.addWidget(_badge("✓ 已合成", CYAN))
+        elif primary:
+            metrics.addWidget(_badge("★ 主攻", GOLD))
+        else:
+            metrics.addWidget(_badge("顺位"))
+        limited_odds = state.limited.equipment_slot_probabilities if state.limited else {}
+        odds = state.chances.get(key, limited_odds.get(key, 0))
+        fee = _money(plan.total_cost) if plan.total_cost is not None else "待报价"
+        metrics.addWidget(_Title(f"剩余 {fee}  ·  刷出 {_percent(odds)}", MUTED, bold=False), 1)
+        body.addWidget(status)
+        missing_text = "、".join(
+            f"{state.item_name(part)} ×{count}" + (" ●" if part in buyable else "")
+            for part, count in missing.items()
+        )
+        parts = _Title(f"净缺 {missing_text or '0'}", MUTED if missing else CYAN, bold=False)
+        tooltip = parts.title
+        if buyable.intersection(missing):
+            tooltip += "\n● 当前可购"
+        parts.setToolTip(tooltip)
+        body.addWidget(parts)
         card.setToolTip(self._detail_text(key))
         _right_click(card, partial(self._show_details, key))
         return card
 
+    def _recommendation(self, rec):
+        labels = {
+            "primary_finish": ("主攻 · 直接成装", GOLD),
+            "primary_seed": ("主攻 · 起件", GOLD),
+            "secondary_finish": ("后续 · 直接成装", CYAN),
+            "secondary_part_safe": ("后续 · 配件", CYAN),
+            "secondary_part_pollutes": ("⚠ 污染主攻池", PEACH),
+        }
+        label, color = labels[rec.action]
+        card = _card()
+        body = _layout(card, margin=6, spacing=2)
+        headline = QWidget()
+        row = _layout(headline, horizontal=True)
+        row.addWidget(_badge(f"#{rec.rank}", color))
+        row.addWidget(_Title(self.actions.item_name(rec.item)), 1)
+        row.addWidget(_badge(label, color))
+        if rec.price is None:
+            row.addWidget(_label("待报价", MUTED))
+        else:
+            fee = _money(rec.price)
+            row.addWidget(_label(fee, TEXT if rec.affordable else PEACH))
+            if not rec.affordable:
+                row.addWidget(_label("金币不足", PEACH))
+        body.addWidget(headline)
+        body.addWidget(_label(rec.reason, color, wrap=True))
+        return card
+
+    def _item_plan(self, key):
+        entry = self.preorder_by_item.get(key)
+        return entry.plan if entry is not None else self.actions.plan(key)
+
     def _detail_text(self, key):
         state = self.actions
-        item, plan = state.data["items"][key], state.plan(key)
+        item, plan = state.data["items"][key], self._item_plan(key)
 
         def names(quantities):
             return "、".join(f"{state.item_name(part)} ×{count}" for part, count in quantities.items()) or "—"

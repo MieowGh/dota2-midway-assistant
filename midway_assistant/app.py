@@ -23,14 +23,17 @@ from PIL import Image
 
 from .augment_model import AugmentContext, forecast_augments
 from .gsi import GSIServer, install_gsi_config, read_installed_gsi_token
-from .qt_overlay import QtClickThroughOverlay, QtCompactHud, blocked_rect
+from .qt_overlay import _OUTLINES, QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
     DEFAULT_HEADER_SUBTITLE, DEFAULT_HEADER_TITLE, SHOP_OCR_REGION, RoundOcr,
     match_limited_relics, match_watched_affixes,
 )
 from .screen import ClientArea, NormalizedRect, capture_client, get_dota_client_area
 from .shop_highlight import DetectedShopIcon, IconTemplate, SOUVENIR_ROI, ShopHighlighter, enrich_part_cards
-from .shop_model import estimate_marginals, limited_offers, purchase_plan, shop_weights
+from .shop_model import (
+    MAX_PREORDER_ITEMS, PreorderEntry, ShopPurchaseRecommendation, estimate_marginals,
+    limited_offers, plan_preorder_queue, purchase_plan, recommend_shop_purchases, shop_weights,
+)
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, "_MEIPASS", None) else Path(__file__).resolve().parent.parent
@@ -129,7 +132,10 @@ class AssistantApp:
         if self.slot_override not in (3, 4):
             self.slot_override = 0
 
-        self.items_watched = set()
+        self.preorder_items: list[str] = []
+        self.preorder_entries: tuple[PreorderEntry, ...] = ()
+        self.purchase_recommendations: tuple[ShopPurchaseRecommendation, ...] = ()
+        self._preorder_context = None
         self._affix_by_id = {row["id"]: row for row in data["affixes"]}
         self._positive_labels = {
             label for row in data["affixes"] if row.get("category") != "eldritch"
@@ -167,8 +173,6 @@ class AssistantApp:
         self.detected_slots = None
         self.scan_area = None
         self.plans = {}
-        self._missing_parts_by_item = {}
-        self._missing_parts_inventory = None
         self.forecast = None
         self._forecast_context = None
         self._shop_context = None
@@ -272,6 +276,21 @@ class AssistantApp:
     @property
     def visible_items(self):
         return {icon.item for icon in self.matches} | self.fixed
+
+    @property
+    def preorder_buyable_items(self):
+        return frozenset(icon.item for icon in self.matches if icon.kind in ("part", "limited"))
+
+    @property
+    def items_watched(self):
+        return set(self.preorder_items)
+
+    @items_watched.setter
+    def items_watched(self, items):
+        queue = list(dict.fromkeys(items))[:MAX_PREORDER_ITEMS]
+        if queue != self.preorder_items:
+            self.preorder_items = queue
+            self._preorder_changed()
 
     def _start_gsi(self):
         try:
@@ -395,7 +414,7 @@ class AssistantApp:
     def set_hero(self, key):
         if key != self.hero_key and key in self.data["heroes"]:
             self.hero_key = key
-            self.items_watched.clear()
+            self.clear_preorder_items()
             self._invalidate_scan()
             self._reset_shop()
             self.schedule_refresh()
@@ -444,7 +463,7 @@ class AssistantApp:
     def _reset_match(self):
         self._invalidate_scan()
         self._reset_shop()
-        self.items_watched.clear()
+        self.clear_preorder_items()
         self.inventory.clear()
         self.stacks.clear()
         self.history.clear()
@@ -486,6 +505,7 @@ class AssistantApp:
             self.chances = estimate_marginals(weights, slots=self.shop_slots, fixed=sorted(self.fixed), trials=10000)
             self.limited = limited_offers(self.data, stage, self.gold)
             self._shop_context = shop_context
+        self._update_preorders(stage)
         self.ui.refresh_header()
         self.ui.views.refresh()
         self._highlight(get_dota_client_area())
@@ -509,30 +529,87 @@ class AssistantApp:
             return f"{result['name']}图纸" if result else "图纸"
         return "图纸" if key.startswith("recipe_scroll") else key
 
-    def _missing(self, key):
-        plan = self.plan(key)
-        return {**plan.purchases, **plan.required_offers, **plan.missing, **plan.scrolls}
-
     def _missing_parts(self, key):
-        inventory = frozenset(self.inventory.items())
-        if inventory != self._missing_parts_inventory:
-            self._missing_parts_inventory = inventory
-            self._missing_parts_by_item.clear()
-        if key not in self._missing_parts_by_item:
-            plan = purchase_plan(self.data, key, self.inventory, available=())
-            parts = {*plan.purchases, *plan.required_offers, *plan.missing, *plan.scrolls}
-            parts.update(
-                item for item, action in plan.steps
-                if action == "craft" and item != key and not self.inventory.get(item, 0)
+        entry, = plan_preorder_queue(self.data, (key,), self.inventory)
+        return self._scannable_parts(entry)
+
+    @staticmethod
+    def _scannable_parts(entry):
+        parts = set(entry.missing_parts)
+        if entry.plan.scrolls or any(part.startswith(("recipe_scroll", "item_recipe_")) for part in parts):
+            parts.add("recipe_scroll")
+        return parts
+
+    def _update_preorders(self, stage=None):
+        if not self.preorder_items:
+            self.preorder_entries = self.purchase_recommendations = ()
+            self._preorder_context = None
+            return
+
+        if stage is None:
+            stage = self.current_stage or min(self.next_stage, max(self.stage_names))
+        # The top row is a preview. Purchase cards appear below it or in the limited strip.
+        visible = tuple(sorted(self.preorder_buyable_items))
+        items = self.data["items"]
+        discount = self.data["shopRules"]["limitedDiscount"]
+        limited_prices = {}
+        for icon in self.matches:
+            cost = items.get(icon.item, {}).get("cost")
+            if icon.kind == "limited" and cost is not None:
+                limited_prices[icon.item] = int(cost * (100 - discount) / 100)
+        seen, skipped, fixed = frozenset(self.seen), frozenset(self.skipped), tuple(sorted(self.fixed))
+        context = (
+            self.hero_key, stage, self.gold, self.shop_slots, tuple(self.preorder_items),
+            frozenset(self.inventory.items()), seen, skipped, fixed, self.manual_refresh,
+            bool(self.matches), visible, frozenset(limited_prices.items()),
+        )
+        if context == self._preorder_context:
+            return
+
+        prices = {item: limited_prices.get(item, items.get(item, {}).get("cost")) for item in visible}
+        self.preorder_entries = plan_preorder_queue(self.data, self.preorder_items, self.inventory, available=prices)
+        self.purchase_recommendations = ()
+        if visible or not self.matches:
+            self.purchase_recommendations = recommend_shop_purchases(
+                self.data, self.hero_key, stage, self.gold, self.preorder_items, self.inventory,
+                visible_shop_items=visible, shop_slots=self.shop_slots, seen=seen, skipped=skipped,
+                fixed=fixed, manual=self.manual_refresh, limited_prices=limited_prices,
             )
-            if plan.scrolls or any(part.startswith(("recipe_scroll", "item_recipe_")) for part in parts):
-                parts.add("recipe_scroll")
-            self._missing_parts_by_item[key] = parts
-        return self._missing_parts_by_item[key]
+        self._preorder_context = context
+        self._hud_state = None
 
     def toggle_item(self, key):
-        self.items_watched.symmetric_difference_update({key})
+        if key in self.preorder_items:
+            self.preorder_items.remove(key)
+        elif len(self.preorder_items) >= MAX_PREORDER_ITEMS:
+            self.ui.set_status("最多按顺序预购 6 件装备，请先移出一件。")
+            return
+        else:
+            self.preorder_items.append(key)
+        self._preorder_changed()
+
+    def move_preorder_item(self, key, delta):
+        rank = self.preorder_rank(key)
+        if rank is None or delta not in (-1, 1) or not 1 <= rank + delta <= len(self.preorder_items):
+            return
+        self.preorder_items.insert(rank + delta - 1, self.preorder_items.pop(rank - 1))
+        self._preorder_changed()
+
+    def clear_preorder_items(self):
+        if self.preorder_items:
+            self.preorder_items.clear()
+            self.preorder_entries = self.purchase_recommendations = ()
+            self._preorder_context = None
+            self._preorder_changed()
+
+    def preorder_rank(self, key) -> int | None:
+        if key in self.preorder_items:
+            return self.preorder_items.index(key) + 1
+        return None
+
+    def _preorder_changed(self):
         self.last_scan = 0.0
+        self._hud_state = None
         self.schedule_refresh()
 
     def toggle_affix(self, key, hero_key=None):
@@ -634,9 +711,11 @@ class AssistantApp:
         if scan_souvenirs:
             self.last_souvenir_scan = now
         hero = self.data["heroes"][self.hero_key]
-        wanted = set(self.items_watched)
-        for key in self.items_watched & self.data["items"].keys():
-            wanted.update(self._missing_parts(key))
+        wanted = set()
+        for entry in plan_preorder_queue(self.data, self.preorder_items, self.inventory):
+            if not entry.completed:
+                wanted.add(entry.item)
+                wanted.update(self._scannable_parts(entry))
         watched_affix_records = tuple(
             self._affix_by_id[key] for key in self.affixes_watched if key in self._affix_by_id
         )
@@ -879,6 +958,7 @@ class AssistantApp:
                         slot = f"{slot} {index}"
                     self.history.append((when, stage_label, slot, icon.item, icon.score))
             changed = True
+        self._update_preorders()
         self._highlight(area)
         if changed:
             self.schedule_refresh()
@@ -891,14 +971,30 @@ class AssistantApp:
                 or (not self.matches and not self.affix_matches and not self.limited_relic_matches)):
             self.overlay.hide()
             return
-        missing_parts = set()
-        for key in self.items_watched & self.data["items"].keys():
-            missing_parts.update(self._missing_parts(key))
-        gold, cyan, styled, styled_cards = [], [], [], []
+        self._update_preorders()
+        targets = {}
+        for entry in self.preorder_entries:
+            if not entry.completed:
+                targets.setdefault(entry.item, (entry.rank, True))
+                for part in self._scannable_parts(entry):
+                    targets.setdefault(part, (entry.rank, False))
+        polluters = {
+            row.item for row in self.purchase_recommendations if row.action == "secondary_part_pollutes"
+        }
+        gold, styled, styled_cards = [], [], []
         for icon in self.matches:
-            watched = icon.item in self.items_watched
-            missing = icon.item in missing_parts
-            if icon.kind == "part" and (watched or missing) and icon.card_rect:
+            if icon.kind == "limited_relic" and icon.item in self.relics_watched:
+                gold.append(icon.rect)
+            if icon.kind not in ("part", "limited") or icon.item not in targets:
+                continue
+            rank, finish = targets[icon.item]
+            if icon.kind == "part" and icon.card_rect:
+                styled_cards.append(icon.card_rect)
+            if icon.item in polluters:
+                style = "pollute_part"
+            elif icon.kind == "limited" and finish:
+                style = "limited_watched"
+            elif icon.kind == "part" and icon.card_rect:
                 curse, positive, wanted = self._part_ocr.get(icon.slot, (False, False, False))
                 curse |= icon.has_eldritch
                 positive |= icon.has_positive_affix
@@ -906,15 +1002,9 @@ class AssistantApp:
                     style = "eldritch_with_watched" if wanted else "eldritch_with_affix" if positive else "eldritch_only"
                 else:
                     style = "watched_clean" if wanted else "unwanted_affix" if positive else "pure"
-                styled.append((icon.rect, style))
-                styled_cards.append(icon.card_rect)
-            elif icon.kind in ("part", "limited"):
-                if watched:
-                    gold.append(icon.rect)
-                elif missing:
-                    cyan.append(icon.rect)
-            elif icon.kind == "limited_relic" and icon.item in self.relics_watched:
-                gold.append(icon.rect)
+            else:
+                style = "watched_clean" if finish else "missing"
+            styled.append((icon.rect, style, f"#{rank} {_OUTLINES[style][2]}"))
         for key, rect in self.limited_relic_matches:
             if key in self.relics_watched:
                 gold.append(rect)
@@ -928,9 +1018,9 @@ class AssistantApp:
                 if not any(_overlaps(rect, preview) for preview in products):
                     affix_boxes.append(rect)
         if styled:
-            self.overlay.show_for(area, gold, cyan, affix_boxes, styled_boxes=styled)
-        elif gold or cyan or affix_boxes:
-            self.overlay.show_for(area, gold, cyan, affix_boxes)
+            self.overlay.show_for(area, gold, (), affix_boxes, styled_boxes=styled)
+        elif gold or affix_boxes:
+            self.overlay.show_for(area, gold, (), affix_boxes)
         else:
             self.overlay.hide()
 
@@ -947,10 +1037,16 @@ class AssistantApp:
             self.ui.icon(self.data["relics"][key]["icon"], 24, 24) for key in sorted(self.relics)
         ]
         equipment = []
-        for key in sorted(self.items_watched & self.data["items"].keys()):
-            odds = self.chances.get(key, self.limited.equipment_slot_probabilities.get(key, 0))
-            missing = "、".join(f"{self.item_name(part)}×{count}" for part, count in self._missing(key).items())
-            equipment.append(f"{self.item_name(key)}  {odds:.1%}  ·  {missing or '缺件已齐'}")
+        for entry in self.preorder_entries:
+            label = f"#{entry.rank} {self.item_name(entry.item)}"
+            if entry.completed:
+                equipment.append(f"{label}  ✓ 已合成")
+                continue
+            odds = self.chances.get(entry.item, self.limited.equipment_slot_probabilities.get(entry.item, 0))
+            plan = entry.plan
+            counts = {**plan.purchases, **plan.missing, **plan.scrolls}
+            missing = "、".join(f"{self.item_name(part)}×{count}" for part, count in counts.items())
+            equipment.append(f"{label}  {odds:.1%}  ·  {missing or '缺件已齐'}")
         relic_offers = (
             {icon.item for icon in self.matches if icon.kind == "limited_relic"}
             | {key for key, _ in self.limited_relic_matches}

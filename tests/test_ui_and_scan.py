@@ -8,14 +8,21 @@ import os
 from pathlib import Path
 
 from PIL import Image
+import pytest
 from PySide6.QtWidgets import QApplication
 
 from midway_assistant.app import AssistantApp, ScanRequest, ScreenReading
 from midway_assistant.screen import ClientArea, NormalizedRect
 from midway_assistant.shop_highlight import DetectedShopIcon
+from midway_assistant.shop_model import ShopPurchaseRecommendation
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = json.loads((ROOT / "data" / "midway_data.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True)
+def isolate_default_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr("midway_assistant.app.SETTINGS", tmp_path / "test_settings.json")
 
 
 def _qt_app():
@@ -127,22 +134,31 @@ def test_highlight_boxes_only_parts_and_limited_offers_never_top_product():
         assert "recipe_scroll" in missing_parts
 
         shown = []
-        ctrl.overlay.show_for = lambda a, gold, cyan, affix: shown.append((list(gold), list(cyan), list(affix)))
+        ctrl.overlay.show_for = lambda a, g, c, af, *, styled_boxes: shown.append((g, c, af, styled_boxes))
         ctrl._highlight(area)
         assert shown
-        gold, cyan, affix = shown[-1]
-        assert yasha_top not in gold and yasha_top not in cyan
-        assert blade_part in cyan and boots_part in cyan
-        assert limited_trident in gold and limited_relic in gold
+        gold, cyan, affix, styled = shown[-1]
+        assert (blade_part, "missing", "#1 缺件") in styled
+        assert (boots_part, "missing", "#1 缺件") in styled
+        assert (limited_trident, "limited_watched", "#1 ★特惠") in styled
+        assert all(rect != yasha_top for rect, _, _ in styled)
+        assert gold == [limited_relic] and not cyan
         assert affix == []
 
         # Directly watching item_yasha also highlights its parts, never the top product preview.
         ctrl.items_watched = {"item_yasha"}
         shown.clear()
         ctrl._highlight(area)
-        gold, cyan, _ = shown[-1]
-        assert yasha_top not in gold and yasha_top not in cyan
-        assert blade_part in cyan and boots_part in cyan
+        _, _, _, styled = shown[-1]
+        assert all(rect != yasha_top for rect, _, _ in styled)
+        assert (blade_part, "missing", "#1 缺件") in styled
+        assert (boots_part, "missing", "#1 缺件") in styled
+
+        # With only a watched souvenir, callers can still accept four positionals.
+        ctrl.clear_preorder_items()
+        ctrl.overlay.show_for = lambda a, g, c, af: shown.append((g, c, af))
+        ctrl._highlight(area)
+        assert shown[-1] == ([limited_relic], (), [])
 
         # Owning item_yasha removes its sub-parts from Trident's missing parts.
         ctrl.inventory = Counter({"item_yasha": 1})
@@ -332,13 +348,15 @@ def test_six_tier_part_highlight_and_two_frame_souvenir_debounce():
         ctrl.overlay.show_for = lambda a, g=(), c=(), af=(), *, styled_boxes=(): captured.append(list(styled_boxes))
         ctrl._highlight(area)
         assert captured
-        styles = {rect: style for rect, style in captured[-1]}
+        styles = {rect: style for rect, style, _ in captured[-1]}
         assert styles[p1.rect] == "eldritch_only"
         assert styles[p2.rect] == "eldritch_with_affix"
         assert styles[p3.rect] == "eldritch_with_watched"
         assert styles[p4.rect] == "unwanted_affix"
         assert styles[p5.rect] == "pure"
         assert styles[p6.rect] == "watched_clean"
+        assert (p5.rect, "pure", "#1 纯净") in captured[-1]
+        assert (p6.rect, "watched_clean", "#1 ★优") in captured[-1]
 
         # Discount tag (-20%折扣) and cooldown reduction (-8%) must NOT trigger eldritch curse in _read_stage.
         ctrl.ocr.read_default_header = lambda img: (None, "unknown")
@@ -422,6 +440,115 @@ def test_watched_items_are_match_scoped_and_never_persisted(tmp_path):
 
     saved = json.loads(settings_file.read_text(encoding="utf-8"))
     assert "watchedItems" not in saved
+
+
+def test_preorder_limit_move_and_clear():
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        keys = list(DATA["items"])[:7]
+        ctrl.items_watched = [keys[0], *keys]
+        assert ctrl.preorder_items == keys[:6]
+        assert ctrl.preorder_rank(keys[0]) == 1
+        assert ctrl.preorder_rank(keys[6]) is None
+        status = []
+        ctrl.ui.set_status = status.append
+        ctrl.toggle_item(keys[6])
+        assert status == ["最多按顺序预购 6 件装备，请先移出一件。"]
+        assert ctrl.preorder_items == keys[:6]
+
+        ctrl.move_preorder_item(keys[0], 1)
+        ctrl.move_preorder_item(keys[1], -1)
+        assert ctrl.preorder_items == [keys[1], keys[0], *keys[2:6]]
+        ctrl.toggle_item(keys[0])
+        ctrl.toggle_item(keys[6])
+        assert ctrl.preorder_items == [keys[1], *keys[2:7]]
+        ctrl.clear_preorder_items()
+        assert ctrl.items_watched == set()
+        assert ctrl.preorder_entries == ctrl.purchase_recommendations == ()
+    finally:
+        ctrl.close()
+
+
+def test_mage_slayer_pool_click_scan_and_ordered_hud():
+    from collections import Counter
+
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        mage_slayer = "item_mage_slayer"
+        assert mage_slayer not in DATA["heroes"][ctrl.hero_key]["normal"]
+        assert ctrl.chances.get(mage_slayer, 0) == 0
+        ctrl.ui.views.set_page(0)
+        equipment = ctrl.ui.views.pages[0]
+        equipment.search.setText("法师克星")
+        tiles = equipment.regular.grid.tiles.cards
+        assert len(tiles) == 1
+        assert "法师克星" in tiles[0].widget().accessibleName()
+        tiles[0].widget().click()
+        ctrl.inventory = Counter({"item_yasha": 1})
+        ctrl.toggle_item("item_yasha")
+        ctrl.move_preorder_item("item_yasha", -1)
+        ctrl.refresh()
+        assert equipment.preorder.heading.text() == "预购队列 · 2/6"
+        completed, active = ctrl.preorder_entries
+        assert completed.item == "item_yasha" and completed.completed
+        assert active.item == mage_slayer and not active.completed
+        assert {"item_pers", "item_cloak", "item_blades_of_attack", "item_orb_of_venom"} <= set(active.missing_parts)
+        assert not active.plan.scrolls
+        assert ctrl.purchase_recommendations[0].rank == 2
+
+        area = ClientArea(100, 0, 0, 1920, 1080)
+        rect = NormalizedRect(0.4, 0.2, 0.05, 0.05)
+        cloak = DetectedShopIcon("part_1_cloak", "item_cloak", rect, 0.99, "part")
+        request = ScanRequest(area, ctrl.scan_generation, False, {}, None, (), frozenset(),
+                              frozenset(), frozenset(), (), 0, False)
+        future = Future()
+        future.set_result(ScreenReading(Image.new("RGB", (64, 64)), (cloak,), (), None))
+        ctrl.ocr_task = future
+        outlines = []
+        ctrl.overlay.show_for = lambda a, g, c, af, *, styled_boxes: outlines.extend(styled_boxes)
+        ctrl._finish_scan(future, request, area)
+        assert [rec.item for rec in ctrl.purchase_recommendations] == ["item_cloak"]
+        assert (rect, "missing", "#2 缺件") in outlines
+
+        hud_lines = []
+        ctrl.hud_mode = True
+        ctrl.hud.show_for = lambda a, stage, icons, lines, hit, affixes: hud_lines.extend(lines)
+        ctrl._update_game_windows(area)
+        assert hud_lines[0] == "#1 夜叉  ✓ 已合成"
+        assert hud_lines[1].startswith("#2 法师克星  0.0%")
+
+        equipment.preorder_clear.click()
+        ctrl.refresh()
+        assert equipment.preorder.heading.text() == "预购队列 · 0/6"
+        assert equipment.recommendations.isHidden()
+    finally:
+        ctrl.close()
+
+
+def test_secondary_part_pollution_overrides_card_affix_style(monkeypatch):
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        ctrl.items_watched = ["item_yasha", "item_mage_slayer"]
+        area = ctrl.scan_area = ClientArea(100, 0, 0, 1920, 1080)
+        rect = NormalizedRect(0.4, 0.2, 0.05, 0.05)
+        ctrl.matches = (
+            DetectedShopIcon("part_1_cloak", "item_cloak", rect, 0.99, "part", card_rect=rect,
+                             has_positive_affix=True),
+        )
+        recommendation = ShopPurchaseRecommendation(
+            item="item_cloak", rank=2, action="secondary_part_pollutes", reason="⚠ 稀释 #1",
+            primary_odds_delta=-0.02, price=800, affordable=True,
+        )
+        monkeypatch.setattr("midway_assistant.app.recommend_shop_purchases", lambda *a, **kw: (recommendation,))
+        outlines = []
+        ctrl.overlay.show_for = lambda a, g, c, af, *, styled_boxes: outlines.extend(styled_boxes)
+        ctrl._highlight(area)
+        assert outlines == [(rect, "pollute_part", "#2 慎买")]
+    finally:
+        ctrl.close()
 
 
 def test_closed_shop_skips_automatic_ocr_and_runs_ocr_only_when_shop_opens():

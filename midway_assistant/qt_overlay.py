@@ -18,6 +18,7 @@ INK = QColor("#0d0a14")
 # Dark-Carnival 6-tier visual hierarchy (worst -> best) plus limited offers & standalone affixes:
 # (start_hex, end_hex, label, stroke_width, dashed, glow_alpha, badge_pos)
 _OUTLINES = {
+    "pollute_part":         ("#c4ad75", "#7c6b43", "慎买",  1.6, True,  0,  "br"),
     "eldritch_only":        ("#ee6072", "#a82a3e", "邪异",  1.8, True,  0,  "br"),
     "eldritch_with_affix":  ("#f5a05e", "#c7592c", "邪·词", 1.9, False, 0,  "br"),
     "eldritch_with_watched":("#f28fff", "#e34660", "邪·★",  2.2, False, 40, "br"),
@@ -157,9 +158,11 @@ class _ClickThroughWindow(QWidget):
                     raise ctypes.WinError(ctypes.get_last_error())
 
 
-def _draw_outline(painter, box, style, area):
+def _draw_outline(painter, box, style, area, caption=None):
     left, top, right, bottom = box
-    start_hex, end_hex, caption, base_stroke, dashed, glow_alpha, badge_pos = _OUTLINES[style]
+    start_hex, end_hex, default_caption, base_stroke, dashed, glow_alpha, badge_pos = _OUTLINES[style]
+    if caption is None:
+        caption = default_caption
     c_start, c_end = QColor(start_hex), QColor(end_hex)
     scale = max(0.9, min(1.8, area.height / 1080.0))
     pad = 2.5 * scale
@@ -281,8 +284,8 @@ class QtClickThroughOverlay(_ClickThroughWindow):
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.scale(self.width() / area.width, self.height() / area.height)
-        for rect, style in boxes:
-            _draw_outline(painter, rect.pixel_bounds(area.width, area.height), style, area)
+        for rect, style, *caption in boxes:
+            _draw_outline(painter, rect.pixel_bounds(area.width, area.height), style, area, *caption)
 
 
 class QtCompactHud(_ClickThroughWindow):

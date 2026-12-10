@@ -1,9 +1,15 @@
+import json
+from pathlib import Path
+
 import pytest
 
+from midway_assistant import shop_model
 from midway_assistant.shop_model import (
     estimate_marginals,
     limited_offers,
+    plan_preorder_queue,
     purchase_plan,
+    recommend_shop_purchases,
     shop_weights,
 )
 
@@ -269,3 +275,164 @@ def test_limited_offers_filter_and_report_conditional_and_total_odds():
     assert late.discounted_prices == {"1200": 960, "1400": 1120}
     assert empty.equipment_probabilities == empty.equipment_slot_probabilities == {}
     assert empty.class_probabilities == late.class_probabilities
+
+
+def test_preorder_queue_reserves_shared_inventory_and_lists_net_missing_parts():
+    catalog = data({
+        "first": item(1000, recipe(("shared", 1), ("middle", 1)), offer=True),
+        "second": item(700, recipe(("shared", 1), ("tip", 1)), offer=True),
+        "middle": item(500, recipe(("leaf", 2), fee=25, scroll="middle_scroll"), offer=True),
+        "tip": item(150), "shared": item(300), "leaf": item(100), "done": item(175),
+        **{f"extra{index}": item(200) for index in range(1, 5)},
+    })
+    held = {"shared": 1, "leaf": 1, "done": 1}
+
+    entries = plan_preorder_queue(
+        catalog, ("first", "first", "second", "done", "extra1", "extra2", "extra3", "extra4"), held,
+    )
+
+    assert [entry.item for entry in entries] == ["first", "second", "done", "extra1", "extra2", "extra3"]
+    assert [entry.rank for entry in entries] == list(range(1, 7))
+    first, second, done = entries[:3]
+    assert first.plan.used_inventory == {"shared": 1, "leaf": 1}
+    assert first.plan.purchases == {"leaf": 1}
+    assert first.missing_parts == ("leaf", "middle_scroll", "middle")
+    assert second.plan.used_inventory == {}
+    assert second.missing_parts == ("shared", "tip")
+    assert done.completed and done.plan.used_inventory == {"done": 1}
+    assert done.missing_parts == ()
+    assert held == {"shared": 1, "leaf": 1, "done": 1}
+
+
+def test_preorder_queue_keeps_mage_slayer_components_when_finished_item_is_offered():
+    catalog_path = Path(__file__).resolve().parents[1] / "data" / "midway_data.json"
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    held = {"item_ring_of_health": 1, "item_cloak": 1}
+    (entry,) = plan_preorder_queue(
+        catalog, ("item_mage_slayer",), held, available={"item_mage_slayer": 1},
+    )
+
+    assert not entry.completed
+    assert entry.plan.purchases == {"item_mage_slayer": 1}
+    assert entry.plan.total_cost == 1
+    assert set(entry.missing_parts) == {
+        "item_void_stone", "item_pers", "item_blades_of_attack", "item_orb_of_venom",
+    }
+
+
+def test_visible_preorder_recommendations_rank_finishes_safe_parts_and_pollution(monkeypatch):
+    catalog = data({
+        "main": item(700, recipe(("shared", 1), ("other", 1)), offer=True),
+        "next": item(900, recipe(
+            ("shared", 1), ("cheap", 1), ("borderline", 1), ("costly", 1), ("polluting_part", 1),
+            ("polluting_finish", 1),
+        ), offer=True),
+        "later": item(900, recipe(("later_part", 1)), offer=True),
+        "owned": item(20), "finish": item(650), "polluting_finish": item(200),
+        "cheap": item(40), "costly": item(200), "borderline": item(60), "polluting_part": item(30),
+        "shared": item(50), "other": item(120), "later_part": item(20), "unrelated": item(10),
+    })
+    held = {"owned": 1}
+    odds = {
+        "main": 0.25, "shared": 0.31, "finish": 0.22, "cheap": 0.23,
+        "borderline": 0.195, "costly": 0.35, "later_part": 0.35,
+        "polluting_part": 0.17, "polluting_finish": 0.18,
+    }
+    modeled_items = []
+
+    def weights(model, hero, stage, gold, *, inventory, seen, skipped, fixed, manual):
+        assert (model, hero, stage, gold) == (catalog, "hero", 2, 100)
+        assert (seen, skipped, fixed, manual) == (("seen",), ("skipped",), ("fixed",), True)
+        assert inventory["owned"] == 1
+        new_items = inventory.keys() - held.keys()
+        if not new_items:
+            modeled_items.append(None)
+            return {"main": 0.2}
+        (candidate,) = new_items
+        assert inventory[candidate] == 1
+        modeled_items.append(candidate)
+        return {"main": odds[candidate]}
+
+    def marginals(weights, *, slots, fixed, trials, seed):
+        assert (slots, fixed, trials, seed) == (4, ("fixed",), 3000, 0)
+        return weights
+
+    monkeypatch.setattr(shop_model, "shop_weights", weights)
+    monkeypatch.setattr(shop_model, "estimate_marginals", marginals)
+    recommendations = recommend_shop_purchases(
+        catalog, "hero", 2, 100, ("owned", "main", "finish", "next", "polluting_finish", "later"), held,
+        visible_shop_items=("unrelated", *reversed(odds), "finish"), shop_slots=4,
+        seen=iter(("seen",)), skipped=iter(("skipped",)), fixed=iter(("fixed",)), manual=True,
+        limited_prices={"finish": 90},
+    )
+
+    assert [(rec.item, rec.rank, rec.action) for rec in recommendations] == [
+        ("main", 2, "primary_finish"),
+        ("shared", 2, "primary_seed"),
+        ("finish", 3, "secondary_finish"),
+        ("cheap", 4, "secondary_part_safe"),
+        ("borderline", 4, "secondary_part_safe"),
+        ("costly", 4, "secondary_part_safe"),
+        ("later_part", 6, "secondary_part_safe"),
+        ("polluting_part", 4, "secondary_part_pollutes"),
+        ("polluting_finish", 4, "secondary_part_pollutes"),
+    ]
+    by_item = {rec.item: rec for rec in recommendations}
+    assert "兼顾 #4" in by_item["shared"].reason
+    assert "+11.0%" in by_item["shared"].reason
+    assert by_item["borderline"].primary_odds_delta == pytest.approx(-0.005)
+    assert "-0.5%" in by_item["borderline"].reason
+    assert (by_item["finish"].price, by_item["finish"].affordable) == (90, True)
+    assert (by_item["costly"].price, by_item["costly"].affordable) == (200, False)
+    assert "#5 副目标成品" in by_item["polluting_finish"].reason
+    assert "兼顾 #4" in by_item["polluting_finish"].reason
+    assert "慎买" in by_item["polluting_finish"].reason
+    assert modeled_items == [None, *reversed(odds)]
+    assert held == {"owned": 1}
+
+
+def test_hidden_shop_limits_recommendations_to_primary_and_next_finish(monkeypatch):
+    seeds = ("a", "b", "c", "d")
+    catalog = data({
+        "main": item(1000, recipe(*((seed, 1) for seed in seeds)), offer=True),
+        "next": item(100, recipe(("next_part", 1)), offer=True),
+        "later": item(100), "next_part": item(50),
+        **{seed: item(100) for seed in seeds},
+    })
+    seed_odds = {"a": 0.2, "b": 0.4, "c": 0.3, "d": 0.1}
+    monkeypatch.setattr(shop_model, "shop_weights", lambda *args, inventory, **kwargs: inventory)
+    monkeypatch.setattr(
+        shop_model, "estimate_marginals",
+        lambda inventory, **kwargs: {"main": seed_odds.get(next(iter(inventory), ""), 0.1)},
+    )
+
+    recommendations = recommend_shop_purchases(catalog, "hero", 1, 500, ("main", "next", "later"), {})
+
+    assert [rec.item for rec in recommendations] == ["main", "b", "c", "a", "next"]
+    assert [rec.action for rec in recommendations] == ["primary_finish", *(["primary_seed"] * 3), "secondary_finish"]
+    assert (recommendations[0].price, recommendations[-1].price) == (400, 50)
+    assert all(rec.reason.startswith("若刷到") for rec in recommendations)
+
+
+def test_preorder_matches_explicit_and_generic_recipe_scrolls():
+    catalog = data({
+        "main": item(500, recipe(("held", 1), fee=150, scroll="main_scroll"), offer=True),
+        "other": item(600, recipe(("held", 1), fee=200, scroll="other_scroll"), offer=True),
+        "held": item(60),
+    }, normal=("main", "other"))
+
+    (exact,) = recommend_shop_purchases(
+        catalog, "hero", 1, 150, ("main",), {"held": 1}, visible_shop_items=("main_scroll",),
+    )
+    (generic,) = recommend_shop_purchases(
+        catalog, "hero", 1, 150, ("main",), {"held": 1}, visible_shop_items=("recipe_scroll",),
+    )
+    ambiguous = recommend_shop_purchases(
+        catalog, "hero", 1, 150, ("main", "other"), {}, visible_shop_items=("recipe_scroll",),
+    )
+
+    assert (exact.action, exact.price, exact.affordable) == ("primary_seed", 150, True)
+    assert (generic.action, generic.price, generic.affordable) == ("primary_seed", 150, True)
+    assert "需确认图纸归属" in generic.reason
+    assert generic.primary_odds_delta == exact.primary_odds_delta
+    assert ambiguous == ()
