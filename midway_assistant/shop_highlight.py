@@ -18,7 +18,11 @@ SOUVENIR_SIZE = 24
 SOUVENIR_ROI = NormalizedRect(0.68, 0.89, 0.185, 0.105)
 _RELIC_PREFIX = "item_dark_carnival_relic_"
 _SOUVENIR_GRID = np.arange(SOUVENIR_SIZE) - (SOUVENIR_SIZE - 1) / 2
-_SOUVENIR_MASK = _SOUVENIR_GRID[:, None] ** 2 + _SOUVENIR_GRID[None, :] ** 2 <= 9 ** 2
+_SOUVENIR_R2 = _SOUVENIR_GRID[:, None] ** 2 + _SOUVENIR_GRID[None, :] ** 2
+_SOUVENIR_MASK = _SOUVENIR_R2 <= 9 ** 2
+_COOLDOWN_FULL_MASK = _SOUVENIR_R2 <= 9.5 ** 2
+_COOLDOWN_CENTER_MASK = _SOUVENIR_R2 <= 5.8 ** 2
+_COOLDOWN_SHADE = 0.45
 _MASK_Y, _MASK_X = np.nonzero(_SOUVENIR_MASK)
 _SAMPLE_Y, _SAMPLE_X = np.nonzero(_SOUVENIR_MASK & (np.arange(SOUVENIR_SIZE)[:, None] % 3 == 1)
                                   & (np.arange(SOUVENIR_SIZE)[None, :] % 3 == 1))
@@ -278,6 +282,61 @@ def _mean_squared_errors(samples: np.ndarray, templates: np.ndarray) -> np.ndarr
     return np.maximum(errors / samples.shape[1], 0.0)
 
 
+def _find_cooldown_digit_centers(roi_rgb: np.ndarray, unit: float) -> list[tuple[float, float]]:
+    """Locate compact pure-white cooldown number clusters inside the souvenir HUD."""
+    pmin = roi_rgb.min(axis=2)
+    pmax = roi_rgb.max(axis=2)
+    white = (pmin >= 0.78) & ((pmax - pmin) <= 0.16)
+    ys, xs = np.nonzero(white)
+    min_px = max(4, round(4 * unit * unit))
+    if ys.size < min_px:
+        return []
+
+    merge_r = 10.0 * unit
+    clusters: list[list[tuple[int, int]]] = []
+    boxes: list[list[int]] = []  # [min_y, max_y, min_x, max_x]
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        matches = [
+            idx for idx, (y0, y1, x0, x1) in enumerate(boxes)
+            if y0 - merge_r <= y <= y1 + merge_r and x0 - merge_r <= x <= x1 + merge_r
+        ]
+        if not matches:
+            clusters.append([(y, x)])
+            boxes.append([y, y, x, x])
+        else:
+            primary = matches[0]
+            clusters[primary].append((y, x))
+            b = boxes[primary]
+            if y < b[0]:
+                b[0] = y
+            if y > b[1]:
+                b[1] = y
+            if x < b[2]:
+                b[2] = x
+            if x > b[3]:
+                b[3] = x
+            for extra in reversed(matches[1:]):
+                clusters[primary].extend(clusters.pop(extra))
+                eb = boxes.pop(extra)
+                b[0] = min(b[0], eb[0])
+                b[1] = max(b[1], eb[1])
+                b[2] = min(b[2], eb[2])
+                b[3] = max(b[3], eb[3])
+
+    max_px = round(140 * unit * unit)
+    max_w = 16.0 * unit
+    max_h = 14.0 * unit
+    centers: list[tuple[float, float]] = []
+    for pts, (y0, y1, x0, x1) in zip(clusters, boxes):
+        if not (min_px <= len(pts) <= max_px):
+            continue
+        if (x1 - x0) > max_w or (y1 - y0) > max_h:
+            continue
+        arr = np.asarray(pts, dtype=np.float32)
+        centers.append((float(arr[:, 1].mean()), float(arr[:, 0].mean())))
+    return centers
+
+
 def _souvenir_refine_positions(
     errors: np.ndarray, grid_shape: tuple[int, int], preferred: list[int], pixels_shape: tuple[int, int],
 ) -> np.ndarray:
@@ -320,8 +379,10 @@ class ShopHighlighter:
         self._atlas_cache: dict[tuple[str, ...], tuple[tuple[str, ...], np.ndarray]] = {}
         self._souvenir_keys = tuple(key for key, tpl in relics.items() if tpl.souvenir_rgb is not None)
         self._souvenir_atlas = None
+        self._souvenir_stack = None
         if self._souvenir_keys:
             stack = np.stack([relics[key].souvenir_rgb for key in self._souvenir_keys])
+            self._souvenir_stack = np.ascontiguousarray(stack)
             self._souvenir_atlas = (
                 np.ascontiguousarray(stack[:, _SAMPLE_Y, _SAMPLE_X].reshape(len(stack), -1)),
                 np.ascontiguousarray(stack[:, _MASK_Y, _MASK_X].reshape(len(stack), -1)),
@@ -428,14 +489,17 @@ class ShopHighlighter:
                     locations.append(rect)
                     dense.append(pixels[y + _MASK_Y, x + _MASK_X].ravel())
 
-        if not dense:
-            return []
-        errors = _mean_squared_errors(np.stack(dense), dense_atlas)
-        first = errors.argmin(axis=1)
-        samples = np.arange(len(locations))
-        best_error = np.sqrt(errors[samples, first])
-        errors[samples, first] = np.inf
-        gap = np.sqrt(errors.min(axis=1)) - best_error
+        if dense:
+            errors = _mean_squared_errors(np.stack(dense), dense_atlas)
+            first = errors.argmin(axis=1)
+            samples = np.arange(len(locations))
+            best_error = np.sqrt(errors[samples, first])
+            errors[samples, first] = np.inf
+            gap = np.sqrt(errors.min(axis=1)) - best_error
+        else:
+            first = np.empty(0, dtype=np.intp)
+            best_error = np.empty(0, dtype=np.float32)
+            gap = np.empty(0, dtype=np.float32)
 
         # Suppress duplicate windows across sizes using both center coordinates.
         accepted: list[tuple[int, float, NormalizedRect]] = []
@@ -454,11 +518,112 @@ class ShopHighlighter:
             centers.append((cx, cy, radius))
             accepted.append((int(first[idx]), float(best_error[idx]), rect))
 
+        self._scan_cooldown_souvenirs(roi, left, top, width, height, unit, blocked, centers, accepted)
+
         accepted.sort(key=lambda match: (match[2].y, match[2].x))
         return [
             DetectedShopIcon(f"souvenir_{idx}", self._souvenir_keys[key], rect, 1.0 - error, "souvenir")
             for idx, (key, error, rect) in enumerate(accepted, 1)
         ]
+
+    def _scan_cooldown_souvenirs(
+        self,
+        roi: Image.Image,
+        left: int,
+        top: int,
+        width: int,
+        height: int,
+        unit: float,
+        blocked: NormalizedRect | None,
+        centers: list[tuple[float, float, float]],
+        accepted: list[tuple[int, float, NormalizedRect]],
+    ) -> None:
+        """Fallback recognizer for souvenirs currently showing a cooldown number and radial shadow."""
+        stack = self._souvenir_stack
+        if stack is None or len(stack) == 0:
+            return
+        roi_rgb = np.asarray(roi, dtype=np.float32) / 255.0
+        digit_centers = _find_cooldown_digit_centers(roi_rgb, unit)
+        if not digit_centers:
+            return
+
+        def evaluate_box(x0: int, y0: int, x1: int, y1: int) -> tuple[int, float, NormalizedRect] | None:
+            if x0 < 0 or y0 < 0 or x1 > roi.width or y1 > roi.height or x1 - x0 < 12 or y1 - y0 < 12:
+                return None
+            rect = NormalizedRect((left + x0) / width, (top + y0) / height, (x1 - x0) / width, (y1 - y0) / height)
+            if _overlaps(rect, blocked):
+                return None
+            patch = _thumbnail_rgb(roi.crop((x0, y0, x1, y1)), (SOUVENIR_SIZE, SOUVENIR_SIZE))
+            pmin = patch.min(axis=2)
+            pmax = patch.max(axis=2)
+            is_digit = _COOLDOWN_CENTER_MASK & (pmax > 0.52) & ((pmax - pmin) < 0.25)
+            valid = _COOLDOWN_FULL_MASK & ~is_digit
+            if int(valid.sum()) < 160:
+                return None
+            p_v = patch[valid]
+            if float(p_v.std()) < 0.085 or float(np.percentile(p_v, 90)) < 0.25:
+                return None
+            t_v = stack[:, valid, :]
+            err_u = np.mean((t_v - p_v[None, :, :]) ** 2, axis=2)
+            err_s = np.mean((t_v * _COOLDOWN_SHADE - p_v[None, :, :]) ** 2, axis=2)
+            use_s = err_s < err_u
+            rmse = np.sqrt(np.where(use_s, err_s, err_u).mean(axis=1))
+            i0 = int(rmse.argmin())
+            e0 = float(rmse[i0])
+            if e0 > 0.105:
+                return None
+            if len(rmse) > 1:
+                rmse[i0] = np.inf
+                if float(rmse.min()) - e0 < 0.020:
+                    return None
+            scaled_t = np.where(use_s[i0, :, None], t_v[i0] * _COOLDOWN_SHADE, t_v[i0]).ravel()
+            pv_r = p_v.ravel()
+            a = scaled_t - scaled_t.mean()
+            b = pv_r - pv_r.mean()
+            denom = float(np.linalg.norm(a) * np.linalg.norm(b))
+            if denom < 1e-6 or float(np.dot(a, b) / denom) < 0.78:
+                return None
+            return i0, e0, rect
+
+        step = max(1.0, 1.5 * unit)
+        for rcx, rcy in digit_centers:
+            gx, gy = left + rcx, top + rcy
+            if any(math.hypot(gx - x, gy - y) < max(12.0 * unit, r) for x, y, r in centers):
+                continue
+            best_hit: tuple[int, float, NormalizedRect] | None = None
+            best_diam = 0
+            best_offset = (0.0, 0.0)
+            for diam in range(18, 32, 2):
+                half = diam * unit / 2.0
+                for dy in (-step, 0.0, step):
+                    for dx in (-step, 0.0, step):
+                        hit = evaluate_box(
+                            round(rcx + dx - half), round(rcy + dy - half),
+                            round(rcx + dx + half), round(rcy + dy + half),
+                        )
+                        if hit is not None and (best_hit is None or hit[1] < best_hit[1]):
+                            best_hit = hit
+                            best_diam = diam
+                            best_offset = (dx, dy)
+            if best_hit is not None:
+                dx0, dy0 = best_offset
+                for diam in (best_diam - 1, best_diam + 1):
+                    if not (18 <= diam <= 31):
+                        continue
+                    half = diam * unit / 2.0
+                    hit = evaluate_box(
+                        round(rcx + dx0 - half), round(rcy + dy0 - half),
+                        round(rcx + dx0 + half), round(rcy + dy0 + half),
+                    )
+                    if hit is not None and hit[1] < best_hit[1]:
+                        best_hit = hit
+                key, err, rect = best_hit
+                cx = (rect.x + rect.width / 2) * width
+                cy = (rect.y + rect.height / 2) * height
+                radius = rect.width * width / 2
+                if not any(math.hypot(cx - x, cy - y) < max(radius, r) for x, y, r in centers):
+                    centers.append((cx, cy, radius))
+                    accepted.append((key, err, rect))
 
     def _match_top_slot(
         self,

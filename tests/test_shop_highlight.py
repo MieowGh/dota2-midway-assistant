@@ -235,3 +235,38 @@ def test_scan_shop_requires_two_products_and_rejects_flat_dark_text_patches():
     assert len(parts) == 1
     assert parts[0].item == "dark_part"
     assert parts[0].rect.y * 540 == pytest.approx(215, abs=2)
+
+
+def test_souvenir_scan_detects_cooldown_digits_and_radial_shadow():
+    arts = {name: icon_art(idx) for idx, name in enumerate(("shield", "nova", "decoy"), 31)}
+    matcher = ShopHighlighter((), relic_templates=[IconTemplate.from_image(name, art) for name, art in arts.items()])
+    screenshot = Image.new("RGB", (960, 540), (16, 17, 24))
+
+    for offset, (name, text, shade_frac) in enumerate((("shield", "4", 0.35), ("nova", "12", 0.65))):
+        tile = arts[name].resize((26, 26), Image.Resampling.BILINEAR)
+        pixels = np.asarray(tile, dtype=np.float32)
+        pixels[:, : round(26 * shade_frac), :] *= 0.45
+        shaded = Image.fromarray(pixels.astype(np.uint8))
+        ImageDraw.Draw(shaded).text((9 if len(text) == 1 else 6, 8), text, fill=(248, 248, 248))
+        paste_souvenir(screenshot, shaded, 695 + offset * 38, 495, 26)
+
+    hits = matcher.scan_souvenirs(screenshot, ("shield", "nova"))
+    assert [hit.item for hit in hits] == ["shield", "nova"]
+
+
+def test_souvenir_cooldown_scan_ignores_identical_templates_and_empty_hud():
+    shared = icon_art(77)
+    matcher = ShopHighlighter((), relic_templates=[
+        IconTemplate.from_image("first", shared),
+        IconTemplate.from_image("second", shared),
+    ])
+    screenshot = Image.new("RGB", (960, 540), (16, 17, 24))
+    tile = shared.resize((26, 26), Image.Resampling.BILINEAR)
+    pixels = np.asarray(tile, dtype=np.float32)
+    pixels[:, :13, :] *= 0.45
+    shaded = Image.fromarray(pixels.astype(np.uint8))
+    ImageDraw.Draw(shaded).text((9, 8), "4", fill=(248, 248, 248))
+    paste_souvenir(screenshot, shaded, 720, 495, 26)
+
+    assert matcher.scan_souvenirs(screenshot, ("first",)) == []
+    assert matcher.scan_souvenirs(Image.new("RGB", (960, 540), (16, 17, 24)), ("first",)) == []
