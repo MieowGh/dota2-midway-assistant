@@ -127,7 +127,7 @@ class AssistantApp:
         self.active_item, self.vendor = True, None
         self.highlight_enabled = bool(settings.get("highlight", True))
         self.auto_scan = bool(settings.get("autoScan", True))
-        self.topmost = bool(settings.get("topmost", True))
+        self.topmost = bool(settings.get("topmost", False))
         self.slot_override = settings.get("shopSlots", 0)
         if self.slot_override not in (3, 4):
             self.slot_override = 0

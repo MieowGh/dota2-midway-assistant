@@ -443,9 +443,13 @@ def test_watched_items_are_match_scoped_and_never_persisted(tmp_path):
 
 
 def test_preorder_limit_move_and_clear():
+    from PySide6.QtCore import Qt
+
     _qt_app()
     ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
     try:
+        assert ctrl.topmost is False
+        assert not (ctrl.ui.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
         keys = list(DATA["items"])[:7]
         ctrl.items_watched = [keys[0], *keys]
         assert ctrl.preorder_items == keys[:6]
