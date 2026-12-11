@@ -1,8 +1,8 @@
 {
   "meta": {
-    "client": "7022",
-    "build": "11327836",
-    "date": "2026-12-09",
+    "client": "7026",
+    "build": "11333096",
+    "date": "2026-12-10",
     "recipeIcon": "assets/items/recipe.png"
   },
   "stages": [
@@ -157,10 +157,10 @@
     "scrollSlots": 1,
     "limitedSlots": 1,
     "limitedSlotWeights": {
-      "equipment": 62,
-      "souvenir": 15,
+      "equipment": 63,
+      "souvenir": 13,
       "shard": 15,
-      "augment_tool": 8
+      "augment_tool": 10
     },
     "limitedAugmentTools": [
       "item_dark_carnival_socket_tool_upgrade",
@@ -418,7 +418,6 @@
         "item_dark_carnival_relic_engorgers_orb",
         "item_dark_carnival_relic_oyo_malt_draught",
         "item_dark_carnival_relic_stormcrafters_armor",
-        "item_dark_carnival_relic_trample_hooves",
         "item_dark_carnival_relic_chaotic_sacrifice",
         "item_dark_carnival_relic_frostbite_skull",
         "item_dark_carnival_relic_wisp_spirits",
@@ -426,19 +425,16 @@
         "item_dark_carnival_relic_veil_of_avernus",
         "item_dark_carnival_relic_proximity_mine",
         "item_dark_carnival_relic_deploy_turrets",
-        "item_dark_carnival_relic_shadow_wave",
-        "item_dark_carnival_relic_death_ward"
+        "item_dark_carnival_relic_death_ward",
+        "item_dark_carnival_relic_clasureme_cloak",
+        "item_dark_carnival_relic_shadow_wave"
       ],
       "flex": [
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
         "item_dark_carnival_relic_strygwyrs_tooth",
-        "item_dark_carnival_relic_admirals_cutlass",
-        "item_dark_carnival_relic_dark_rift_scythe",
-        "item_dark_carnival_relic_wild_raptors",
         "item_dark_carnival_relic_nishai_totem",
         "item_dark_carnival_relic_runic_infusion",
-        "item_dark_carnival_relic_clasureme_cloak",
         "item_dark_carnival_relic_gorgons_gem",
         "item_dark_carnival_relic_overload",
         "item_dark_carnival_relic_healing_ward",
@@ -446,7 +442,11 @@
         "item_dark_carnival_relic_unicycle",
         "item_dark_carnival_relic_holy_persuasion",
         "item_dark_carnival_relic_bone_guard",
-        "item_dark_carnival_relic_aggrons_lucky_tibia"
+        "item_dark_carnival_relic_aggrons_lucky_tibia",
+        "item_dark_carnival_relic_caustic_finale",
+        "item_dark_carnival_relic_old_pebble",
+        "item_dark_carnival_relic_whirling_death",
+        "item_dark_carnival_relic_fatal_bonds"
       ],
       "innates": [
         "bex_madness"
@@ -623,7 +623,8 @@
         "item_aghanims_shard",
         "item_satanic",
         "item_berserkers_sabatons",
-        "item_ristuls_devotion"
+        "item_ristuls_devotion",
+        "item_monkey_king_bar"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -783,7 +784,8 @@
         "item_aghanims_shard",
         "item_wind_waker",
         "item_berserkers_sabatons",
-        "item_starforge"
+        "item_starforge",
+        "item_monkey_king_bar"
       ],
       "antique": [
         "item_treads_of_ermacor",
@@ -1970,10 +1972,10 @@
         "item_dark_carnival_relic_autocannon",
         "item_dark_carnival_relic_dragon_shells",
         "item_dark_carnival_relic_wisp_spirits",
-        "item_dark_carnival_relic_froglings",
         "item_dark_carnival_relic_wild_raptors",
         "item_dark_carnival_relic_frostbite_skull",
-        "item_dark_carnival_relic_whirling_death"
+        "item_dark_carnival_relic_whirling_death",
+        "item_dark_carnival_relic_curiosity"
       ],
       "flex": [
         "item_dark_carnival_relic_shopkeepers_favor",
@@ -1982,7 +1984,6 @@
         "item_dark_carnival_relic_arcane_bolt",
         "item_dark_carnival_relic_aggrons_lucky_tibia",
         "item_dark_carnival_relic_supernova",
-        "item_dark_carnival_relic_curiosity",
         "item_dark_carnival_relic_gorgons_gem",
         "item_dark_carnival_relic_chaotic_sacrifice",
         "item_dark_carnival_relic_lightning_hands",
@@ -1991,7 +1992,8 @@
         "item_dark_carnival_relic_mark",
         "item_dark_carnival_relic_unicycle",
         "item_dark_carnival_relic_proximity_mine",
-        "item_dark_carnival_relic_deploy_turrets"
+        "item_dark_carnival_relic_deploy_turrets",
+        "item_dark_carnival_relic_bone_guard"
       ],
       "innates": [
         "snapfire_boomstick"
@@ -6785,7 +6787,7 @@
       "name": "虚无之矛",
       "english": "Nothl Spear",
       "icon": "assets/relics/berserkers_blood.png",
-      "description": "你不再拥有魔法。你的技能消耗2倍魔法消耗的生命。获得等同于3%自身力量值的生命恢复。你的攻击会灼烧敌人，在8秒内每秒造成12点魔法伤害。每次攻击增加一层叠加效果。"
+      "description": "你不再拥有魔法。你的技能消耗1.5倍魔法消耗的生命。获得等同于4%自身力量值的生命恢复。你的攻击会灼烧敌人，在8秒内每秒造成12点魔法伤害。每次攻击增加一层叠加效果。"
     },
     "item_dark_carnival_relic_blade_dance": {
       "name": "尤涅若的太刀",
@@ -7031,7 +7033,7 @@
       "name": "生命锯链",
       "english": "Lifeline Chain",
       "icon": "assets/relics/lifeline_chain.png",
-      "description": "伐木锯链能以友方英雄为目标。伐木机的锁链会连接到友军并将自己拉向他们，沿途对敌人造成伤害，然后该友军获得满层数的活性护甲增益，同时伐木机和友军都获得等同于100%伐木锯链伤害的护盾，持续10秒。"
+      "description": "施放伐木锯链使伐木机获得等同于100%伐木锯链伤害的护盾，持续10秒。此外伐木锯链还能以友方英雄为目标，并为其提供相同的护盾。"
     },
     "item_dark_carnival_relic_kraws_old_faithful": {
       "name": "克洛的老伙计",
@@ -7082,7 +7084,7 @@
       "description": "当神枪在手触发时，主射击和副射击都会像弹无虚发的弹跳一样，从各自的目标处继续跳弹，对路径上的敌人造成25%的弹无虚发伤害。弹跳会在命中第一个英雄或队长时停止。会使神枪在手进入冷却时间，并且神枪在手处于冷却时无法触发。需要已学习弹无虚发。"
     },
     "item_dark_carnival_relic_restless_round": {
-      "name": "Restless Stage",
+      "name": "无休之弹",
       "english": "Restless Stage",
       "icon": "assets/relics/restless_round.png",
       "description": "弹无虚发击中敌人时，会出现一个亡魂，在击中的位置盘旋，最多持续4秒。经过完整一圈或打击1次后亡魂会消失，造成唤魂的伤害，并沉默碰到的敌人。每个敌人只会被每个亡魂打击一次。击中队长会出现2个亡魂。需要已学习唤魂。"
@@ -7169,7 +7171,7 @@
       "name": "跨维度之刃",
       "english": "Dimensional Blade",
       "icon": "assets/relics/dimensional_blade.png",
-      "description": "太虚之径可在1级时学习，且最高等级+1。 施放太虚之径后，虚无之灵的下次攻击会在他前方700距离内分裂。分裂范围的每个敌人会被太虚之径打击并标记。"
+      "description": "太虚之径可在1级时学习，且最高等级+1。 施放太虚之径后，虚无之灵接下来的3次攻击会在他前方700距离内分裂。分裂范围的每个敌人会被太虚之径打击并标记。"
     },
     "item_dark_carnival_relic_rift_aid_kit": {
       "name": "裂隙急救包",
@@ -7625,25 +7627,25 @@
       "name": "闪光重锤",
       "english": "Gleaming Hammer",
       "icon": "assets/relics/gleaming_hammer.png",
-      "description": "Solar Guardian can be learned at level 1.\n\nCelestial Hammer stays on the ground for 10 seconds, or until Dawnbreaker recalls it with Converge. While grounded, it radiates a Solar Guardian aura with 50% of Solar Guardian's radius, pulsing for 40% of Solar Guardian's damage and healing."
+      "description": "天光现世可在1级时学习。 上界重锤会在地面上停留10秒，或直到破晓辰星使用会合将其召回。停留期间，它会散发天光现世光环，范围为50%天光现世范围，脉冲效果为40%天光现世的伤害和治疗量。"
     },
     "item_dark_carnival_relic_sunward_armor": {
-      "name": "Sunward Armor",
+      "name": "向阳铠甲",
       "english": "Sunward Armor",
       "icon": "assets/relics/sunward_armor.png",
-      "description": "When attacked, or when taking more than 100 spell damage, Dawnbreaker has a 17% chance to counter with a Starbreaker swipe. Luminosity's charged attack becomes a Starbreaker smash."
+      "description": "被攻击，或受到超过100点技能伤害，破晓辰星都会有17%几率以星破天惊的挥击进行反击。熠熠生辉的强力攻击变成星破天惊的撞击。"
     },
     "item_dark_carnival_relic_pulsar_explosion": {
-      "name": "Pulsar Explosion",
+      "name": "脉冲星爆炸",
       "english": "Pulsar Explosion",
       "icon": "assets/relics/pulsar_explosion.png",
-      "description": "Solar Guardian can be learned at level 1 and gains +1 max level.\n\nWhen Dawnbreaker lands with Solar Guardian, 8 Celestial Hammers fire in all directions. Each hammer stays on the ground for 1 second, then returns to Dawnbreaker, leaving a burning trail. Landing also fills Break of Dawn to max stacks and holds them for 8 seconds."
+      "description": "天光现世可在1级时学习，且最高等级+1。 破晓辰星使用天光现世降落时，会向所有方向发射8把上界重锤。每把重锤会在地面停留1秒，然后返回至破晓辰星，并留下炽烈之径。降落时还会将辰星破晓的叠加层数补充到最高，并保持8秒。"
     },
     "item_dark_carnival_relic_solar_battery": {
       "name": "太阳能电池",
       "english": "Solar Battery",
       "icon": "assets/relics/solar_battery.png",
-      "description": "Luminosity can be cast for 75 mana with a 15s cooldown. For 5 seconds, Dawnbreaker gains 100 attack speed and every attack is a powered-up Luminosity attack."
+      "description": "熠熠生辉可以施放，消耗25点魔法，冷却时间为15秒。5秒内，破晓辰星获得100攻击速度，并且每次攻击都是熠熠生辉的强力攻击。"
     },
     "item_dark_carnival_relic_bloated_bilesac": {
       "name": "胆囊肿胀",
@@ -7652,10 +7654,10 @@
       "description": "寰宇魔物阵亡时会爆炸，对冲击范围内所有敌人造成100%寰宇魔物冲击伤害和疯狂值。被击中的敌人减速100%，持续0.2秒。低阶魔物爆炸造成50%伤害、疯狂值和减速时间。"
     },
     "item_dark_carnival_relic_fertile_wraps": {
-      "name": "Fertile Wraps",
+      "name": "丰饶外衣",
       "english": "Fertile Wraps",
       "icon": "assets/relics/fertile_wraps.png",
-      "description": "Enemies that die while under the effects of Eldritch Grasp have a 50% chance to spawn a Cosmic Horror. Requires Cosmic Horrors to be learned."
+      "description": "在邪异之握效果下阵亡的敌人有50%几率产生寰宇魔物。需要学习寰宇魔物。"
     },
     "item_dark_carnival_relic_curse_whistle": {
       "name": "诅咒口哨",
@@ -24959,10 +24961,10 @@
           "key": "item_active_bonus_pct",
           "label": "主动技能加成",
           "values": [
-            25,
-            50,
-            75,
-            100
+            30,
+            55,
+            80,
+            105
           ],
           "unit": "%"
         }
@@ -27640,7 +27642,7 @@
     },
     {
       "id": "item_dark_carnival_affix_windrunner_focusfire_dc_AbilityDuration",
-      "name": "DURATION",
+      "name": "持续时间",
       "category": "hero",
       "hero": "windrunner",
       "target": "集中火力",
@@ -27661,7 +27663,7 @@
       "stats": [
         {
           "key": "AbilityDuration",
-          "label": "DURATION",
+          "label": "持续时间",
           "values": [
             2,
             3,
@@ -31544,8 +31546,8 @@
           "values": [
             0,
             0,
-            2,
-            3
+            1,
+            2
           ]
         }
       ],
@@ -32158,7 +32160,7 @@
             0,
             0,
             9,
-            12
+            18
           ]
         }
       ],
@@ -32191,8 +32193,8 @@
           "values": [
             0,
             0,
-            2,
-            3
+            3,
+            4
           ],
           "unit": "%"
         }
@@ -33804,7 +33806,7 @@
       "name": "目标最小距离 / 目标最大距离 / 最大抛掷时长",
       "category": "souvenir",
       "hero": "",
-      "target": "扭曲锯刃 / 锯齿轮旋",
+      "target": "扭曲锯刃",
       "targetKeys": [
         "item_dark_carnival_relic_warped_saw",
         "shredder_twisted_chakram"
@@ -34007,7 +34009,7 @@
       "name": "亡魂持续时间 / 亡魂打击次数",
       "category": "souvenir",
       "hero": "",
-      "target": "Restless Stage",
+      "target": "无休之弹",
       "targetKeys": [
         "item_dark_carnival_relic_restless_round"
       ],
@@ -34566,7 +34568,7 @@
     },
     {
       "id": "item_dark_carnival_affix_relic_dimensional_blade_cleave_size",
-      "name": "分裂距离 / 分裂末端宽度",
+      "name": "分裂距离 / 分裂末端宽度 / 分裂攻击次数",
       "category": "souvenir",
       "hero": "",
       "target": "跨维度之刃",
@@ -34603,6 +34605,16 @@
             0,
             100,
             150
+          ]
+        },
+        {
+          "key": "cleave_attacks",
+          "label": "分裂攻击次数",
+          "values": [
+            0,
+            0,
+            1,
+            2
           ]
         }
       ],
@@ -37063,7 +37075,7 @@
       "name": "额外持续时间 / 冷却缩减",
       "category": "souvenir",
       "hero": "",
-      "target": "调谐核心 / 风暴双雄",
+      "target": "调谐核心",
       "targetKeys": [
         "item_dark_carnival_relic_attunement_core",
         "arc_warden_tempest_double_dc"
@@ -40567,10 +40579,10 @@
     },
     {
       "id": "item_dark_carnival_affix_relic_pulsar_explosion_break_of_dawn_duration",
-      "name": "辰星破晓持续时间",
+      "name": "上界重锤数量 / 辰星破晓持续时间",
       "category": "souvenir",
       "hero": "",
-      "target": "Pulsar Explosion",
+      "target": "脉冲星爆炸",
       "targetKeys": [
         "item_dark_carnival_relic_pulsar_explosion"
       ],
@@ -40586,6 +40598,18 @@
         true
       ],
       "stats": [
+        {
+          "key": "hammer_count",
+          "label": "上界重锤数量",
+          "values": [
+            0,
+            0,
+            2,
+            4
+          ],
+          "unit": "",
+          "plus": false
+        },
         {
           "key": "break_of_dawn_duration",
           "label": "辰星破晓持续时间",
@@ -40654,7 +40678,7 @@
       "name": "反击几率",
       "category": "souvenir",
       "hero": "",
-      "target": "Sunward Armor",
+      "target": "向阳铠甲",
       "targetKeys": [
         "item_dark_carnival_relic_sunward_armor"
       ],
@@ -40738,7 +40762,7 @@
       "name": "魔物生成几率",
       "category": "souvenir",
       "hero": "",
-      "target": "Fertile Wraps",
+      "target": "丰饶外衣",
       "targetKeys": [
         "item_dark_carnival_relic_fertile_wraps"
       ],
