@@ -375,7 +375,7 @@ class _Grid(QWidget):
     def __init__(self, card_width, card_height):
         super().__init__()
         self.tiles = _Tiles(self, card_width, card_height)
-        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        policy = QSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
         self.setMinimumWidth(card_width)
@@ -384,7 +384,13 @@ class _Grid(QWidget):
         return self.tiles.heightForWidth(width)
 
     def sizeHint(self):
-        return self.tiles.sizeHint()
+        width = self.width() if self.width() >= self.tiles.card_width else self.tiles.sizeHint().width()
+        return QSize(width, self.tiles.heightForWidth(width))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.oldSize().width() != event.size().width():
+            self.updateGeometry()
 
     def replace(self, cards):
         _clear(self.tiles)

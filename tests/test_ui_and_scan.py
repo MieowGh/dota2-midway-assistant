@@ -524,13 +524,17 @@ def test_mage_slayer_pool_click_scan_and_ordered_hud():
         assert equipment.preorder.heading.text() == "预购队列 · 0/6"
         assert not hasattr(equipment, "recommendations")
 
-        # Verify #1/#2/#3 unfinished are equal core tier ("★ 核心") and #4 is low priority ("低优"),
-        # and missing parts render as compact icon chips (with "净缺 0" when completed).
+        # Verify #1/#2/#3 unfinished are equal core tier ("★ 核心") and #4-#6 are low priority ("低优"),
+        # missing parts render as compact icon chips, and all 6 cards fit inside the grid at 2-column width.
         from PySide6.QtWidgets import QLabel, QWidget
-        sample_items = list(DATA["heroes"][ctrl.hero_key]["normal"])[:4]
+        sample_items = list(DATA["heroes"][ctrl.hero_key]["normal"])[:6]
         ctrl.inventory = Counter()
         ctrl.items_watched = sample_items
+        ctrl.ui.resize(760, 600)
+        ctrl.ui.show()
         ctrl.refresh()
+        _qt_app().processEvents()
+        _qt_app().processEvents()
         card_badges = []
         for card_item in equipment.preorder.grid.tiles.cards:
             card_w = card_item.widget()
@@ -538,7 +542,10 @@ def test_mage_slayer_pool_click_scan_and_ordered_hud():
             card_badges.append("★ 核心" if "★ 核心" in labels else "低优" if "低优" in labels else "")
             chips = [w for w in card_w.findChildren(QWidget) if w.objectName() == "dcMissingPart"]
             assert chips, "expected missing part icon chips on unfinished preorder card"
-        assert card_badges == ["★ 核心", "★ 核心", "★ 核心", "低优"]
+        assert card_badges == ["★ 核心", "★ 核心", "★ 核心", "低优", "低优", "低优"]
+        grid = equipment.preorder.grid
+        assert grid.height() == grid.heightForWidth(grid.width())
+        assert max(item.widget().geometry().bottom() + 1 for item in grid.tiles.cards) <= grid.height()
     finally:
         ctrl.close()
 
