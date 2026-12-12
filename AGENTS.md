@@ -1,12 +1,12 @@
 # dota2-midway-assistant 项目协作约定
 
-本项目的 GitHub 私有仓库为 [MieowGh/dota2-midway-assistant](https://github.com/MieowGh/dota2-midway-assistant)（默认分支 `main`）。以下约定适用于整个项目。
+本项目的 GitHub 公开仓库为 [MieowGh/dota2-midway-assistant](https://github.com/MieowGh/dota2-midway-assistant)（默认分支 `main`）。以下约定适用于整个项目。
 
 ## 仓库与配置边界
 
 1. 伴随仓库 `D:\AI\codex\dota2-midway-augments` 仅作为只读数据源参考，禁止修改其中任何文件（尤其是未提交的 `planner*.js`）。
 2. 本地 `settings.json` 保存本机 32 位 Dota 2 GSI 令牌与个人关注配置，始终排除在 Git 提交之外，且任何脚本或测试均不得覆盖或改写该文件。
-3. 仓库始终保持私有，禁止提交任何密钥、访问令牌或本机凭据。
+3. 仓库已公开，严禁提交任何密钥、访问令牌、恢复码或本机凭据。
 
 ## 每次修改后同步
 
