@@ -68,17 +68,6 @@ QPushButton#primaryAction {
     font-weight: 700;
 }
 QPushButton#primaryAction:hover { background: #503449; border-color: #ffbd80; }
-QPushButton#heroSettingsAction {
-    background: #332547;
-    border-color: #8261a2;
-    border-radius: 15px;
-    color: #e0c9ff;
-    padding: 4px 11px;
-}
-QPushButton#heroSettingsAction:hover, QPushButton#heroSettingsAction:focus {
-    background: #473260;
-    border-color: #d2b9fd;
-}
 QComboBox { min-height: 22px; padding-right: 24px; }
 QComboBox::drop-down { width: 22px; border-left: 1px solid #3c2d4a; }
 QComboBox QAbstractItemView {
@@ -207,12 +196,13 @@ class AssistantUI(QMainWindow):
         row.addWidget(self.connection_label)
         row.addSpacing(9)
         self.hud_button = _button("开启 HUD", self._toggle_hud)
+        self.hud_button.setToolTip(
+            "在游戏右上角显示下一轮、已拥有纪念品、预购缺件与关注强化概率。\n"
+            "鼠标可穿透，关闭不影响自动读屏和商店高亮。"
+        )
         row.addWidget(self.hud_button)
         row.addWidget(_button("读屏", self.actions.read_screen, primary=True))
         row.addWidget(_button("设置", self.actions.open_settings))
-        hero_settings = _button("英雄设置", self._open_hero_settings)
-        hero_settings.setObjectName("heroSettingsAction")
-        row.addWidget(hero_settings)
         return frame
 
     def _toggle_hud(self):
@@ -223,7 +213,8 @@ class AssistantUI(QMainWindow):
         if self._hero_settings_dialog is None:
             self._hero_settings_dialog = HeroSettingsDialog(self.actions, self.icon, self)
         dialog = self._hero_settings_dialog
-        dialog.page.refresh()
+        dialog.page.tabs.setCurrentIndex(0)
+        dialog.page._locate_current()
         dialog.show()
         dialog.raise_()
         dialog.activateWindow()
@@ -280,7 +271,7 @@ class AssistantUI(QMainWindow):
         row.setContentsMargins(3, 3, 3, 3)
         row.setSpacing(3)
         self.navigation = QButtonGroup(self)
-        titles = ("装备 && 古董池", "纪念品 && 词条", "英雄技能词条强化", "商店记录")
+        titles = ("装备预购", "纪念品与技能")
         for index, title in enumerate(titles):
             button = _button(title, lambda checked, index=index: self.views.set_page(index) if checked else None)
             button.setObjectName("segment")
@@ -403,7 +394,7 @@ class AssistantUI(QMainWindow):
 class HeroSettingsDialog(QDialog):
     def __init__(self, actions, icon, parent):
         super().__init__(parent)
-        self.setWindowTitle("英雄设置")
+        self.setWindowTitle("英雄设置 · 关注纪念品与强化词条")
         self.setStyleSheet(THEME + VIEW_STYLE)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 10)
@@ -424,7 +415,11 @@ class SettingsDialog(QDialog):
         body.setSpacing(10)
         title = QLabel("设置")
         title.setObjectName("dialogTitle")
-        body.addWidget(title)
+        header = QHBoxLayout()
+        header.addWidget(title, 1)
+        header.addWidget(_button("安装引导", actions.open_guide))
+        header.addWidget(_button("关注纪念品与词条", parent._open_hero_settings, primary=True))
+        body.addLayout(header)
 
         connection, controls = self._section("游戏连接")
         controls.addWidget(_button("安装 GSI 配置", lambda: actions.install_gsi(self)), 0, 0)

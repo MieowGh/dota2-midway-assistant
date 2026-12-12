@@ -1,4 +1,4 @@
-"""Regression tests for fast shop-close clearing and top tabbed owned souvenirs."""
+"""Regression tests for shop scans and the equipment and augment pages."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 
 from midway_assistant.app import AssistantApp, ScanRequest, ScreenReading
 from midway_assistant.screen import ClientArea, NormalizedRect
@@ -58,7 +58,7 @@ def test_shop_close_immediately_clears_affix_matches_and_hides_overlay():
         ctrl.close()
 
 
-def test_relics_view_places_owned_souvenirs_on_top_with_clickable_tabs():
+def test_augment_sources_share_affix_list_and_support_manual_corrections():
     app = _qt_app()
     ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
     try:
@@ -70,18 +70,60 @@ def test_relics_view_places_owned_souvenirs_on_top_with_clickable_tabs():
         ctrl.ui.views.set_page(1)
         app.processEvents()
 
-        relics_view = ctrl.ui.views.pages[1]
-        # Owned scroll pane sits above the pool pane in the vertical splitter.
-        assert relics_view.split.widget(0) is relics_view.owned_scroll
-        tabs = relics_view.owned_tabs.tiles.cards
-        assert len(tabs) == 3
-        first_selected = relics_view.selected_owned_key
-        assert first_selected in set(relic_keys[:2])
+        assert ctrl.ui.views.stack.count() == 2
+        aug = ctrl.ui.views.pages[1]
+        assert aug.owned_tabs.count() == 3
+        assert aug.selected_owned_key in ctrl._screen_relics
+        aug.owned_tabs.itemAt(2).widget().click()
+        assert aug.selected_owned_key == relic_keys[2]
+        records = [rec for rec in DATA["affixes"] if rec["pool"] == "souvenir" and relic_keys[2] in rec["targetKeys"]]
+        assert records and aug.affix_scroll.body.count() == 1 + len(records)
+        first = aug.affix_scroll.body.itemAt(1).widget()
+        assert records[0]["name"] in first.toolTip()
+        first.findChild(QPushButton, "dcStar").click()
+        assert records[0]["id"] in ctrl.affixes_watched
+        ctrl.refresh()
+        aug.search.setText("no-such-relic")
+        aug.skill_tabs.itemAt(1).widget().click()
+        assert aug.selected_owned_key is None and aug.selected_slot == 1
+        assert not aug.search.text()
+        ctrl.refresh()
+        assert aug.selected_owned_key is None
 
-        tabs[1].widget().click()
+        aug.owned_tabs.itemAt(0).widget().click()
+        removed = aug.selected_owned_key
+        header = aug.affix_scroll.body.itemAt(0).widget()
+        header.findChild(QPushButton).click()
+        ctrl.refresh()
+        assert removed not in ctrl.relics and aug.selected_owned_key != removed
+        aug.add_owned.click()
+        aug.picker.search.setText(removed)
+        aug.picker.results.grid.tiles.cards[0].widget().click()
+        ctrl.refresh()
+        assert removed in ctrl.relics and aug.selected_owned_key == removed
+        assert not ctrl.relics_watched
+
+        ctrl._screen_relics.clear()
+        ctrl.manual_relics.clear()
+        ctrl.refresh()
+        assert aug.owned_tabs.count() == 0 and aug.selected_owned_key is None
+        assert not aug.owned_empty.isHidden()
+
+        ctrl.ui.show()
+        ctrl._screen_relics = set(DATA["heroes"]["void_spirit"]["relic"][:6])
+        ctrl.refresh()
         app.processEvents()
-        assert relics_view.selected_owned_key != first_selected
-        assert relics_view.selected_owned_key in set(relic_keys)
+        assert aug.selected_owned_key in ctrl.auto_relics
+        assert aug.owned_tabs.count() > 4
+        for i in range(aug.owned_tabs.count()):
+            icon = aug.owned_tabs.itemAt(i).widget()
+            assert icon.height() >= 43 and icon.parentWidget().rect().contains(icon.geometry())
+        aug.skill_tabs.itemAt(1).widget().click()
+        ctrl._screen_relics.clear()
+        ctrl.refresh()
+        ctrl._screen_relics.add(relic_keys[1])
+        ctrl.refresh()
+        assert aug.selected_owned_key is None and aug.selected_slot == 1
     finally:
         ctrl.close()
 
@@ -293,9 +335,9 @@ def test_innate_skill_has_dedicated_tab_and_no_vertical_squish():
         ctrl.set_hero("void_spirit")
         ctrl.ui.resize(940, 680)
         ctrl.ui.show()
-        ctrl.ui.views.set_page(2)
+        ctrl.ui.views.set_page(1)
         app.processEvents()
-        aug = ctrl.ui.views.pages[2]
+        aug = ctrl.ui.views.pages[1]
         assert not hasattr(aug, "extra")
         assert not aug.params_panel.isVisible()
         aug.params_toggle.click()

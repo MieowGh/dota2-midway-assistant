@@ -35,6 +35,7 @@ from .shop_model import (
     limited_offers, plan_preorder_queue, purchase_plan, recommend_shop_purchases, shop_weights,
 )
 from .ui import AssistantUI, CalibrationDialog, SettingsDialog
+from .onboarding import SetupGuide
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, "_MEIPASS", None) else Path(__file__).resolve().parent.parent
 APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
@@ -64,6 +65,7 @@ def read_settings(path: Path | None = None):
     if not isinstance(settings, dict):
         settings = {}
     if not settings.get("token"):
+        settings.setdefault("guidePending", True)
         settings["token"] = read_installed_gsi_token() or secrets.token_urlsafe(24)
     return settings
 
@@ -1101,14 +1103,23 @@ class AssistantApp:
         self.settings_window.raise_()
         self.settings_window.activateWindow()
 
+    def open_guide(self):
+        parent = self.settings_window if self.settings_window and self.settings_window.isVisible() else self.ui
+        guide = SetupGuide(self, parent)
+        if guide.exec() and self.settings.pop("guidePending", False):
+            self._persist()
+        guide.deleteLater()
+
     def install_gsi(self, parent):
         try:
             save_settings(self.settings, self._settings_path)
             config = install_gsi_config(self.settings["token"])
         except (OSError, ValueError) as exc:
             QMessageBox.critical(parent, "安装 GSI 配置", str(exc))
+            return False
         else:
             QMessageBox.information(parent, "GSI 配置已写入", f"{config}\n\n添加启动项后重启 Dota 2。")
+            return True
 
     def copy_launch_arg(self):
         QApplication.clipboard().setText("-gamestateintegration")
@@ -1216,4 +1227,6 @@ def main(argv=None):
     controller = AssistantApp(data, settings, demo=args.demo)
     app.aboutToQuit.connect(controller.close)
     controller.ui.show()
+    if not args.demo and settings.get("guidePending"):
+        QTimer.singleShot(0, controller.open_guide)
     return app.exec()
