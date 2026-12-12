@@ -640,6 +640,20 @@ def test_recipe_icon_highlights_as_recipe_ready_and_marks_scroll_buyable():
         assert outlines == [(rect, "recipe_ready", "#1 图纸")]
         assert "item_recipe_aether_lens" in ctrl.preorder_buyable_recipes
         assert "item_aether_lens" not in ctrl.preorder_buyable_items
+
+        # Searching an out-of-pool antique (e.g. Arcanist's Armor on Ursa) surfaces it in equipment.other for preordering.
+        ctrl.set_hero("ursa")
+        ctrl.clear_preorder_items()
+        ctrl.ui.views.set_page(0)
+        equipment = ctrl.ui.views.pages[0]
+        ctrl.refresh()
+        assert equipment.other.isHidden()
+        equipment.search.setText("秘术师铠甲")
+        assert not equipment.other.isHidden()
+        tiles = equipment.other.grid.tiles.cards
+        assert len(tiles) == 1 and "秘术师铠甲" in tiles[0].widget().accessibleName()
+        tiles[0].widget().click()
+        assert ctrl.preorder_items == ["item_dc_arcanists_armor"]
     finally:
         ctrl.close()
 

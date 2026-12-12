@@ -1,8 +1,8 @@
 {
   "meta": {
-    "client": "7026",
-    "build": "11333096",
-    "date": "2026-12-10",
+    "client": "7029",
+    "build": "11336523",
+    "date": "2026-12-11",
     "recipeIcon": "assets/items/recipe.png"
   },
   "stages": [
@@ -280,9 +280,9 @@
       "flex": [
         "item_dark_carnival_relic_shopkeepers_favor",
         "item_dark_carnival_relic_goblins_greed",
-        "item_dark_carnival_relic_shukuchi",
+        "item_dark_carnival_relic_gummy_vitamin",
         "item_dark_carnival_relic_tag_team",
-        "item_dark_carnival_relic_unicycle",
+        "item_dark_carnival_relic_froglings",
         "item_dark_carnival_relic_arcane_bolt",
         "item_dark_carnival_relic_veil_of_avernus",
         "item_dark_carnival_relic_clasureme_cloak",
@@ -393,8 +393,7 @@
         "item_aghanims_shard",
         "item_dc_boots_of_bearing",
         "item_ristuls_devotion",
-        "item_starforge",
-        "item_radiance"
+        "item_starforge"
       ],
       "antique": [
         "item_wand_of_the_brine",
@@ -409,7 +408,8 @@
         "item_dc_arcanists_armor",
         "item_treads_of_ermacor",
         "item_dc_devils_will",
-        "item_dc_trident"
+        "item_dc_trident",
+        "item_dc_vermillion_robe"
       ],
       "relic": [
         "item_dark_carnival_relic_bloated_bilesac",
@@ -610,7 +610,6 @@
       "attribute": "strength",
       "icon": "assets/heroes/dawnbreaker.png",
       "normal": [
-        "item_desolator",
         "item_black_king_bar",
         "item_greater_crit",
         "item_assault",
@@ -639,7 +638,8 @@
         "item_dc_vermillion_robe",
         "item_dc_apex",
         "item_dc_arcanists_armor",
-        "item_dc_vindicators_axe"
+        "item_dc_vindicators_axe",
+        "item_watchers_gaze"
       ],
       "relic": [
         "item_dark_carnival_relic_gleaming_hammer",
@@ -664,7 +664,6 @@
         "item_dark_carnival_relic_goblins_greed",
         "item_dark_carnival_relic_strygwyrs_tooth",
         "item_dark_carnival_relic_admirals_cutlass",
-        "item_dark_carnival_relic_froglings",
         "item_dark_carnival_relic_proximity_mine",
         "item_dark_carnival_relic_deploy_turrets",
         "item_dark_carnival_relic_wisp_spirits",
@@ -768,7 +767,6 @@
       "normal": [
         "item_hurricane_pike",
         "item_mjollnir",
-        "item_desolator",
         "item_greater_crit",
         "item_butterfly",
         "item_satanic",
@@ -797,7 +795,8 @@
         "item_slippers_of_the_abyss",
         "item_dc_princes_knife",
         "item_dc_apex",
-        "item_dc_vindicators_axe"
+        "item_dc_vindicators_axe",
+        "item_watchers_gaze"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -2242,7 +2241,6 @@
         "item_aghanims_shard",
         "item_berserkers_sabatons",
         "item_hydras_breath",
-        "item_falcon_blade",
         "item_wind_waker",
         "item_ristuls_devotion"
       ],
@@ -2257,7 +2255,8 @@
         "item_watchers_gaze",
         "item_dc_ballista",
         "item_dc_apex",
-        "item_dc_vindicators_axe"
+        "item_dc_vindicators_axe",
+        "item_dc_princes_knife"
       ],
       "relic": [
         "item_dark_carnival_relic_eldwurms_heart",
@@ -2321,7 +2320,6 @@
         "item_ultimate_scepter",
         "item_aghanims_shard",
         "item_berserkers_sabatons",
-        "item_falcon_blade",
         "item_wind_waker",
         "item_ristuls_devotion"
       ],
@@ -2335,7 +2333,8 @@
         "item_dc_elven_tunic",
         "item_watchers_gaze",
         "item_dc_apex",
-        "item_dc_vindicators_axe"
+        "item_dc_vindicators_axe",
+        "item_dc_princes_knife"
       ],
       "relic": [
         "item_dark_carnival_relic_rampage_paws",
@@ -2396,7 +2395,6 @@
         "item_ultimate_scepter",
         "item_black_king_bar",
         "item_aghanims_shard",
-        "item_falcon_blade",
         "item_devastator",
         "item_starforge"
       ],
@@ -2415,7 +2413,8 @@
         "item_dc_trident",
         "item_dc_vermillion_robe",
         "item_dc_apex",
-        "item_dc_vindicators_axe"
+        "item_dc_vindicators_axe",
+        "item_dc_princes_knife"
       ],
       "relic": [
         "item_dark_carnival_relic_tether",
@@ -7405,7 +7404,7 @@
       "name": "乱流电容器",
       "english": "Flux Capacitor",
       "icon": "assets/relics/flux_repulsor.png",
-      "description": "乱流对击中区域附近的所有敌人造成1.5倍伤害。"
+      "description": "乱流对击中区域附近的所有敌人造成2倍伤害。"
     },
     "item_dark_carnival_relic_double_bubble": {
       "name": "双倍泡泡",
@@ -7423,7 +7422,7 @@
       "name": "调谐核心",
       "english": "Attunement Core",
       "icon": "assets/relics/attunement_core.png",
-      "description": "风暴双雄可在1级时学习，且最高等级+1。\n\n风暴双雄不再有任何惩罚，持续时间延长3秒。"
+      "description": "风暴双雄可在1级时学习，且最高等级+1。\n\n风暴双雄不再有任何惩罚，持续时间延长6秒。"
     },
     "item_dark_carnival_relic_dezun_charm": {
       "name": "德尊护符",
@@ -7531,19 +7530,19 @@
       "name": "命运之轮",
       "english": "Wheel of Fortune",
       "icon": "assets/relics/wheel_of_fortune.png",
-      "description": "气运之末拥有30%几率致命一击，对所有击中的敌人造成400%伤害。"
+      "description": "气运之末拥有35%几率致命一击，对所有击中的敌人造成400%伤害。"
     },
     "item_dark_carnival_relic_fatespinners_threads": {
       "name": "命运纺织者的丝线",
       "english": "Fatespinner's Threads",
       "icon": "assets/relics/fatespinners_threads.png",
-      "description": "命运敕令减免的伤害也会以300%减免数值作为魔法伤害反弹给该友军700范围内所有敌人。涤罪之焰的伤害会以平常伤害减免量进行反弹，而不是全额伤害。"
+      "description": "命运敕令减免的伤害也会以300%减免数值作为魔法伤害反弹给该友军900范围内所有敌人。涤罪之焰的伤害会以平常伤害减免量进行反弹，而不是全额伤害。"
     },
     "item_dark_carnival_relic_pyromancers_flint": {
       "name": "织焰者的火花",
       "english": "Flameweaver's Spark",
       "icon": "assets/relics/pyromancers_flint.png",
-      "description": "每当神谕者施放其他技能，还会施放75%威力的涤罪之焰。"
+      "description": "每当神谕者施放其他技能，还会施放90%威力的涤罪之焰。"
     },
     "item_dark_carnival_relic_false_prophets_manuscripts": {
       "name": "虚妄先知的手稿",
@@ -7579,7 +7578,7 @@
       "name": "晴风细绳",
       "english": "Sunbreeze Twine",
       "icon": "assets/relics/sunbreeze_twine.png",
-      "description": "束缚击每击中一个目标（包括主目标），风行者都会获得20%伤害增强，持续7秒。非英雄单位和树木提供10%加成效果。"
+      "description": "束缚击每击中一个目标（包括主目标），风行者都会获得20%伤害增强，持续8秒。非英雄单位和树木提供10%加成效果。"
     },
     "item_dark_carnival_relic_behemoths_sinew": {
       "name": "巨兽之筋",
@@ -12150,7 +12149,7 @@
     },
     {
       "id": "item_dark_carnival_affix_venomancer_plague_ward_ward_base_damage",
-      "name": "守卫攻击力",
+      "name": "守卫攻击力 / 守卫最大生命值",
       "category": "hero",
       "hero": "venomancer",
       "target": "瘟疫守卫",
@@ -12173,10 +12172,20 @@
           "key": "ward_base_damage",
           "label": "守卫攻击力",
           "values": [
-            15,
             20,
-            25,
-            30
+            30,
+            40,
+            50
+          ]
+        },
+        {
+          "key": "ward_max_health",
+          "label": "守卫最大生命值",
+          "values": [
+            50,
+            100,
+            150,
+            200
           ]
         }
       ],
@@ -25523,10 +25532,10 @@
           "key": "damage_radius",
           "label": "幽魂攻击作用范围",
           "values": [
-            60,
-            90,
-            120,
-            150
+            75,
+            125,
+            175,
+            225
           ]
         }
       ],
@@ -27405,10 +27414,10 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
@@ -29346,8 +29355,8 @@
           "values": [
             0,
             0,
-            10,
-            15
+            7,
+            12
           ],
           "unit": "%"
         }
@@ -36970,7 +36979,7 @@
     },
     {
       "id": "item_dark_carnival_affix_relic_flux_repulsor_push_damage_multiplier",
-      "name": "伤害系数",
+      "name": "伤害系数 / 额外击退范围",
       "category": "souvenir",
       "hero": "",
       "target": "乱流电容器",
@@ -36984,7 +36993,7 @@
       "isInnate": false,
       "tiers": [
         false,
-        false,
+        true,
         true,
         true
       ],
@@ -36994,9 +37003,19 @@
           "label": "伤害系数",
           "values": [
             0,
+            0.5,
+            1,
+            1.5
+          ]
+        },
+        {
+          "key": "bonus_knockback_radius",
+          "label": "额外击退范围",
+          "values": [
             0,
-            0.75,
-            1
+            40,
+            80,
+            120
           ]
         }
       ],
@@ -37356,9 +37375,9 @@
           "label": "致命一击伤害",
           "values": [
             0,
-            75,
-            125,
-            175
+            100,
+            150,
+            200
           ],
           "unit": "%"
         }
@@ -37392,8 +37411,8 @@
           "values": [
             0,
             50,
-            75,
-            100
+            100,
+            150
           ],
           "unit": "%"
         }
@@ -37426,9 +37445,9 @@
           "label": "涤罪之焰威力",
           "values": [
             0,
-            15,
-            25,
-            35
+            20,
+            30,
+            40
           ],
           "unit": "%"
         }
@@ -37462,8 +37481,8 @@
           "values": [
             0,
             0,
-            10,
-            15
+            5,
+            10
           ],
           "unit": "%"
         }
@@ -37632,10 +37651,10 @@
           "key": "damage_per_marked_kill",
           "label": "每次击杀非小兵提升伤害",
           "values": [
-            2,
-            4,
-            6,
-            8
+            3,
+            5,
+            7,
+            9
           ]
         }
       ],
@@ -37815,7 +37834,7 @@
     },
     {
       "id": "item_dark_carnival_affix_relic_colosseum_ring_count",
-      "name": "盾墙数量",
+      "name": "额外持续时间",
       "category": "souvenir",
       "hero": "",
       "target": "大角斗场",
@@ -37830,18 +37849,18 @@
       "tiers": [
         false,
         false,
-        false,
+        true,
         true
       ],
       "stats": [
         {
-          "key": "ring_count",
-          "label": "盾墙数量",
+          "key": "bonus_duration",
+          "label": "额外持续时间",
           "values": [
             0,
             0,
-            0,
-            1
+            1,
+            2
           ]
         }
       ],
@@ -37882,7 +37901,7 @@
           ]
         }
       ],
-      "description": "+25%最大生命值 · -25移动速度",
+      "description": "+25%最大生命值 · -15移动速度",
       "eventNpc": "肥仔"
     },
     {
@@ -37920,7 +37939,7 @@
           "unit": "%"
         }
       ],
-      "description": "+65移动速度 · -15%最大生命值",
+      "description": "+65移动速度 · -10%最大生命值",
       "eventNpc": "肥仔"
     },
     {
@@ -37958,7 +37977,7 @@
           ]
         }
       ],
-      "description": "冷却时间减少 9%，作用范围减少 45。",
+      "description": "冷却时间减少 9%，作用范围减少 30。",
       "eventNpc": "憨包"
     },
     {
@@ -37996,7 +38015,7 @@
           "unit": "%"
         }
       ],
-      "description": "作用范围增加 60，冷却时间增加 11%。",
+      "description": "作用范围增加 65，冷却时间增加 8%。",
       "eventNpc": "憨包"
     },
     {

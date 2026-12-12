@@ -533,6 +533,8 @@ class _Equipment(QWidget):
         self.antique = _Section("古董池", 204, 72)
         self.regular = _Section("常规装备池", 204, 72)
         self.limited = _Section("限时特惠", 220, 72)
+        self.other = _Section("跨池古董 / 可合成装备", 204, 72)
+        self.other.hide()
         self.limited.intro.show()
         self.classes = {}
         for key, name in (
@@ -543,7 +545,7 @@ class _Equipment(QWidget):
             self.limited.extra.addWidget(chip)
             self.classes[key] = (name, chip)
         self.limited.extra.addStretch()
-        for section in (self.preorder, self.antique, self.regular, self.limited):
+        for section in (self.preorder, self.antique, self.regular, self.limited, self.other):
             self.scroll.body.addWidget(section)
 
     def refresh(self, *_):
@@ -596,6 +598,7 @@ class _Equipment(QWidget):
             (self.regular, regular),
             (self.limited, state.data["limited"]),
         )
+        pool_keys = {key for _, keys in pools for key in keys}
         full = len(preorder) >= MAX_PREORDER_ITEMS
         for section, keys in pools:
             section.replace([
@@ -603,6 +606,23 @@ class _Equipment(QWidget):
                 for key in dict.fromkeys(keys)
                 if matches(key) and (not watched_only or key in self.preorder_by_item)
             ])
+        extra_keys = sorted(
+            (
+                key for key, item in items.items()
+                if key not in pool_keys
+                and (item.get("antique") or item.get("recipes"))
+                and (
+                    (query and matches(key) and (not watched_only or key in self.preorder_by_item))
+                    or (key in self.preorder_by_item and matches(key))
+                )
+            ),
+            key=lambda key: (not items[key].get("antique"), items[key]["name"]),
+        )
+        self.other.replace([
+            self._item(key, items[key], state.preorder_rank(key), full, False)
+            for key in extra_keys
+        ])
+        self.other.setVisible(bool(extra_keys))
         self.scroll.restore_position()
         if self.details is not None and self.details.isVisible():
             self.details.update_text(state.item_name(self.detail_key), self._detail_text(self.detail_key))
