@@ -273,3 +273,54 @@ def test_souvenir_cooldown_scan_ignores_identical_templates_and_empty_hud():
 
     assert matcher.scan_souvenirs(screenshot, ("first",)) == []
     assert matcher.scan_souvenirs(Image.new("RGB", (960, 540), (16, 17, 24)), ("first",)) == []
+
+
+def test_shop_scan_detects_bottom_extra_recipes_and_lit_column_scroll():
+    from midway_assistant.shop_highlight import LAYOUT_3_SLOTS
+
+    names = ("prod_a", "prod_b", "prod_c", "extra_lens", "extra_staff", "decoy", "recipe_scroll")
+    arts = {name: icon_art(idx) for idx, name in enumerate(names, 91)}
+    matcher = ShopHighlighter([IconTemplate.from_image(name, art) for name, art in arts.items()])
+    screenshot = Image.new("RGB", (960, 540), (24, 18, 34))
+
+    # Paste 3 top products along LAYOUT_3_SLOTS.
+    for (cx, cy, rw, rh), name in zip(LAYOUT_3_SLOTS, ("prod_a", "prod_b", "prod_c")):
+        w, h = round(rw * 960), round(rh * 540)
+        x, y = round(cx * 960 - w / 2), round(cy * 540 - h / 2)
+        screenshot.paste(arts[name].resize((w, h), Image.Resampling.BILINEAR), (x, y))
+
+    # Paste two craftable items in the horizontal bottom "Craft from Inventory" strip (~y=407).
+    screenshot.paste(arts["extra_lens"].resize((28, 20), Image.Resampling.BILINEAR), (340, 405))
+    screenshot.paste(arts["extra_staff"].resize((28, 20), Image.Resampling.BILINEAR), (440, 405))
+
+    # Paste a lit (buyable) recipe scroll centered in column 1 (prod_a) and a dimmed (unbuyable) scroll in column 2 (prod_b).
+    col1_x = round(LAYOUT_3_SLOTS[0][0] * 960 - 17 - 14)
+    col2_x = round(LAYOUT_3_SLOTS[1][0] * 960 - 17 - 14)
+    screenshot.paste(arts["recipe_scroll"].resize((28, 20), Image.Resampling.BILINEAR), (col1_x, 290))
+    dim_scroll = Image.fromarray(
+        (np.asarray(arts["recipe_scroll"].resize((28, 20), Image.Resampling.BILINEAR), dtype=np.float32) * 0.17).astype(np.uint8)
+    )
+    screenshot.paste(dim_scroll, (col2_x, 290))
+
+    catalog = {
+        "prod_a": {"recipes": [{"scrollCost": 600, "components": [{"id": "decoy", "quantity": 1}]}]},
+        "prod_b": {"recipes": [{"scrollCost": 500, "components": [{"id": "decoy", "quantity": 1}]}]},
+        "prod_c": {"recipes": []},
+        "extra_lens": {"recipes": [{"scrollCost": 600, "components": [{"id": "decoy", "quantity": 1}]}]},
+        "extra_staff": {"recipes": [{"scrollCost": 450, "components": [{"id": "decoy", "quantity": 1}]}]},
+        "decoy": {"recipes": []},
+    }
+    res = matcher.scan_shop(
+        screenshot,
+        product_candidates=("prod_a", "prod_b", "prod_c", "extra_lens", "extra_staff", "decoy"),
+        items_catalog=catalog,
+        limited_candidates=(),
+        wanted_components=("prod_a", "prod_b", "extra_lens", "extra_staff", "recipe_scroll"),
+    )
+    assert res is not None and res.slot_count == 3
+    recipes = [(ic.slot, ic.item) for ic in res.icons if ic.kind == "recipe"]
+    assert ("recipe_extra_extra_lens", "extra_lens") in recipes
+    assert ("recipe_extra_extra_staff", "extra_staff") in recipes
+    assert ("recipe_col_1", "prod_a") in recipes
+    # Dimmed (unbuyable) column 2 scroll must not be detected.
+    assert all(slot != "recipe_col_2" for slot, _ in recipes)

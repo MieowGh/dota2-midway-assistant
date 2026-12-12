@@ -721,8 +721,8 @@ class ShopHighlighter:
         strip = image.crop((x0, y0, x1, y1)).convert("RGB").resize((strip_w, strip_h), Image.Resampling.BILINEAR)
         pixels = np.asarray(strip, dtype=np.float32) / 255.0
 
-        # Limited-time icons are smaller than the recipe component icons.
-        icon_w, icon_h = (28, 20) if kind == "limited" else (31, 22)
+        # Limited-time and recipe icons are smaller than the regular component icons.
+        icon_w, icon_h = (28, 20) if kind in ("limited", "recipe") else (31, 22)
         if strip_h <= icon_h + 1:
             return []
         sy = ((np.arange(1, 16, 3) + 0.5) * icon_h / 16.0).astype(int)
@@ -817,6 +817,116 @@ class ShopHighlighter:
         found.sort(key=lambda icon: icon.rect.y)
         return found
 
+    def _scan_extra_recipes(
+        self,
+        image: Image.Image,
+        x_start: float,
+        x_end: float,
+        y_start: float,
+        y_end: float,
+        candidate_items: Iterable[str],
+        all_keys: tuple[str, ...],
+        all_atlas: np.ndarray,
+        blocked: NormalizedRect | None = None,
+    ) -> list[DetectedShopIcon]:
+        """Scan the horizontal bottom 'Craft from Inventory' strip for craftable wanted items."""
+        wanted = sorted(set(candidate_items) & self._by_name.keys())
+        if not wanted:
+            return []
+        width, height = image.size
+        unit = height / 540.0
+        if unit < 0.5:
+            return []
+        x0 = max(0, round(x_start * width))
+        x1 = min(width, round(x_end * width))
+        y0 = max(0, round(y_start * height))
+        y1 = min(height, round(y_end * height))
+        icon_w, icon_h = 28, 20
+        strip_w = round((x1 - x0) / unit)
+        strip_h = round((y1 - y0) / unit)
+        if strip_w <= icon_w + 2 or strip_h <= icon_h + 2:
+            return []
+
+        strip = image.crop((x0, y0, x1, y1)).convert("RGB").resize((strip_w, strip_h), Image.Resampling.BILINEAR)
+        pixels = np.asarray(strip, dtype=np.float32) / 255.0
+
+        sy = ((np.arange(1, 16, 3) + 0.5) * icon_h / 16.0).astype(int)
+        sx = ((np.arange(1, 24, 3) + 0.5) * icon_w / 24.0).astype(int)
+        ys = np.arange(0, strip_h - icon_h, 2)
+        xs = np.arange(0, strip_w - icon_w, 2)
+        if not len(ys) or not len(xs):
+            return []
+        windows = pixels[
+            ys[:, None, None, None] + sy[None, None, :, None],
+            xs[None, :, None, None] + sx[None, None, None, :],
+        ]
+
+        candidates: list[tuple[float, float, DetectedShopIcon]] = []
+        for item_key in wanted:
+            ref = self._by_name[item_key].rgb
+            diff = windows - ref[1::3, 1::3]
+            coarse_mse = np.mean(diff * diff, axis=(2, 3, 4))
+            yi, xi = np.unravel_index(int(coarse_mse.argmin()), coarse_mse.shape)
+            if float(coarse_mse[yi, xi]) > 0.175 ** 2:
+                continue
+            base_top = int(ys[yi])
+            base_left = int(xs[xi])
+            best_refine = None
+            for left in range(max(0, base_left - 2), min(strip_w - icon_w, base_left + 2) + 1):
+                for top in range(max(0, base_top - 2), min(strip_h - icon_h, base_top + 2) + 1):
+                    patch_img = strip.crop((left, top, left + icon_w, top + icon_h)).resize(
+                        ICON_SIZE, Image.Resampling.BILINEAR
+                    )
+                    patch = np.asarray(patch_img, dtype=np.float32) / 255.0
+                    mse = float(np.mean((ref - patch) ** 2))
+                    if best_refine is None or mse < best_refine[0]:
+                        best_refine = (mse, left, top, patch)
+            if best_refine is None:
+                continue
+            mse, left, top, patch = best_refine
+            if mse > 0.135 ** 2:
+                continue
+            corr = _normalized_correlation(ref, patch)
+            if corr < 0.78:
+                continue
+            errs = np.sqrt(np.mean((all_atlas - patch) ** 2, axis=(1, 2, 3)))
+            order = np.argsort(errs)
+            first = int(order[0])
+            second = int(order[1]) if len(order) > 1 else first
+            if all_keys[first] != item_key:
+                continue
+            gap = float(errs[second] - errs[first]) if second != first else 1.0
+            if gap < 0.020:
+                continue
+            nx = max(0.0, (x0 + left * unit) / width)
+            ny = max(0.0, (y0 + top * unit) / height)
+            nw = min(1.0 - nx, (icon_w * unit) / width)
+            nh = min(1.0 - ny, (icon_h * unit) / height)
+            rect = NormalizedRect(nx, ny, nw, nh)
+            if _overlaps(rect, blocked):
+                continue
+            candidates.append(
+                (
+                    float(errs[first]),
+                    corr,
+                    DetectedShopIcon(
+                        slot=f"recipe_extra_{item_key}",
+                        item=item_key,
+                        rect=rect,
+                        score=max(0.0, 1.0 - float(errs[first])),
+                        kind="recipe",
+                    ),
+                )
+            )
+
+        found: list[DetectedShopIcon] = []
+        for _err, _corr, icon in sorted(candidates, key=lambda item: (item[0], -item[1])):
+            if any(_overlaps(icon.rect, prev.rect) for prev in found):
+                continue
+            found.append(icon)
+        found.sort(key=lambda icon: (round(icon.rect.y * 540 / 16), icon.rect.x))
+        return found
+
     def scan_shop(
         self,
         image: Image.Image,
@@ -890,30 +1000,93 @@ class ShopHighlighter:
         wanted_set = set(wanted_components)
 
         matched_cx: dict[int, float] = {}
+        matched_prod: dict[int, str] = {}
+        prod_cys: list[float] = []
         for idx, _cx, _cy, item_key, score, rect in prod_hits:
             detected.append(DetectedShopIcon(f"product_{idx + 1}", item_key, rect, score, "product"))
             matched_cx[idx] = rect.x + rect.width / 2.0
+            matched_prod[idx] = item_key
+            prod_cys.append(rect.y + rect.height / 2.0)
+
+        first_cx = matched_cx.get(0, layout[0][0])
+        last_cx = matched_cx.get(len(layout) - 1, layout[-1][0])
+        avg_prod_cy = sum(prod_cys) / len(prod_cys) if prod_cys else 106.0 / 540.0
+
+        extra_recipe_hits: list[DetectedShopIcon] = []
+        if wanted_set:
+            craftable_wanted = {
+                key for key in wanted_set
+                if key in self._by_name and items_catalog.get(key, {}).get("recipes")
+            }
+            if craftable_wanted:
+                extra_recipe_hits = self._scan_extra_recipes(
+                    image,
+                    x_start=max(0.0, first_cx - 72.0 * unit / width),
+                    x_end=min(1.0, last_cx + 72.0 * unit / width),
+                    y_start=min(0.95, avg_prod_cy + 270.0 * unit / height),
+                    y_end=min(1.0, avg_prod_cy + 390.0 * unit / height),
+                    candidate_items=craftable_wanted,
+                    all_keys=all_keys,
+                    all_atlas=all_atlas,
+                    blocked=blocked,
+                )
+                detected.extend(extra_recipe_hits)
 
         # Wanted base parts can appear under products with different immediate recipe parts.
+        part_hits: list[DetectedShopIcon] = []
         if wanted_set:
             for idx, (cx, _cy, _rw, _rh) in enumerate(layout):
                 col_cx = matched_cx.get(idx, cx)
-                detected.extend(
-                    self._scan_vertical_strip(
+                col_parts = self._scan_vertical_strip(
+                    image,
+                    strip_cx=col_cx - 46.0 * unit / width,
+                    y_start=140.0 / 540.0,
+                    y_end=455.0 / 540.0,
+                    candidate_items=wanted_set,
+                    all_keys=all_keys,
+                    all_atlas=all_atlas,
+                    slot_prefix=f"part_{idx + 1}",
+                    kind="part",
+                    blocked=blocked,
+                )
+                for hit in col_parts:
+                    if not any(_overlaps(hit.rect, rec.rect) for rec in extra_recipe_hits):
+                        part_hits.append(hit)
+            detected.extend(part_hits)
+
+            # Lit (buyable) centered recipe scroll inside a matched column whose product is wanted.
+            if "recipe_scroll" in self._by_name:
+                occupied = [*(hit.rect for hit in extra_recipe_hits), *(hit.rect for hit in part_hits)]
+                for idx, prod_item in matched_prod.items():
+                    if prod_item not in wanted_set:
+                        continue
+                    col_cx = matched_cx[idx]
+                    scroll_hits = self._scan_vertical_strip(
                         image,
-                        strip_cx=col_cx - 46.0 * unit / width,
-                        y_start=140.0 / 540.0,
-                        y_end=455.0 / 540.0,
-                        candidate_items=wanted_set,
+                        strip_cx=col_cx - 17.0 * unit / width,
+                        y_start=175.0 / 540.0,
+                        y_end=440.0 / 540.0,
+                        candidate_items=("recipe_scroll",),
                         all_keys=all_keys,
                         all_atlas=all_atlas,
-                        slot_prefix=f"part_{idx + 1}",
-                        kind="part",
+                        slot_prefix=f"recipe_col_{idx + 1}",
+                        kind="recipe",
                         blocked=blocked,
+                        max_per_item=1,
                     )
-                )
+                    for hit in scroll_hits:
+                        if not any(_overlaps(hit.rect, prev) for prev in occupied):
+                            detected.append(
+                                DetectedShopIcon(
+                                    slot=f"recipe_col_{idx + 1}",
+                                    item=prod_item,
+                                    rect=hit.rect,
+                                    score=hit.score,
+                                    kind="recipe",
+                                )
+                            )
+                            occupied.append(hit.rect)
 
-        last_cx = matched_cx.get(len(layout) - 1, layout[-1][0])
         limited_cx = last_cx + 107.5 * unit / width
         limited_hits = self._scan_vertical_strip(
             image,

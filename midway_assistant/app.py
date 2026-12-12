@@ -46,7 +46,7 @@ SCAN_INTERVAL = 0.55
 ACTIVE_SCAN_INTERVAL = 0.25
 SOUVENIR_SCAN_INTERVAL = 1.8
 OCR_SCAN_INTERVAL = 1.2
-SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠", "limited_relic": "特惠纪念品"}
+SLOT_LABELS = {"product": "常规", "part": "配件", "limited": "特惠", "limited_relic": "特惠纪念品", "recipe": "图纸"}
 COMMON_HERO_KEY = "__all__"
 PREFERENCE_KEYS = {
     "highlight_enabled": "highlight",
@@ -282,6 +282,21 @@ class AssistantApp:
     @property
     def preorder_buyable_items(self):
         return frozenset(icon.item for icon in self.matches if icon.kind in ("part", "limited"))
+
+    @property
+    def preorder_buyable_recipes(self):
+        items = set()
+        for icon in self.matches:
+            if icon.kind != "recipe":
+                continue
+            items.add(icon.item)
+            items.add("recipe_scroll")
+            if icon.item.startswith("item_"):
+                items.add("item_recipe_" + icon.item.removeprefix("item_"))
+            for recipe in self.data["items"].get(icon.item, {}).get("recipes", ()):
+                if recipe.get("id"):
+                    items.add(recipe["id"])
+        return frozenset(items)
 
     @property
     def items_watched(self):
@@ -987,12 +1002,14 @@ class AssistantApp:
         for icon in self.matches:
             if icon.kind == "limited_relic" and icon.item in self.relics_watched:
                 gold.append(icon.rect)
-            if icon.kind not in ("part", "limited") or icon.item not in targets:
+            if icon.kind not in ("part", "limited", "recipe") or icon.item not in targets:
                 continue
             rank, finish = targets[icon.item]
             if icon.kind == "part" and icon.card_rect:
                 styled_cards.append(icon.card_rect)
-            if icon.item in polluters:
+            if icon.kind == "recipe":
+                style = "recipe_ready"
+            elif icon.item in polluters:
                 style = "pollute_part"
             elif icon.kind == "limited" and finish:
                 style = "limited_watched"

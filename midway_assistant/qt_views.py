@@ -554,7 +554,7 @@ class _Equipment(QWidget):
         preorder = tuple(state.preorder_items)
         entries = tuple(state.preorder_entries)
         visible = frozenset(state.visible_items)
-        buyable = state.preorder_buyable_items
+        buyable = state.preorder_buyable_items | state.preorder_buyable_recipes
         stage = state.current_stage or min(state.next_stage, len(state.stage_names))
         signature = (
             state.hero_key, stage, state.gold, state.manual_refresh, state.shop_slots,

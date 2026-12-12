@@ -620,6 +620,30 @@ def test_secondary_part_pollution_overrides_card_affix_style(monkeypatch):
         ctrl.close()
 
 
+def test_recipe_icon_highlights_as_recipe_ready_and_marks_scroll_buyable():
+    from collections import Counter
+
+    _qt_app()
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
+    try:
+        # Force Boots requires Aether Lens + Force Staff + Boots; owning Energy Booster + Void Stone makes Aether Lens craftable.
+        ctrl.inventory = Counter({"item_energy_booster": 1, "item_void_stone": 1})
+        ctrl.items_watched = ["item_dc_force_boots"]
+        area = ctrl.scan_area = ClientArea(100, 0, 0, 1920, 1080)
+        rect = NormalizedRect(0.42, 0.74, 0.03, 0.04)
+        ctrl.matches = (
+            DetectedShopIcon("recipe_extra_item_aether_lens", "item_aether_lens", rect, 0.95, "recipe"),
+        )
+        outlines = []
+        ctrl.overlay.show_for = lambda a, g, c, af, *, styled_boxes: outlines.extend(styled_boxes)
+        ctrl._highlight(area)
+        assert outlines == [(rect, "recipe_ready", "#1 图纸")]
+        assert "item_recipe_aether_lens" in ctrl.preorder_buyable_recipes
+        assert "item_aether_lens" not in ctrl.preorder_buyable_items
+    finally:
+        ctrl.close()
+
+
 def test_closed_shop_skips_automatic_ocr_and_runs_ocr_only_when_shop_opens():
     _qt_app()
     ctrl = AssistantApp(DATA, {"token": "test"}, demo=True)
