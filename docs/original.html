@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Dota 2 迷乱奇境强化图鉴。按英雄、技能、纪念品和效果搜索，查看四档数值、奇遇强化、邪异代价与永久升级。">
+<meta name="theme-color" content="#100d19">
+<title>迷乱奇境强化图鉴 · Dota 2</title>
+<link rel="stylesheet" href="style.css">
+<script src="catalog.js" defer></script>
+<script src="art.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#catalog">跳到强化目录</a>
+<header class="top">
+  <div class="wrap toolbar">
+    <a class="brand" href="original.html"><span class="brand-mark" aria-hidden="true">✷</span> 迷乱奇境 <span>强化图鉴</span></a>
+    <nav aria-label="主导航"><a href="#catalog">图鉴</a><a href="?category=relic#catalog">英雄纪念品</a><a href="?category=antique#catalog">古董配方</a><a href="#builds">构筑思路</a><a href="#sources">数据来源</a></nav>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="page-title">
+    <div class="wrap hero-grid">
+      <div class="hero-content">
+        <p class="kicker">DOTA 2 <span></span> 暗黑狂欢第二幕 · 混乱寰宇</p>
+        <h1 id="page-title">迷乱奇境<br><em>强化图鉴</em></h1>
+        <p class="hero-text">查英雄技能、纪念品自带效果和古董配方。<br class="desktop">选中一条强化，直接比较各档数值。</p>
+        <div class="hero-actions"><a class="primary" href="#catalog">查找强化</a><a class="plain" href="?category=relic#catalog">按英雄查纪念品</a></div>
+      </div>
+      <div class="hero-art"><img src="cosmic.webp" alt="Valve 迷乱奇境发布公告插画" width="800" height="450" fetchpriority="high"></div>
+    </div>
+    <div class="wrap scope" aria-label="数据覆盖">
+      <div><strong id="aug-count">781</strong><span>镶嵌强化定义</span></div>
+      <div><strong id="relic-count">176</strong><span>纪念品本体</span></div>
+      <div><strong id="antique-count">49</strong><span>古董</span></div>
+      <div><strong id="blessing-count">64</strong><span>永久升级节点</span></div>
+      <div><strong id="tarot-count">22</strong><span>塔罗配置</span></div>
+      <div class="version"><span>客户端快照</span><strong id="client-version">7034</strong><span>2026-12-14</span></div>
+    </div>
+  </section>
+  <section class="wrap catalog" id="catalog" aria-labelledby="catalog-title">
+    <div class="section-heading"><div><p class="kicker">FIELD GUIDE</p><h2 id="catalog-title">查强化</h2></div><a class="subtle" href="catalog.json" download>下载 JSON</a></div>
+    <form id="filters" class="filters" role="search">
+      <label class="search-label" for="q">搜索名称或效果</label>
+      <input id="q" type="search" name="q" placeholder="例：火箭装置、伐木机、玻璃大炮" autocomplete="off">
+      <div id="categories" class="categories" aria-label="强化分类"></div>
+      <div class="selects">
+        <label>英雄<select id="hero-select"><option value="">全部英雄</option></select></label>
+        <label>稀有度<select id="tier-select"><option value="">全部配置档</option><option value="0">普通</option><option value="1">罕见</option><option value="2">稀有</option><option value="3">传说</option></select></label>
+        <button type="reset" class="reset">清除筛选</button>
+      </div>
+    </form>
+    <p id="relic-help" class="relic-help" hidden>选择英雄，查看可获得的纪念品、自带技能改造和基础数值。使用上方搜索可直接查名字或效果。</p>
+    <p id="antique-help" class="relic-help" hidden>可搜古董或配件，例如「三叉戟」「夜叉」。选择英雄可查看其古董池。</p>
+    <div class="results-heading"><p id="results-count" role="status"></p><p id="results-tip">点开条目查看数值和来源</p></div>
+    <div id="results" class="results"></div>
+    <nav class="paging" aria-label="结果分页" id="paging" hidden>
+      <button id="prev" type="button">上一页</button><span id="page"></span><button id="next" type="button">下一页</button>
+    </nav>
+  </section>
+  <section class="wrap insights" id="builds" aria-labelledby="builds-title">
+    <div class="section-heading"><div><p class="kicker">BUILD NOTES</p><h2 id="builds-title">一局怎么选</h2></div></div>
+    <div class="guide-grid">
+      <article><p class="card-label">清场</p><h3>先做一件能改变清场方式的强化</h3><p>森海飞霞的爆栗出击可以增加弹射次数。场上有足够的目标时，多一次弹射就多一次命中机会。打单体时则要结合伤害、释放频率和实际弹射路径。</p><a href="#catalog" data-query="爆栗出击">查爆栗出击</a></article>
+      <article><p class="card-label">镶孔</p><h3>增幅要看同一件物品里放了什么</h3><p>强化增幅会放大同件物品内的其他强化。要算上它占用的一孔，比较被放大的实际收益和直接放另一条强化的收益。</p><a href="#catalog" data-query="强化增幅">查强化增幅</a></article>
+      <article><p class="card-label">代价</p><h3>给走位和复活保留余量</h3><p>肥仔的「长大」增加最大生命值，同时降低移速。「缩小」的交换方向相反。玻璃大炮还会提高承伤，队伍频繁倒地时应把这个代价算进去。</p><a href="#catalog" data-category="event">查奇遇强化</a></article>
+      <article><p class="card-label">跨局</p><h3>按最近几局的失败原因点永久升级</h3><p>卡在商店经济就看起始金钱和刷新，卡在团灭就看额外生命、复活和防御。齿轮提升升级点数上限，也用来解锁英雄。</p><a href="#catalog" data-category="blessing">查永久升级</a></article>
+    </div>
+  </section>
+  <section class="wrap sources" id="sources" aria-labelledby="sources-title">
+    <div class="section-heading"><div><p class="kicker">DATA SOURCES</p><h2 id="sources-title">数据来源</h2></div></div>
+    <div class="source-body">
+      <p>镶嵌强化取自正式客户端 7034 的三个强化定义文件，名称与字段优先使用同一客户端的简体中文。英雄技能和纪念品的词条标题由配置字段归纳。每条定义保留唯一 ID。</p>
+      <p>纪念品的英雄归属来自主池和补充池。效果说明由物品配置填入基础数值，缺少简中说明的条目由同版英文说明翻译。额外技能的数值采用本模式的技能配置。</p>
+      <p>古董属性和配方来自活动的物品配置。古董池按英雄列出，配方里的卷轴费取自对应卷轴配置。</p>
+      <p>四档按普通、罕见、稀有、传说展示。数值 0 表示该档配置值为 0。选择稀有度后，结果只显示该档有非零配置值的词条。冷却和魔耗中未核实的换算保留原配置值。固定值与邪异的按档增量单列。</p>
+      <p>塔罗、永久升级和邪异参数来自同版本配置快照。原始定义的存在、随机掉落和实际开放条件各有独立证据。部分塔罗仅有占位配置，光靠客户端无法确定匹配服掉率、叠加顺序和所有开放条件。</p>
+      <div class="source-links"><a href="https://www.dota2.com/cosmicchaos?l=schinese">Valve 活动页</a><a href="https://store.steampowered.com/news/app/570/view/1851095567570780">Valve 发布公告</a><a id="mirror" href="https://github.com/SteamDatabase/GameTracking-Dota2">游戏文件镜像</a></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer"><span>迷乱奇境强化图鉴</span><span>独立资料整理 · Dota 2、游戏图标及公告插画归 Valve 所有</span></footer>
+</body>
+</html>

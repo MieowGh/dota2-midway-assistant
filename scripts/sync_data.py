@@ -407,7 +407,7 @@ def build(companion: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--companion", type=Path, default=ROOT.with_name("dota2-midway-augments"))
+    parser.add_argument("--companion", type=Path, default=ROOT / "docs")
     companion = parser.parse_args().companion.resolve()
     data = build(companion)
     for directory in ASSET_DIRS:

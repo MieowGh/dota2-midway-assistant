@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d19">
+  <meta name="description" content="按英雄查询 Dota 2 迷乱奇境的古董、装备配方、纪念品和强化词条。">
+  <title>迷乱奇境强化图鉴 · Dota 2</title>
+  <link rel="stylesheet" href="hero-style.css">
+  <link rel="stylesheet" href="planner.css">
+  <script src="catalog.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="equipment-pool.js" defer></script>
+  <script src="crafting-graph.js" defer></script>
+  <script src="planner-reviews.js" defer></script>
+  <script src="planner.js" defer></script>
+  <script src="hero-app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell topbar">
+      <a class="brand" href="#heroes" data-route>
+        <span class="brand-mark" aria-hidden="true">✷</span>
+        <span><strong class="brand-name">迷乱奇境</strong> <span class="brand-subtitle">强化图鉴</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a id="heroes-nav" href="#heroes" data-route>英雄图鉴</a>
+        <a id="global-nav" href="#global=blessing" data-route>通用图鉴</a>
+        <a id="calc-nav" href="#calc" data-route>升级计算器</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell main-content" id="app" tabindex="-1">
+    <noscript><p>请启用 JavaScript，以读取本地强化图鉴。</p></noscript>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <span class="snapshot" id="snapshot"></span>
+      <span>独立资料整理 · Dota 2 及游戏图标归 Valve 所有</span>
+    </div>
+  </footer>
+</body>
+</html>
