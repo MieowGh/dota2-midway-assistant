@@ -99,3 +99,96 @@ def test_manual_ocr_cannot_reopen_highlight_after_shop_closes(tmp_path):
         assert not ctrl.limited_relic_matches and not ctrl.affix_matches
     finally:
         ctrl.close()
+
+
+def test_gsi_collection_auto_save_shared_undo_and_live_editor(tmp_path):
+    from midway_assistant.gsi import GSIState
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True, settings_path=tmp_path / "settings.json")
+    try:
+        ctrl.manual_relics.clear()
+        hero = DATA["heroes"]["windrunner"]
+        one, two = hero["relic"][:2]
+        shared = "item_dark_carnival_relic_healing_hammer"
+        ctrl.save_collection({one, two, shared}, False)
+        ctrl._record_acquired({one})
+        assert one in ctrl.collection_missing  # Demo data must not change progress.
+        ctrl.demo = False
+        ctrl.set_hero("windrunner")
+        ctrl.ui.views.set_page(2)
+        page = ctrl.ui.views.pages[2]
+        assert "还差 3 件" in page.summary.text()
+        page.current.setChecked(True)
+        assert "当前显示 2 件" in page.summary.text()
+        page.query.setText("no such relic")
+        assert "当前显示 0 件" in page.summary.text()
+        page.query.clear()
+        editor = CollectionDialog(ctrl.ui)
+        state = GSIState(hero_id="windrunner", items_available=True, relics=(one, two))
+        ctrl._on_gsi(state)
+        ctrl._on_gsi(state)
+        assert ctrl.collection_missing == {shared} and len(ctrl.collection_recent) == 2
+        editor.save()
+        assert read_collection(ctrl.collection_path, DATA["relics"]) == ({shared}, False)
+        ctrl.refresh()
+        assert page.recent.count() == 2
+        restored = page.recent.currentData()
+        page._undo()
+        ctrl._on_gsi(state)
+        assert ctrl.collection_missing == {restored, shared}
+        ctrl._reset_match()
+        ctrl._on_gsi(state)
+        assert ctrl.collection_missing == {shared}
+        ctrl._on_gsi(GSIState(hero_id="lina", items_available=True, relics=(shared,)))
+        assert not ctrl.missing_for("dazzle") and not ctrl.missing_for("sniper")
+        assert read_collection(ctrl.collection_path, DATA["relics"]) == (set(), False)
+    finally:
+        ctrl.close()
+
+
+def test_screen_records_only_stable_owned_relics_and_retries_save(tmp_path, monkeypatch):
+    from concurrent.futures import Future
+    from PIL import Image
+    from midway_assistant.app import ScanRequest, ScreenReading
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True, settings_path=tmp_path / "settings.json")
+    try:
+        ctrl.demo = False
+        ctrl.manual_relics.clear()
+        key, other = DATA["heroes"][ctrl.hero_key]["relic"][:2]
+        ctrl.save_collection({key, other}, True)
+        area = ClientArea(123, 0, 0, 1920, 1080)
+        box = NormalizedRect(.75, .93, .02, .04)
+        held = DetectedShopIcon("souvenir_1", key, box, .95, "souvenir")
+        offer = DetectedShopIcon("limited_1", other, box, .95, "limited_relic")
+        ctrl.ocr_task = Future()
+        monkeypatch.setattr(ctrl.overlay, "show_for", lambda *args, **kwargs: None)
+
+        def scan(items=(), shop=()):
+            request = ScanRequest(area, ctrl.scan_generation, False, {}, None, (), frozenset(),
+                                  frozenset(), frozenset(), (), 0)
+            future = Future()
+            future.set_result(ScreenReading(Image.new("RGB", (64, 64)), shop, items, None, not shop))
+            ctrl._finish_scan(future, request, area)
+
+        scan(shop=(offer,))
+        scan((held,))
+        assert ctrl.collection_missing == {key, other}
+        scan()
+        scan((held,))
+        assert ctrl.collection_missing == {key, other}
+        with monkeypatch.context() as patch:
+            def fail(*args):
+                raise OSError("disk full")
+            patch.setattr("midway_assistant.app.save_settings", fail)
+            scan((held,))
+            assert key in ctrl.collection_missing
+        scan((held,))
+        assert read_collection(ctrl.collection_path, DATA["relics"]) == ({other}, True)
+        assert ctrl.collection_recent == [key]
+    finally:
+        ctrl.close()

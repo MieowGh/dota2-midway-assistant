@@ -273,7 +273,7 @@ class AssistantUI(QMainWindow):
         row.setContentsMargins(3, 3, 3, 3)
         row.setSpacing(3)
         self.navigation = QButtonGroup(self)
-        titles = ("装备预购", "纪念品与技能")
+        titles = ("装备预购", "纪念品与技能", "未收集")
         for index, title in enumerate(titles):
             button = _button(title, lambda checked, index=index: self.views.set_page(index) if checked else None)
             button.setObjectName("segment")
@@ -335,6 +335,7 @@ class AssistantUI(QMainWindow):
         actions = self.actions
         if self._hero_settings_dialog is not None and self._hero_settings_dialog.isVisible():
             self._hero_settings_dialog.page.refresh()
+        self.navigation.button(2).setText(f"未收集 · {len(actions.collection_missing)}")
         missing = actions.missing_for(actions.hero_key)
         self.collection_button.setText(f"收集 · 缺{len(missing)}" if missing else "收集")
         self.collection_button.setStyleSheet("color:#ffda77; border:1px solid #b48138;" if missing else "")
@@ -410,6 +411,7 @@ class CollectionDialog(QDialog):
 
     def __init__(self, parent):
         super().__init__(parent)
+        self.initial_missing = set(parent.actions.collection_missing)
         self.setWindowTitle("纪念品收集")
         self.resize(630, 600)
         self.actions = a = parent.actions
@@ -417,7 +419,7 @@ class CollectionDialog(QDialog):
         self.summary = QLabel()
         self.summary.setObjectName("dialogTitle")
         layout.addWidget(self.summary)
-        layout.addWidget(_subtle("勾选需要提醒的纪念品。击败第一个首领、确认进度后，再取消勾选并保存。"))
+        layout.addWidget(_subtle("勾选未收集的纪念品，识别到持有后自动划掉。误记可在「未收集」页撤销。"))
         self.enabled = QCheckBox("仅在商店中高亮未收集的纪念品")
         self.enabled.setChecked(a.collection_enabled)
         layout.addWidget(self.enabled)
@@ -481,8 +483,12 @@ class CollectionDialog(QDialog):
 
     def save(self):
         try:
-            self.actions.save_collection({k for k, (row, _, _) in self.rows.items()
-                                          if row.checkState() == Qt.Checked}, self.enabled.isChecked())
+            # Merge only edits so a live pickup during this dialog is not undone.
+            checked = {k for k, (row, _, _) in self.rows.items() if row.checkState() == Qt.Checked}
+            added = checked - self.initial_missing
+            removed = self.initial_missing - checked
+            self.actions.save_collection((self.actions.collection_missing - removed) | added,
+                                         self.enabled.isChecked())
         except OSError as exc:
             QMessageBox.warning(self, "清单未保存", str(exc))
             return

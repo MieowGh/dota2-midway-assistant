@@ -324,3 +324,14 @@ def test_shop_scan_detects_bottom_extra_recipes_and_lit_column_scroll():
     assert ("recipe_col_1", "prod_a") in recipes
     # Dimmed (unbuyable) column 2 scroll must not be detected.
     assert all(slot != "recipe_col_2" for slot, _ in recipes)
+
+
+def test_duplicate_souvenir_art_requires_unique_hero_pool():
+    art = icon_art(5)
+    matcher = ShopHighlighter((), relic_templates=[
+        IconTemplate.from_image(name, art) for name in ("first", "second")
+    ])
+    frame = Image.new("RGB", (960, 540), (16, 17, 24))
+    paste_souvenir(frame, art, 740, 494, 24)
+    assert not matcher.scan_souvenirs(frame, hero_pool={"first", "second"})
+    assert [hit.item for hit in matcher.scan_souvenirs(frame, hero_pool={"second"})] == ["second"]

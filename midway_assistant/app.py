@@ -105,6 +105,7 @@ class ScanRequest:
     watched_affix_records: tuple[dict, ...]
     slot_override: int
     scan_souvenirs: bool = True
+    hero_pool: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,8 @@ class AssistantApp:
         self._settings_path = settings_path
         self.collection_path = (settings_path or SETTINGS).with_name("collection.json")
         self.collection_missing, self.collection_enabled = read_collection(self.collection_path, data["relics"])
+        self.collection_recent = []
+        self._collection_restored = set()
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
         self.hero_key = "lina" if demo and "lina" in data["heroes"] else next(iter(data["heroes"]))
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -280,9 +283,32 @@ class AssistantApp:
     def save_collection(self, missing, enabled):
         missing = set(missing) & self.data["relics"].keys()
         save_settings({"missing": sorted(missing), "enabled": enabled}, self.collection_path)
+        restored = missing - self.collection_missing
+        self._collection_restored.update(restored & (self.auto_relics | set(self.collection_recent)))
+        self.collection_recent = [key for key in self.collection_recent if key not in restored]
         self.collection_missing, self.collection_enabled = missing, enabled
         self._invalidate_scan()
         self.schedule_refresh()
+
+    def _record_acquired(self, confirmed):
+        if self.demo:
+            return
+        acquired = (self.collection_missing & confirmed) - self._collection_restored - self._relic_exclusions
+        if not acquired:
+            return
+        try:
+            self.save_collection(self.collection_missing - acquired, self.collection_enabled)
+        except OSError as exc:
+            self.ui.set_status(f"收集进度未保存，将在下次识别时重试　{exc}")
+            return
+        self.collection_recent.extend(sorted(acquired))
+        self.ui.set_status("已收集　" + "、".join(map(self.item_name, sorted(acquired))))
+
+    def restore_collection(self, key):
+        try:
+            self.save_collection(self.collection_missing | {key}, self.collection_enabled)
+        except OSError as exc:
+            self.ui.set_status(f"无法恢复收集提醒　{exc}")
 
     @property
     def relics_watched(self):
@@ -436,6 +462,7 @@ class AssistantApp:
             inventory = Counter(item for item in (*state.inventory, *state.stash)
                                 if not item.startswith("item_dark_carnival_relic_"))
             reported = self.data["relics"].keys() & set(state.relics)
+            self._record_acquired(reported)
             if self.inventory != inventory or self.gsi_relics != reported:
                 self.inventory = inventory
                 self.gsi_relics = reported
@@ -511,6 +538,7 @@ class AssistantApp:
         self.manual_relics.clear()
         self.gsi_relics.clear()
         self._screen_relics.clear()
+        self._collection_restored.clear()
         self._previous_souvenirs.clear()
         self._souvenir_misses.clear()
         self._relic_exclusions.clear()
@@ -766,6 +794,7 @@ class AssistantApp:
             frozenset((*hero["relic"], *hero["flex"], *self.relics)), frozenset(wanted),
             frozenset(self.relics_watched), watched_affix_records,
             self.slot_override, scan_souvenirs,
+            frozenset((*hero["relic"], *hero["flex"])) if self.gsi_connected and self.gsi_hero == self.hero_key else frozenset(),
         )
         self.scan_request = request
         self.scan_task = self.work.submit(self._scan, request)
@@ -810,7 +839,7 @@ class AssistantApp:
 
         souvenirs_scanned = bool(request.scan_souvenirs and not icons)
         souvenirs = (
-            tuple(self.matcher.scan_souvenirs(image, request.relics, blocked))
+            tuple(self.matcher.scan_souvenirs(image, request.relics, blocked, hero_pool=request.hero_pool))
             if souvenirs_scanned
             else ()
         )
@@ -969,6 +998,8 @@ class AssistantApp:
         if result.souvenirs_scanned or (request.scan_souvenirs and result.souvenirs):
             detected = {icon.item for icon in result.souvenirs}
             confirmed = detected if request.manual else detected & self._previous_souvenirs
+            if not result.icons:
+                self._record_acquired(detected & self._previous_souvenirs)
             self._screen_relics.update(confirmed)
             self._previous_souvenirs = detected
             for item in detected:

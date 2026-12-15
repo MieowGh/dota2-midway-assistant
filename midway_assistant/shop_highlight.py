@@ -379,9 +379,14 @@ class ShopHighlighter:
         self._souvenir_keys = tuple(key for key, tpl in relics.items() if tpl.souvenir_rgb is not None)
         self._souvenir_atlas = None
         self._souvenir_stack = None
+        self._identical_icons = []
         if self._souvenir_keys:
             stack = np.stack([relics[key].souvenir_rgb for key in self._souvenir_keys])
             self._souvenir_stack = np.ascontiguousarray(stack)
+            groups = {}
+            for idx, pixels in enumerate(stack):
+                groups.setdefault(pixels.tobytes(), []).append(idx)
+            self._identical_icons = [group for group in groups.values() if len(group) > 1]
             self._souvenir_atlas = (
                 np.ascontiguousarray(stack[:, _SAMPLE_Y, _SAMPLE_X].reshape(len(stack), -1)),
                 np.ascontiguousarray(stack[:, _MASK_Y, _MASK_X].reshape(len(stack), -1)),
@@ -428,6 +433,7 @@ class ShopHighlighter:
         image: Image.Image,
         candidate_relics: Iterable[str] | None = None,
         blocked: NormalizedRect | None = None,
+        *, hero_pool: frozenset[str] = frozenset(),
     ) -> list[DetectedShopIcon]:
         """Find souvenirs across the bottom-right HUD, including a second row."""
         width, height = image.size
@@ -490,6 +496,12 @@ class ShopHighlighter:
 
         if dense:
             errors = _mean_squared_errors(np.stack(dense), dense_atlas)
+            # Only an independently identified hero can resolve exact duplicate art.
+            # Keep all near matches in the confidence-gap check.
+            for group in self._identical_icons:
+                eligible = [idx for idx in group if self._souvenir_keys[idx] in hero_pool]
+                if len(eligible) == 1:
+                    errors[:, [idx for idx in group if idx != eligible[0]]] = np.inf
             first = errors.argmin(axis=1)
             samples = np.arange(len(locations))
             best_error = np.sqrt(errors[samples, first])

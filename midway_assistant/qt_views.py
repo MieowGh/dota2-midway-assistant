@@ -1846,6 +1846,112 @@ class _HeroSettings(QWidget):
         return " · ".join(dict.fromkeys(parts)) or record.get("description", "")
 
 
+class _Collection(QWidget):
+    """Read-only hero groups with a separate undo action for automatic entries."""
+
+    def __init__(self, actions, icon):
+        super().__init__()
+        self.actions, self.icon = actions, icon
+        self.details = self.signature = None
+        self.owners = defaultdict(list)
+        for hero in actions.data["heroes"].values():
+            for key in set(hero["relic"] + hero["flex"]):
+                self.owners[key].append(hero["name"])
+        body = _layout(self, spacing=8)
+        header = QWidget()
+        row = _layout(header, horizontal=True, spacing=10)
+        self.summary = _label("", GOLD, bold=True)
+        self.current = QCheckBox("只看当前英雄")
+        self.query = QLineEdit()
+        self.query.setPlaceholderText("搜索英雄或纪念品")
+        row.addWidget(self.summary)
+        row.addWidget(self.query, 1)
+        row.addWidget(self.current)
+        body.addWidget(header)
+        self.recent_bar = QWidget()
+        row = _layout(self.recent_bar, horizontal=True)
+        row.addWidget(_label("本次运行已自动记录", CYAN))
+        self.recent = QComboBox()
+        row.addWidget(self.recent, 1)
+        row.addWidget(_button("撤销这件", self._undo))
+        body.addWidget(self.recent_bar)
+        body.addWidget(_label("拿到即从本地清单移除。共享物品在各英雄下列出，总数只算一次。点击图标查看效果。", MUTED, wrap=True))
+        self.scroll = _Scroll()
+        body.addWidget(self.scroll, 1)
+        self.query.textChanged.connect(self.refresh)
+        self.current.toggled.connect(self.refresh)
+
+    def _undo(self):
+        key = self.recent.currentData()
+        if key:
+            self.actions.restore_collection(key)
+            self.refresh()
+
+    def refresh(self, *_):
+        a = self.actions
+        query = self.query.text().strip().casefold()
+        current = self.current.isChecked()
+        signature = (frozenset(a.collection_missing), a.hero_key, query, current, tuple(a.collection_recent))
+        if signature == self.signature:
+            return
+        self.signature = signature
+        self.recent_bar.setVisible(bool(a.collection_recent))
+        self.recent.clear()
+        for key in reversed(a.collection_recent):
+            self.recent.addItem(a.item_name(key), key)
+        self.scroll.save_position()
+        _clear(self.scroll.body)
+        groups = []
+        shown = set()
+        for hero, record in a.data["heroes"].items():
+            if current and hero != a.hero_key:
+                continue
+            keys = [k for k in a.missing_for(hero) if _matches(
+                query, k, record["name"], hero, a.item_name(k), a.data["relics"][k].get("english"))]
+            if keys:
+                groups.append((hero, record, keys))
+                shown.update(keys)
+        self.summary.setText(f"还差 {len(a.collection_missing)} 件    ·    当前显示 {len(shown)} 件")
+        groups.sort(key=lambda g: (g[0] != a.hero_key, -len(g[2]), g[1]["name"]))
+        for hero, record, keys in groups:
+            panel = _card()
+            layout = _layout(panel, margin=9)
+            heading = QWidget()
+            row = _layout(heading, horizontal=True)
+            row.addWidget(_icon(self.icon, record["icon"], 42, 26))
+            row.addWidget(_label(record["name"], TEXT, bold=True))
+            if hero == a.hero_key:
+                row.addWidget(_badge("当前英雄", CYAN))
+            row.addStretch()
+            row.addWidget(_label(f"缺 {len(keys)} 件", GOLD, bold=True))
+            layout.addWidget(heading)
+            grid = _Grid(202, 52)
+            cards = []
+            for key in sorted(keys, key=lambda k: (k in record["flex"], a.item_name(k))):
+                relic = a.data["relics"][key]
+                card = _card("", partial(_show_relic_details, self, key))
+                line = _layout(_tile_content(card), horizontal=True, margin=5)
+                line.addWidget(_icon(self.icon, relic["icon"], 36, 36))
+                column = QWidget()
+                labels = _layout(column, spacing=1)
+                labels.addWidget(_Title(relic["name"], TEXT))
+                pool = "补充池" if key in record["flex"] else "主池"
+                owners = self.owners[key]
+                scope = "专属" if len(owners) == 1 else f"共享 · {len(owners)} 位英雄"
+                labels.addWidget(_label(f"{pool}  ·  {scope}", MUTED))
+                line.addWidget(column, 1)
+                card.setAccessibleName(relic["name"])
+                card.setToolTip(relic["name"] + "  ·  " + "、".join(owners))
+                cards.append(card)
+            grid.replace(cards)
+            layout.addWidget(grid)
+            self.scroll.body.addWidget(panel)
+        if not groups:
+            self.scroll.body.addWidget(_label("没有符合条件的未收集纪念品。" if a.collection_missing
+                                               else "清单已清空。点击顶部「收集」可编辑目标。", MUTED))
+        self.scroll.restore_position()
+
+
 class AssistantViews(QWidget):
     """Page stack indexed by the main window's navigation."""
 
@@ -1854,7 +1960,7 @@ class AssistantViews(QWidget):
         self.setStyleSheet(VIEW_STYLE)
         self.stack = QStackedWidget()
         _layout(self).addWidget(self.stack)
-        self.pages = (_Equipment(actions, icon), _Augments(actions, icon))
+        self.pages = (_Equipment(actions, icon), _Augments(actions, icon), _Collection(actions, icon))
         for page in self.pages:
             self.stack.addWidget(page)
 

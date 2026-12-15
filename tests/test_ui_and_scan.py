@@ -70,7 +70,7 @@ def test_augment_sources_share_affix_list_and_support_manual_corrections():
         ctrl.ui.views.set_page(1)
         app.processEvents()
 
-        assert ctrl.ui.views.stack.count() == 2
+        assert ctrl.ui.views.stack.count() == 3
         aug = ctrl.ui.views.pages[1]
         assert aug.owned_tabs.count() == 3
         assert aug.selected_owned_key in ctrl._screen_relics
