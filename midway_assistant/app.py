@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from PIL import Image
 
 from .augment_model import AugmentContext, forecast_augments
-from .collection import find_choices, hero_targets, read_collection
+from .collection import hero_targets, read_collection
 from .gsi import GSIServer, install_gsi_config, read_installed_gsi_token
 from .qt_overlay import _OUTLINES, QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
@@ -105,7 +105,6 @@ class ScanRequest:
     watched_affix_records: tuple[dict, ...]
     slot_override: int
     scan_souvenirs: bool = True
-    collection_keys: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -115,7 +114,6 @@ class ScreenReading:
     souvenirs: tuple[DetectedShopIcon, ...]
     slots: int | None
     souvenirs_scanned: bool = False
-    choices: tuple[tuple[str, NormalizedRect], ...] = ()
 
 
 class AssistantApp:
@@ -126,7 +124,6 @@ class AssistantApp:
         self._settings_path = settings_path
         self.collection_path = (settings_path or SETTINGS).with_name("collection.json")
         self.collection_missing, self.collection_enabled = read_collection(self.collection_path, data["relics"])
-        self.choice_matches = ()
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
         self.hero_key = "lina" if demo and "lina" in data["heroes"] else next(iter(data["heroes"]))
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -284,7 +281,6 @@ class AssistantApp:
         missing = set(missing) & self.data["relics"].keys()
         save_settings({"missing": sorted(missing), "enabled": enabled}, self.collection_path)
         self.collection_missing, self.collection_enabled = missing, enabled
-        self.choice_matches = ()
         self._invalidate_scan()
         self.schedule_refresh()
 
@@ -386,6 +382,10 @@ class AssistantApp:
             self.ui.refresh_header()
 
         area = get_dota_client_area()
+        if self.scan_area is not None and (self.scan_area != area or
+                                           (not self.auto_scan and now - self.last_scan > 2.0)):
+            self._invalidate_scan()
+            self._clear_shop_detection()
         if self.ocr_task is not None and self.ocr_task.done():
             task, request = self.ocr_task, self.ocr_request
             self.ocr_task = self.ocr_request = None
@@ -489,12 +489,14 @@ class AssistantApp:
         self.last_scan = 0.0
 
     def _reset_shop(self):
-        self._shop_revision += 1
-        self._part_ocr.clear()
         self.seen.clear()
         self.skipped.clear()
         self.fixed.clear()
-        self.choice_matches = ()
+        self._clear_shop_detection()
+
+    def _clear_shop_detection(self):
+        self._shop_revision += 1
+        self._part_ocr.clear()
         self.matches = self.last_signature = self.affix_matches = self.limited_relic_matches = ()
         self.scan_area = None
         self.overlay.hide()
@@ -764,7 +766,6 @@ class AssistantApp:
             frozenset((*hero["relic"], *hero["flex"], *self.relics)), frozenset(wanted),
             frozenset(self.relics_watched), watched_affix_records,
             self.slot_override, scan_souvenirs,
-            frozenset(self.collection_targets) if self.highlight_enabled else frozenset(),
         )
         self.scan_request = request
         self.scan_task = self.work.submit(self._scan, request)
@@ -780,12 +781,12 @@ class AssistantApp:
             key: rect for key, rect in regions.items()
             if key.startswith(("product_", "small_", "limited_"))
         }
-        if calibrated:
+        if any(key.startswith("product_") for key in calibrated):
             candidates = {key: rect for key, rect in calibrated.items() if not _overlaps(rect, blocked)}
             product_slots = [key for key in candidates if key.startswith("product_")]
             matched = self.matcher.find_matches(image, candidates)
             matched_products = sum(key.startswith("product_") for key in matched)
-            shop_detected = (not product_slots) or matched_products >= min(2, len(product_slots))
+            shop_detected = matched_products >= min(2, len(product_slots))
             if shop_detected:
                 icons = tuple(
                     DetectedShopIcon(slot, match.name, candidates[slot], match.score,
@@ -813,11 +814,7 @@ class AssistantApp:
             if souvenirs_scanned
             else ()
         )
-        choices = ()
-        if request.collection_keys and not icons:
-            paths = [(key, ROOT / self.data["relics"][key]["icon"]) for key in request.collection_keys]
-            choices = find_choices(image, paths, blocked)
-        return ScreenReading(image, icons, souvenirs, slots, souvenirs_scanned, choices)
+        return ScreenReading(image, icons, souvenirs, slots, souvenirs_scanned)
 
     def _read_stage(self, image, request, icons=(), revision=0):
         regions, blocked = request.regions, request.blocked
@@ -842,7 +839,7 @@ class AssistantApp:
         watched_relic_records = [
             (key, self.data["relics"][key]) for key in request.watched_relics if key in self.data["relics"]
         ]
-        if cards or ((request.watched_affix_records or watched_relic_records) and (icons or request.manual)):
+        if cards or ((request.watched_affix_records or watched_relic_records) and icons):
             lines = self.ocr.recognize_lines(image, SHOP_OCR_REGION)
             if watched_relic_records:
                 products = [icon.rect for icon in icons if icon.kind == "product"]
@@ -904,8 +901,8 @@ class AssistantApp:
         changed = False
         if revision == self._shop_revision:
             self._part_ocr = part_ocr
-            self.affix_matches = affix_hits if (self.matches or request.manual) else ()
-            self.limited_relic_matches = limited_relic_hits if (self.matches or request.manual) else ()
+            self.affix_matches = affix_hits if self.matches else ()
+            self.limited_relic_matches = limited_relic_hits if self.matches else ()
             self._highlight(area)
         else:
             self.last_ocr_scan = 0.0
@@ -936,6 +933,7 @@ class AssistantApp:
         try:
             result = task.result()
         except (RuntimeError, OSError, ValueError) as exc:
+            self._clear_shop_detection()
             if request.manual:
                 self.ui.set_status(f"读屏未完成　{exc}")
             return
@@ -944,7 +942,6 @@ class AssistantApp:
         shop_changed = signature != self.last_signature
         shop_open = bool(result.icons)
         self.matches = result.icons
-        self.choice_matches = result.choices
         if shop_changed:
             self._shop_revision += 1
             self._part_ocr.clear()
@@ -1013,8 +1010,7 @@ class AssistantApp:
     def _highlight(self, area):
         if (area is None or self.scan_area != area or self.calibrating
                 or not self.highlight_enabled
-                or (not self.matches and not self.affix_matches and not self.limited_relic_matches
-                    and not self.choice_matches)):
+                or not self.matches):
             self.overlay.hide()
             return
         self._update_preorders()
@@ -1036,9 +1032,6 @@ class AssistantApp:
             elif key in self.relics_watched:
                 gold.append(rect)
 
-        for key, rect in self.choice_matches:
-            if key in missing:
-                mark_relic(key, rect)
         for icon in self.matches:
             if icon.kind == "limited_relic" and icon.item in self.relics_watched:
                 mark_relic(icon.item, icon.rect)

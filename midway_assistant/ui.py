@@ -418,7 +418,7 @@ class CollectionDialog(QDialog):
         self.summary.setObjectName("dialogTitle")
         layout.addWidget(self.summary)
         layout.addWidget(_subtle("勾选需要提醒的纪念品。击败第一个首领、确认进度后，再取消勾选并保存。"))
-        self.enabled = QCheckBox("在游戏中高亮未收集的纪念品")
+        self.enabled = QCheckBox("仅在商店中高亮未收集的纪念品")
         self.enabled.setChecked(a.collection_enabled)
         layout.addWidget(self.enabled)
         filters = QHBoxLayout()

@@ -3,14 +3,14 @@ import json
 import os
 from pathlib import Path
 
-from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from midway_assistant.app import AssistantApp
-from midway_assistant.collection import find_choices, hero_targets, read_collection
+from midway_assistant.collection import hero_targets, read_collection
 from midway_assistant.screen import ClientArea, NormalizedRect
 from midway_assistant.ui import CollectionDialog
+from midway_assistant.shop_highlight import DetectedShopIcon
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = json.loads((ROOT / "data/midway_data.json").read_text(encoding="utf8"))
@@ -51,7 +51,7 @@ def test_checklist_scope_and_persistence(tmp_path):
         ctrl.close()
 
 
-def test_choice_is_highlighted_without_becoming_inventory(tmp_path):
+def test_collection_outlines_require_open_shop(tmp_path):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     app = QApplication.instance() or QApplication([])
     ctrl = AssistantApp(DATA, {"token": "test"}, demo=True, settings_path=tmp_path / "settings.json")
@@ -64,33 +64,38 @@ def test_choice_is_highlighted_without_becoming_inventory(tmp_path):
         calls = []
         ctrl.overlay.show_for = lambda *args, **kw: calls.extend(kw["styled_boxes"])
         ctrl.overlay.hide = lambda: calls.append("hidden")
-        ctrl.choice_matches = ((key, box),)
         ctrl.matches = ()
+        ctrl.limited_relic_matches = ((key, box),)
+        ctrl.affix_matches = (("stale", box),)
+        ctrl._highlight(area)
+        assert calls == ["hidden"]
+        ctrl.matches = (DetectedShopIcon("product_1", "item_yasha", box, .98, "product"),)
         ctrl._highlight(area)
         assert calls[-1] == (box, "collection", "未收集 · " + ctrl.item_name(key))
         assert key not in ctrl.relics
-        ctrl.choice_matches = ()
-        ctrl.limited_relic_matches = ((key, box),)
-        ctrl._highlight(area)
-        assert calls[-1][1] == "collection"
-        ctrl.save_collection(set(), True)
+        ctrl.matches = ()
         ctrl._highlight(area)
         assert calls[-1] == "hidden"
     finally:
         ctrl.close()
 
 
-def test_choice_templates_reject_blocked_and_inventory_regions():
-    key = DATA["heroes"]["lina"]["relic"][0]
-    path = ROOT / DATA["relics"][key]["icon"]
-    paths = [(key, path)]
-    with Image.open(path) as icon:
-        icon = icon.convert("RGB").resize((96, 96))
-    frame = Image.new("RGB", (1920, 1080), "#16111b")
-    frame.paste(icon, (1450, 949))
-    assert not find_choices(frame, paths)
-    frame.paste(icon, (900, 360))
-    hits = find_choices(frame, paths)
-    assert len(hits) == 1 and hits[0][0] == key
-    assert not find_choices(frame, paths, NormalizedRect(.4, .3, .2, .2))
-    assert not find_choices(frame, [])
+def test_manual_ocr_cannot_reopen_highlight_after_shop_closes(tmp_path):
+    from concurrent.futures import Future
+    from midway_assistant.app import ScanRequest
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True, settings_path=tmp_path / "settings.json")
+    try:
+        area = ctrl.scan_area = ClientArea(123, 0, 0, 1920, 1080)
+        ctrl.matches = ()
+        request = ScanRequest(area, ctrl.scan_generation, True, {}, None, (), frozenset(),
+                              frozenset(), frozenset(), (), 0)
+        result = Future()
+        hit = (("stale", NormalizedRect(.4, .3, .08, .12)),)
+        result.set_result((None, "unknown", hit, {}, hit, ctrl._shop_revision))
+        ctrl._finish_ocr(result, request, area)
+        assert not ctrl.limited_relic_matches and not ctrl.affix_matches
+    finally:
+        ctrl.close()
