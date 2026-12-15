@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, QRectF, QSignalBlocker, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
+    QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QButtonGroup, QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QMainWindow, QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -187,6 +187,8 @@ class AssistantUI(QMainWindow):
         identity.addWidget(self.hero_attribute)
         row.addLayout(identity)
         row.addWidget(_button("选英雄", self._pick_hero))
+        self.collection_button = _button("收集", self._open_collection)
+        row.addWidget(self.collection_button)
         row.addStretch()
 
         self.connection_dot = QFrame()
@@ -284,6 +286,10 @@ class AssistantUI(QMainWindow):
         )
         return frame
 
+    def _open_collection(self):
+        dialog = CollectionDialog(self)
+        dialog.exec()
+
     def _pick_hero(self):
         picker = QDialog(self)
         picker.setWindowTitle("选择英雄")
@@ -302,8 +308,12 @@ class AssistantUI(QMainWindow):
             for index, (key, hero) in enumerate(group):
                 tile = QToolButton()
                 tile.setObjectName("heroTile")
-                tile.setText(hero["name"])
-                tile.setToolTip(hero["name"])
+                targets = self.actions.missing_for(key)
+                tile.setText(hero["name"] + (f" · {len(targets)}" if targets else ""))
+                tile.setToolTip("、".join(map(self.actions.item_name, sorted(targets))) or hero["name"])
+                if targets:
+                    tile.setStyleSheet("QToolButton#heroTile { color:#ffda77; border:1px solid #b48138; }"
+                                       "QToolButton#heroTile:checked { background:#604124; }")
                 tile.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
                 tile.setFixedSize(96, 60)
                 tile.setIcon(QIcon(self.icon(hero.get("icon"), 60, 33)))
@@ -325,6 +335,10 @@ class AssistantUI(QMainWindow):
         actions = self.actions
         if self._hero_settings_dialog is not None and self._hero_settings_dialog.isVisible():
             self._hero_settings_dialog.page.refresh()
+        missing = actions.missing_for(actions.hero_key)
+        self.collection_button.setText(f"收集 · 缺{len(missing)}" if missing else "收集")
+        self.collection_button.setStyleSheet("color:#ffda77; border:1px solid #b48138;" if missing else "")
+        self.collection_button.setToolTip("、".join(map(actions.item_name, sorted(missing))) or "管理纪念品收集清单")
         if self._displayed_hero != actions.hero_key:
             self._displayed_hero = actions.hero_key
             hero = actions.data["heroes"][actions.hero_key]
@@ -389,6 +403,90 @@ class AssistantUI(QMainWindow):
             self._closing = True
             self.actions.close()
         super().closeEvent(event)
+
+
+class CollectionDialog(QDialog):
+    """Edit only the independent checklist, never the user's watch stars."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("纪念品收集")
+        self.resize(630, 600)
+        self.actions = a = parent.actions
+        layout = QVBoxLayout(self)
+        self.summary = QLabel()
+        self.summary.setObjectName("dialogTitle")
+        layout.addWidget(self.summary)
+        layout.addWidget(_subtle("勾选需要提醒的纪念品。击败第一个首领、确认进度后，再取消勾选并保存。"))
+        self.enabled = QCheckBox("在游戏中高亮未收集的纪念品")
+        self.enabled.setChecked(a.collection_enabled)
+        layout.addWidget(self.enabled)
+        filters = QHBoxLayout()
+        self.hero = QComboBox()
+        self.hero.addItem("全部英雄", "")
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("搜索纪念品或英雄")
+        self.only = QCheckBox("仅未收集")
+        self.only.setChecked(bool(a.collection_missing))
+        for control in (self.hero, self.search, self.only):
+            filters.addWidget(control)
+        layout.addLayout(filters)
+        self.listing = QListWidget()
+        self.listing.setIconSize(QSize(36, 36))
+        self.listing.setStyleSheet("QListWidget {background:#191423; border:1px solid #453553;}"
+                                   "QListWidget::item {padding:5px;} QListWidget::item:selected {background:#493651;}")
+        layout.addWidget(self.listing)
+        self.rows = {}
+        owners = {k: [] for k in a.data["relics"]}
+        heroes = a.data["heroes"]
+        for key, hero in sorted(heroes.items(), key=lambda pair: -len(a.missing_for(pair[0]))):
+            self.hero.addItem(hero["name"] + ("（当前）" if key == a.hero_key else ""), key)
+            for field in ("relic", "flex"):
+                for k in hero[field]:
+                    if k in owners:
+                        owners[k].append((key, hero["name"] + ("（补充）" if field == "flex" else "")))
+        for key in sorted(owners, key=lambda k: (k not in a.collection_missing,
+                                                 a.hero_key not in dict(owners[k]), a.item_name(k))):
+            record = a.data["relics"][key]
+            names = "、".join(name for _, name in owners[key])
+            label = names if len(owners[key]) <= 2 else f"共享 · {len(owners[key])} 位英雄"
+            row = QListWidgetItem(QIcon(parent.icon(record["icon"], 36, 36)),
+                                  f'{record["name"]}    {label}', self.listing)
+            row.setToolTip(names + "\n" + record.get("description", ""))
+            row.setCheckState(Qt.Checked if key in a.collection_missing else Qt.Unchecked)
+            self.rows[key] = (row, dict(owners[key]), (row.text() + names + record.get("english", "")).casefold())
+        self.hero.currentIndexChanged.connect(self.filter_rows)
+        self.only.toggled.connect(self.filter_rows)
+        self.search.textChanged.connect(self.filter_rows)
+        self.listing.itemChanged.connect(self.filter_rows)
+        footer = QHBoxLayout()
+        footer.addWidget(_subtle("共享纪念品可悬停查看全部英雄。"))
+        footer.addStretch()
+        footer.addWidget(_button("取消", self.reject))
+        footer.addWidget(_button("保存清单", self.save, primary=True))
+        layout.addLayout(footer)
+        self.filter_rows()
+
+    def filter_rows(self):
+        hero = self.hero.currentData()
+        query = self.search.text().strip().casefold()
+        count = visible = 0
+        for row, owners, text in self.rows.values():
+            checked = row.checkState() == Qt.Checked
+            count += checked
+            show = (not hero or hero in owners) and query in text and (checked or not self.only.isChecked())
+            row.setHidden(not show)
+            visible += bool(show)
+        self.summary.setText(f"未收集 {count} / {len(self.rows)}    ·    当前显示 {visible} 件")
+
+    def save(self):
+        try:
+            self.actions.save_collection({k for k, (row, _, _) in self.rows.items()
+                                          if row.checkState() == Qt.Checked}, self.enabled.isChecked())
+        except OSError as exc:
+            QMessageBox.warning(self, "清单未保存", str(exc))
+            return
+        self.accept()
 
 
 class HeroSettingsDialog(QDialog):

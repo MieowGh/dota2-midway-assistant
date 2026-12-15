@@ -7,3 +7,6 @@ build/
 settings.json
 settings.json.tmp
 /Dota2MidwayAssistant.exe
+
+/collection.json
+/collection.json.tmp

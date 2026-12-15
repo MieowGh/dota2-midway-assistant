@@ -28,6 +28,7 @@ _OUTLINES = {
     "missing":              ("#7cf7e5", "#29baa8", "缺件",  2.0, False, 22, "br"),
     "recipe_ready":         ("#ffe78a", "#e6a42b", "图纸",  2.4, False, 52, "br"),
     "watched_affix":        ("#f9b5ff", "#c758e3", "★词",   2.0, False, 38, "tr"),
+    "collection":           ("#fff8a1", "#ff8d20", "未收集", 3.2, False, 85, "br"),
     "limited_watched":      ("#fff5b8", "#e8a524", "★特惠", 2.6, False, 64, "br"),
 }
 _PRIORITY = {style: rank for rank, style in enumerate(_OUTLINES)}

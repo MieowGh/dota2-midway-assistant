@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 from PIL import Image
 
 from .augment_model import AugmentContext, forecast_augments
+from .collection import find_choices, hero_targets, read_collection
 from .gsi import GSIServer, install_gsi_config, read_installed_gsi_token
 from .qt_overlay import _OUTLINES, QtClickThroughOverlay, QtCompactHud, blocked_rect
 from .round_ocr import (
@@ -104,6 +105,7 @@ class ScanRequest:
     watched_affix_records: tuple[dict, ...]
     slot_override: int
     scan_souvenirs: bool = True
+    collection_keys: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -113,6 +115,7 @@ class ScreenReading:
     souvenirs: tuple[DetectedShopIcon, ...]
     slots: int | None
     souvenirs_scanned: bool = False
+    choices: tuple[tuple[str, NormalizedRect], ...] = ()
 
 
 class AssistantApp:
@@ -121,6 +124,9 @@ class AssistantApp:
     def __init__(self, data, settings, demo=False, *, settings_path: Path | None = None):
         self.data, self.settings = data, settings
         self._settings_path = settings_path
+        self.collection_path = (settings_path or SETTINGS).with_name("collection.json")
+        self.collection_missing, self.collection_enabled = read_collection(self.collection_path, data["relics"])
+        self.choice_matches = ()
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
         self.hero_key = "lina" if demo and "lina" in data["heroes"] else next(iter(data["heroes"]))
         self.current_stage, self.next_override, self.phase = 0, None, "unknown"
@@ -267,9 +273,24 @@ class AssistantApp:
         specific = watches.affixes if watches else set()
         return specific | self.common_watched_affixes() if include_common else specific
 
+    def missing_for(self, hero):
+        return hero_targets(self.data, hero, self.collection_missing)
+
+    @property
+    def collection_targets(self):
+        return self.missing_for(self.hero_key) - self.relics if self.collection_enabled else set()
+
+    def save_collection(self, missing, enabled):
+        missing = set(missing) & self.data["relics"].keys()
+        save_settings({"missing": sorted(missing), "enabled": enabled}, self.collection_path)
+        self.collection_missing, self.collection_enabled = missing, enabled
+        self.choice_matches = ()
+        self._invalidate_scan()
+        self.schedule_refresh()
+
     @property
     def relics_watched(self):
-        return self.watched_relics_for(self.hero_key, include_common=True)
+        return self.watched_relics_for(self.hero_key, include_common=True) | self.collection_targets
 
     @property
     def affixes_watched(self):
@@ -473,6 +494,7 @@ class AssistantApp:
         self.seen.clear()
         self.skipped.clear()
         self.fixed.clear()
+        self.choice_matches = ()
         self.matches = self.last_signature = self.affix_matches = self.limited_relic_matches = ()
         self.scan_area = None
         self.overlay.hide()
@@ -742,6 +764,7 @@ class AssistantApp:
             frozenset((*hero["relic"], *hero["flex"], *self.relics)), frozenset(wanted),
             frozenset(self.relics_watched), watched_affix_records,
             self.slot_override, scan_souvenirs,
+            frozenset(self.collection_targets) if self.highlight_enabled else frozenset(),
         )
         self.scan_request = request
         self.scan_task = self.work.submit(self._scan, request)
@@ -790,7 +813,11 @@ class AssistantApp:
             if souvenirs_scanned
             else ()
         )
-        return ScreenReading(image, icons, souvenirs, slots, souvenirs_scanned)
+        choices = ()
+        if request.collection_keys and not icons:
+            paths = [(key, ROOT / self.data["relics"][key]["icon"]) for key in request.collection_keys]
+            choices = find_choices(image, paths, blocked)
+        return ScreenReading(image, icons, souvenirs, slots, souvenirs_scanned, choices)
 
     def _read_stage(self, image, request, icons=(), revision=0):
         regions, blocked = request.regions, request.blocked
@@ -917,6 +944,7 @@ class AssistantApp:
         shop_changed = signature != self.last_signature
         shop_open = bool(result.icons)
         self.matches = result.icons
+        self.choice_matches = result.choices
         if shop_changed:
             self._shop_revision += 1
             self._part_ocr.clear()
@@ -985,7 +1013,8 @@ class AssistantApp:
     def _highlight(self, area):
         if (area is None or self.scan_area != area or self.calibrating
                 or not self.highlight_enabled
-                or (not self.matches and not self.affix_matches and not self.limited_relic_matches)):
+                or (not self.matches and not self.affix_matches and not self.limited_relic_matches
+                    and not self.choice_matches)):
             self.overlay.hide()
             return
         self._update_preorders()
@@ -999,9 +1028,20 @@ class AssistantApp:
             row.item for row in self.purchase_recommendations if row.action == "secondary_part_pollutes"
         }
         gold, styled, styled_cards = [], [], []
+        missing = self.collection_targets
+
+        def mark_relic(key, rect):
+            if key in missing:
+                styled.append((rect, "collection", "未收集 · " + self.item_name(key)))
+            elif key in self.relics_watched:
+                gold.append(rect)
+
+        for key, rect in self.choice_matches:
+            if key in missing:
+                mark_relic(key, rect)
         for icon in self.matches:
             if icon.kind == "limited_relic" and icon.item in self.relics_watched:
-                gold.append(icon.rect)
+                mark_relic(icon.item, icon.rect)
             if icon.kind not in ("part", "limited", "recipe") or icon.item not in targets:
                 continue
             rank, finish = targets[icon.item]
@@ -1025,8 +1065,7 @@ class AssistantApp:
                 style = "watched_clean" if finish else "missing"
             styled.append((icon.rect, style, f"#{rank} {_OUTLINES[style][2]}"))
         for key, rect in self.limited_relic_matches:
-            if key in self.relics_watched:
-                gold.append(rect)
+            mark_relic(key, rect)
         # The matcher expands OCR clusters beyond the actual glyphs. Suppress
         # duplicate outlines when an expanded box centers inside a drawn card.
         affix_boxes = []
@@ -1056,6 +1095,8 @@ class AssistantApp:
             self.ui.icon(self.data["relics"][key]["icon"], 24, 24) for key in sorted(self.relics)
         ]
         equipment = []
+        if self.collection_targets:
+            equipment.append("未收集  " + "、".join(map(self.item_name, sorted(self.collection_targets))))
         for entry in self.preorder_entries:
             label = f"#{entry.rank} {self.item_name(entry.item)}"
             if entry.completed:
