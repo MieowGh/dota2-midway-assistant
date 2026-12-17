@@ -126,6 +126,7 @@ class AssistantApp:
         self.collection_path = (settings_path or SETTINGS).with_name("collection.json")
         self.collection_missing, self.collection_enabled = read_collection(self.collection_path, data["relics"])
         self.collection_recent = []
+        self._manual_collection_hero = None
         self._collection_restored = set()
         self.stage_names = {row["index"]: row["name"] for row in data["stages"]}
         self.hero_key = "lina" if demo and "lina" in data["heroes"] else next(iter(data["heroes"]))
@@ -293,7 +294,12 @@ class AssistantApp:
     def _record_acquired(self, confirmed):
         if self.demo:
             return
-        acquired = (self.collection_missing & confirmed) - self._collection_restored - self._relic_exclusions
+        # Startup defaults and a mismatched or stale GSI hero are not evidence
+        # of ownership. Keep manual hero selection available without GSI.
+        hero = self.gsi_hero if self.gsi_connected and self.gsi_hero else self._manual_collection_hero
+        if hero != self.hero_key:
+            return
+        acquired = (self.missing_for(hero) & confirmed) - self._collection_restored - self._relic_exclusions
         if not acquired:
             return
         try:
@@ -453,7 +459,7 @@ class AssistantApp:
                 self.shard = self.scepter = False
             self.gsi_hero = state.hero_id
             if state.hero_id in self.data["heroes"]:
-                self.set_hero(state.hero_id)
+                self.set_hero(state.hero_id, from_gsi=True)
             changed = True
         if state.gold is not None and self.gold != state.gold:
             self.gold = state.gold
@@ -461,8 +467,9 @@ class AssistantApp:
         if state.items_available:
             inventory = Counter(item for item in (*state.inventory, *state.stash)
                                 if not item.startswith("item_dark_carnival_relic_"))
-            reported = self.data["relics"].keys() & set(state.relics)
-            self._record_acquired(reported)
+            reported = hero_targets(self.data, self.hero_key, set(state.relics))
+            if state.hero_id == self.hero_key:
+                self._record_acquired(reported)
             if self.inventory != inventory or self.gsi_relics != reported:
                 self.inventory = inventory
                 self.gsi_relics = reported
@@ -476,8 +483,15 @@ class AssistantApp:
         if changed:
             self.schedule_refresh()
 
-    def set_hero(self, key):
-        if key != self.hero_key and key in self.data["heroes"]:
+    def set_hero(self, key, *, from_gsi=False):
+        if key not in self.data["heroes"]:
+            return
+        self._manual_collection_hero = None if from_gsi else key
+        if key != self.hero_key:
+            self._screen_relics.clear()
+            self.gsi_relics.clear()
+            self._previous_souvenirs.clear()
+            self._souvenir_misses.clear()
             self.hero_key = key
             self.clear_preorder_items()
             self._invalidate_scan()
@@ -538,6 +552,7 @@ class AssistantApp:
         self.manual_relics.clear()
         self.gsi_relics.clear()
         self._screen_relics.clear()
+        self._manual_collection_hero = None
         self._collection_restored.clear()
         self._previous_souvenirs.clear()
         self._souvenir_misses.clear()
@@ -996,7 +1011,11 @@ class AssistantApp:
 
         before_relics = self.auto_relics
         if result.souvenirs_scanned or (request.scan_souvenirs and result.souvenirs):
-            detected = {icon.item for icon in result.souvenirs}
+            # Match against all artwork for confidence, then reject other heroes'
+            # items before either observation can reach the ownership model.
+            detected = hero_targets(self.data, self.hero_key, {
+                icon.item for icon in result.souvenirs if icon.kind == "souvenir"
+            })
             confirmed = detected if request.manual else detected & self._previous_souvenirs
             if not result.icons:
                 self._record_acquired(detected & self._previous_souvenirs)

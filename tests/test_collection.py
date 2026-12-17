@@ -159,6 +159,7 @@ def test_screen_records_only_stable_owned_relics_and_retries_save(tmp_path, monk
     try:
         ctrl.demo = False
         ctrl.manual_relics.clear()
+        ctrl.set_hero("lina")
         key, other = DATA["heroes"][ctrl.hero_key]["relic"][:2]
         ctrl.save_collection({key, other}, True)
         area = ClientArea(123, 0, 0, 1920, 1080)
@@ -190,5 +191,43 @@ def test_screen_records_only_stable_owned_relics_and_retries_save(tmp_path, monk
         scan((held,))
         assert read_collection(ctrl.collection_path, DATA["relics"]) == ({other}, True)
         assert ctrl.collection_recent == [key]
+    finally:
+        ctrl.close()
+
+def test_sniper_souvenirs_never_count_for_spirit_breaker(tmp_path):
+    from concurrent.futures import Future
+    from PIL import Image
+    from midway_assistant.app import ScanRequest, ScreenReading
+    from midway_assistant.gsi import GSIState
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QApplication.instance() or QApplication([])
+    ctrl = AssistantApp(DATA, {"token": "test"}, demo=True, settings_path=tmp_path / "settings.json")
+    try:
+        ctrl.demo = False
+        ctrl.manual_relics.clear()
+        sniper = {"item_dark_carnival_relic_drum_magazine", "item_dark_carnival_relic_training_scope"}
+        main = DATA["heroes"]["spirit_breaker"]["relic"][0]
+        flex = DATA["heroes"]["spirit_breaker"]["flex"][0]
+        ctrl.save_collection(sniper | {main, flex}, True)
+        ctrl._on_gsi(GSIState(hero_id="spirit_breaker", items_available=True, relics=tuple(sniper)))
+        assert not ctrl.gsi_relics and not ctrl.collection_recent
+        area = ClientArea(123, 0, 0, 1920, 1080)
+        box = NormalizedRect(.75, .93, .02, .04)
+        items = tuple(DetectedShopIcon("souvenir_1", k, box, .99, "souvenir") for k in sniper | {main, flex})
+        for _ in range(2):
+            request = ScanRequest(area, ctrl.scan_generation, False, {}, None, (), frozenset(),
+                                  frozenset(), frozenset(), (), 0)
+            future = Future()
+            future.set_result(ScreenReading(Image.new("RGB", (64, 64)), (), items, None, True))
+            ctrl._finish_scan(future, request, area)
+        assert ctrl.auto_relics == {main, flex}
+        assert read_collection(ctrl.collection_path, DATA["relics"]) == (sniper, True)
+        ctrl.set_hero("sniper")
+        assert not ctrl._previous_souvenirs
+        ctrl._record_acquired(sniper)
+        assert ctrl.collection_missing == sniper
+        ctrl._on_gsi(GSIState(hero_id="sniper", items_available=True, relics=tuple(sniper)))
+        assert not ctrl.collection_missing
     finally:
         ctrl.close()
