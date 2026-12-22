@@ -1,7 +1,7 @@
 {
-  "version": "7034",
-  "build": "11341737",
-  "date": "2026-12-14",
+  "version": "7046",
+  "build": "11362556",
+  "date": "2026-12-21",
   "categories": {
     "hero": "英雄技能",
     "relic": "纪念品自带效果",
@@ -17,13 +17,13 @@
   "official": "https://www.dota2.com/cosmicchaos?l=schinese",
   "mirror": "https://github.com/SteamDatabase/GameTracking-Dota2",
   "files": {
-    "npc_items_affixes.txt": "d0c1c6a580c0fe88a1581fc3df1311dd44c8ec924eac043ded6863870f9ef818",
-    "npc_items_souvenir_affixes.txt": "9dfb21ddfa333ceb7999ce988e2026699d47ce2590a607e6a306332526a7f1d2",
+    "npc_items_affixes.txt": "ee130906ad7e50d223c7aaee5d436f0453d1874d2441b2a5f596f624c5b8d6a9",
+    "npc_items_souvenir_affixes.txt": "b14b549ea24562e7a0d9c482a9bf3d41117dd69eb9848197b6f18914d9447a4f",
     "npc_items_affixes_event_npcs.txt": "4a6f832e73bf965ace3f36294f985877f31be961303e2f83510dc3b975bc7ca1",
-    "npc_items_relics.txt": "f5c4fa81268cc2c1fa461ceea93da384fd119fcdce37a857b27a9b9c5d678224",
-    "npc_abilities_custom.txt": "34b1e69e19c8c37b4bad561acb7904354e0f2cc1dee998f9d116b0fc10424f0e",
-    "npc_abilities_override.txt": "7e717443f6e176b006eb21d94a3b8eb7955a7df7c5a6cb0223d3c9803b108777",
-    "npc_items_custom.txt": "966044e57ae5343ed04e02d9c20cf4ed95e15387a2608f89cf0f44c296bcd5ff"
+    "npc_items_relics.txt": "4c749edac7087484c4cb7a5da38c5043b3ec1a4f18bda3bce68bf8ba39d9be5c",
+    "npc_abilities_custom.txt": "0961618c122d0b9768a3f3c94df21ad2c514bb8bdfc474689e9e659e3ed1a53c",
+    "npc_abilities_override.txt": "edb48759d8522fbc84525a681312559a9f85b2e70b278935d35168ffaafb12fc",
+    "npc_items_custom.txt": "85d5050f003b59d5785c8d57083fa2c34f3c517d901ea93c5a0875f8dfea34a1"
   },
   "odds": {
     "costs": [
@@ -549,10 +549,10 @@
           "key": "trap_radius",
           "label": "作用范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -577,10 +577,10 @@
           "key": "total_damage",
           "label": "总伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -605,20 +605,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -756,10 +756,10 @@
           "key": "max_damage",
           "label": "最高伤害",
           "values": [
-            350,
-            525,
-            700,
-            875
+            440,
+            660,
+            880,
+            1100
           ]
         }
       ],
@@ -784,20 +784,20 @@
           "key": "AbilityCooldown",
           "label": "冷却时间",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -956,20 +956,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -994,10 +994,10 @@
           "key": "sharpshooter_damage_pct",
           "label": "一箭穿心伤害",
           "values": [
-            20,
-            25,
-            30,
-            35
+            26,
+            32,
+            38,
+            44
           ],
           "unit": "%"
         },
@@ -1005,10 +1005,10 @@
           "key": "decoy_detonate_radius",
           "label": "野地奇袭作用范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -1920,10 +1920,10 @@
           "key": "radius",
           "label": "爆炸范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -1948,10 +1948,10 @@
           "key": "damage",
           "label": "全额伤害",
           "values": [
-            175,
-            250,
-            325,
-            400
+            220,
+            315,
+            410,
+            505
           ]
         }
       ],
@@ -1976,20 +1976,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -2809,7 +2809,7 @@
         "kez_echo_slash"
       ],
       "targetEnglish": "Echo Slash",
-      "availability": "",
+      "availability": "禁用随机掉落",
       "description": "",
       "source": "npc_items_affixes.txt"
     },
@@ -3140,40 +3140,40 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         },
         {
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -3187,20 +3187,20 @@
               "key": "AbilityCooldown",
               "label": "冷却缩减（配置值）",
               "values": [
-                8,
-                12,
-                16,
-                20
+                10,
+                15,
+                20,
+                25
               ]
             },
             {
               "key": "AbilityManaCost",
               "label": "魔耗降低（配置值）",
               "values": [
-                4,
-                6,
-                8,
-                10
+                7,
+                10,
+                13,
+                16
               ]
             }
           ]
@@ -3214,20 +3214,20 @@
               "key": "AbilityCooldown",
               "label": "冷却缩减（配置值）",
               "values": [
-                8,
-                12,
-                16,
-                20
+                10,
+                15,
+                20,
+                25
               ]
             },
             {
               "key": "AbilityManaCost",
               "label": "魔耗降低（配置值）",
               "values": [
-                4,
-                6,
-                8,
-                10
+                7,
+                10,
+                13,
+                16
               ]
             }
           ]
@@ -3707,6 +3707,34 @@
       "source": "npc_items_affixes.txt"
     },
     {
+      "id": "item_dark_carnival_affix_kez_raptor_dance_damage",
+      "category": "hero",
+      "title": "基础伤害",
+      "english": "",
+      "target": "猛禽之舞",
+      "hero": "kez",
+      "heroName": "凯",
+      "stats": [
+        {
+          "key": "base_damage",
+          "label": "基础伤害",
+          "values": [
+            60,
+            80,
+            100,
+            120
+          ]
+        }
+      ],
+      "targetKeys": [
+        "kez_raptor_dance"
+      ],
+      "targetEnglish": "Raptor Dance",
+      "availability": "",
+      "description": "",
+      "source": "npc_items_affixes.txt"
+    },
+    {
       "id": "item_dark_carnival_affix_kez_ravens_veil_duration_ms",
       "category": "hero",
       "title": "加成持续时间 / 移动速度加成",
@@ -3948,20 +3976,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -3986,20 +4014,20 @@
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            250,
-            300,
-            350,
-            400
+            315,
+            380,
+            445,
+            510
           ]
         },
         {
           "key": "speed",
           "label": "弹道速度",
           "values": [
-            325,
-            450,
-            525,
-            600
+            410,
+            565,
+            660,
+            750
           ]
         }
       ],
@@ -4024,20 +4052,20 @@
           "key": "strike_damage",
           "label": "初始伤害",
           "values": [
-            75,
             100,
-            125,
-            150
+            130,
+            160,
+            190
           ]
         },
         {
           "key": "tick_damage",
           "label": "每次伤害",
           "values": [
-            30,
-            45,
+            40,
             60,
-            75
+            80,
+            100
           ]
         }
       ],
@@ -4223,20 +4251,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -4261,20 +4289,20 @@
           "key": "ward_base_damage",
           "label": "守卫攻击力",
           "values": [
-            20,
-            30,
+            25,
             40,
-            50
+            55,
+            70
           ]
         },
         {
           "key": "ward_max_health",
           "label": "守卫最大生命值",
           "values": [
-            50,
-            100,
-            150,
-            200
+            65,
+            130,
+            195,
+            260
           ]
         }
       ],
@@ -4516,20 +4544,20 @@
           "key": "dispel_hp_regen",
           "label": "额外生命恢复",
           "values": [
-            3,
-            4,
             5,
-            6
+            6,
+            7,
+            8
           ]
         },
         {
           "key": "damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -4554,20 +4582,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -4592,30 +4620,30 @@
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         },
         {
           "key": "pull_distance",
           "label": "敌人拉回距离",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "pull_distance_ally",
           "label": "友军拉回距离",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -5028,10 +5056,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -5056,30 +5084,30 @@
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            100,
-            125,
-            150,
-            175
+            130,
+            160,
+            190,
+            220
           ]
         },
         {
           "key": "point_blank_range",
           "label": "平射距离",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "blast_width_end",
           "label": "末端宽度",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -5104,20 +5132,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -5170,10 +5198,10 @@
           "key": "impact_damage",
           "label": "撞击伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -5198,10 +5226,10 @@
           "key": "impact_radius",
           "label": "撞击范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -5226,20 +5254,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -5425,20 +5453,20 @@
           "key": "damage_per_impact",
           "label": "火团伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
           "key": "burn_damage",
           "label": "每秒烧灼",
           "values": [
-            35,
-            50,
+            45,
             65,
-            80
+            85,
+            105
           ]
         }
       ],
@@ -5463,20 +5491,20 @@
           "key": "burn_ground_duration",
           "label": "炎洼持续时间",
           "values": [
-            1.25,
-            1.5,
             1.75,
-            2
+            2,
+            2.25,
+            2.5
           ]
         },
         {
           "key": "impact_radius",
           "label": "冲击范围",
           "values": [
-            30,
-            60,
-            90,
-            120
+            40,
+            80,
+            120,
+            160
           ]
         }
       ],
@@ -5501,10 +5529,10 @@
           "key": "projectile_count",
           "label": "火团数量",
           "values": [
-            1,
             2,
             3,
-            4
+            4,
+            5
           ]
         }
       ],
@@ -5529,20 +5557,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -5633,10 +5661,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -5661,20 +5689,20 @@
           "key": "starfall_radius",
           "label": "范围",
           "values": [
-            75,
             100,
-            125,
-            150
+            130,
+            160,
+            190
           ]
         },
         {
           "key": "starfall_secondary_radius",
           "label": "次级群星坠落半径",
           "values": [
-            75,
             100,
-            125,
-            150
+            130,
+            160,
+            190
           ]
         }
       ],
@@ -5699,20 +5727,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -5765,10 +5793,10 @@
           "key": "arrow_bonus_damage",
           "label": "最大额外伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -5793,20 +5821,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -6115,10 +6143,10 @@
           "key": "dragon_slave_damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -6143,20 +6171,20 @@
           "key": "dragon_slave_width_initial",
           "label": "宽度",
           "values": [
-            30,
-            60,
-            90,
-            120
+            40,
+            80,
+            120,
+            160
           ]
         },
         {
           "key": "dragon_slave_width_end",
           "label": "龙破斩末端宽度",
           "values": [
-            30,
-            60,
-            90,
-            120
+            40,
+            80,
+            120,
+            160
           ]
         }
       ],
@@ -6181,20 +6209,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -7196,10 +7224,10 @@
           "key": "shrapnel_damage",
           "label": "伤害",
           "values": [
-            20,
-            35,
-            50,
-            65
+            25,
+            45,
+            65,
+            85
           ]
         }
       ],
@@ -7224,10 +7252,10 @@
           "key": "radius",
           "label": "作用范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -7252,20 +7280,20 @@
           "key": "AbilityChargeRestoreTime",
           "label": "充能恢复缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -7716,20 +7744,20 @@
           "key": "whirling_radius",
           "label": "范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "attribute_per_unit",
           "label": "每个击中单位提供属性",
           "values": [
-            0.25,
-            0.5,
-            0.75,
-            1
+            0.35,
+            0.65,
+            0.95,
+            1.25
           ]
         }
       ],
@@ -7754,20 +7782,20 @@
           "key": "whirling_damage",
           "label": "伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ]
         },
         {
           "key": "tree_damage_scale",
           "label": "树倒额外伤害",
           "values": [
-            6,
             8,
-            10,
-            12
+            11,
+            14,
+            17
           ]
         }
       ],
@@ -7792,20 +7820,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -7858,20 +7886,20 @@
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            150,
-            225,
-            300,
-            375
+            190,
+            285,
+            380,
+            475
           ]
         },
         {
           "key": "speed",
           "label": "速度",
           "values": [
-            300,
-            450,
-            600,
-            750
+            375,
+            565,
+            755,
+            945
           ]
         }
       ],
@@ -7896,20 +7924,20 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            40,
-            60,
-            80,
-            100
+            50,
+            75,
+            100,
+            125
           ]
         },
         {
           "key": "damage",
           "label": "伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -7934,20 +7962,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -8000,20 +8028,20 @@
           "key": "bonus_armor",
           "label": "额外护甲",
           "values": [
-            0.1,
             0.15,
-            0.2,
-            0.25
+            0.25,
+            0.35,
+            0.45
           ]
         },
         {
           "key": "bonus_hp_regen",
           "label": "额外生命恢复",
           "values": [
-            0.1,
             0.15,
-            0.2,
-            0.25
+            0.25,
+            0.35,
+            0.45
           ]
         }
       ],
@@ -8038,10 +8066,10 @@
           "key": "stack_limit",
           "label": "最大叠加层数",
           "values": [
-            4,
-            6,
+            5,
             8,
-            10
+            11,
+            14
           ]
         }
       ],
@@ -8066,10 +8094,10 @@
           "key": "stack_duration",
           "label": "叠加效果持续时间",
           "values": [
-            1.25,
-            1.5,
             1.75,
-            2
+            2,
+            2.25,
+            2.5
           ]
         }
       ],
@@ -8961,10 +8989,10 @@
               "key": "axe_damage",
               "label": "飞斧伤害",
               "values": [
-                90,
-                135,
-                180,
-                225
+                100,
+                150,
+                200,
+                250
               ]
             }
           ]
@@ -8978,10 +9006,10 @@
               "key": "damage",
               "label": "伤害",
               "values": [
-                90,
-                135,
-                180,
-                225
+                100,
+                150,
+                200,
+                250
               ]
             }
           ]
@@ -10037,10 +10065,10 @@
           "key": "return_damage",
           "label": "返回伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -10065,10 +10093,10 @@
           "key": "ally_ms",
           "label": "移动速度加成",
           "values": [
-            6,
-            9,
+            8,
             12,
-            15
+            16,
+            20
           ],
           "unit": "%"
         },
@@ -10076,10 +10104,10 @@
           "key": "ally_armor",
           "label": "护甲加成",
           "values": [
-            3,
-            4,
             5,
-            6
+            6,
+            7,
+            8
           ]
         }
       ],
@@ -11078,20 +11106,20 @@
           "key": "bonus_armor",
           "label": "护甲提升",
           "values": [
-            6,
-            9,
+            8,
             12,
-            15
+            16,
+            20
           ]
         },
         {
           "key": "self_attack_speed",
           "label": "额外攻击速度",
           "values": [
-            15,
-            30,
-            45,
-            60
+            20,
+            40,
+            60,
+            80
           ]
         }
       ],
@@ -11116,20 +11144,20 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "duration",
           "label": "持续时间",
           "values": [
-            0.5,
-            0.75,
+            0.7,
             1,
-            1.25
+            1.3,
+            1.6
           ]
         }
       ],
@@ -11154,20 +11182,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -11437,20 +11465,20 @@
           "key": "leap_distance",
           "label": "跳跃距离",
           "values": [
-            100,
-            175,
-            250,
-            325
+            125,
+            220,
+            315,
+            410
           ]
         },
         {
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            100,
-            175,
-            250,
-            325
+            125,
+            220,
+            315,
+            410
           ]
         }
       ],
@@ -11475,10 +11503,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -11503,10 +11531,10 @@
           "key": "speed_bonus",
           "label": "速度提升",
           "values": [
-            9,
             12,
-            15,
-            18
+            16,
+            20,
+            24
           ],
           "unit": "%"
         },
@@ -11514,10 +11542,10 @@
           "key": "speed_duration",
           "label": "加速持续时间",
           "values": [
-            1,
             2,
             3,
-            4
+            4,
+            5
           ]
         }
       ],
@@ -11837,10 +11865,10 @@
           "key": "AbilityDamage",
           "label": "技能伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -11865,20 +11893,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -12300,10 +12328,10 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
@@ -12338,20 +12366,20 @@
           "key": "freeze_damage",
           "label": "冷却伤害（冰）",
           "values": [
-            8,
-            16,
-            24,
-            32
+            10,
+            20,
+            30,
+            40
           ]
         },
         {
           "key": "duration",
           "label": "急速冷却持续时间（冰）",
           "values": [
-            0.35,
-            0.7,
-            1.05,
-            1.4
+            0.5,
+            1,
+            1.5,
+            2
           ]
         }
       ],
@@ -12376,10 +12404,10 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
@@ -12414,10 +12442,10 @@
           "key": "self_slow",
           "label": "自身速度变化（雷）",
           "values": [
-            4,
-            8,
-            12,
-            16
+            5,
+            10,
+            15,
+            20
           ],
           "unit": "%"
         },
@@ -12425,10 +12453,10 @@
           "key": "health_regen",
           "label": "生命恢复（冰）",
           "values": [
-            4,
-            6,
+            5,
             8,
-            10
+            11,
+            14
           ]
         }
       ],
@@ -12453,10 +12481,10 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
@@ -12491,20 +12519,20 @@
           "key": "base_damage",
           "label": "基础伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         },
         {
           "key": "travel_distance",
           "label": "行进距离（雷）",
           "values": [
-            135,
-            255,
-            375,
-            495
+            170,
+            320,
+            470,
+            620
           ]
         }
       ],
@@ -12967,10 +12995,10 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
@@ -13005,20 +13033,20 @@
           "key": "damage_per_second",
           "label": "每秒伤害（火）",
           "values": [
-            16,
-            24,
-            32,
-            40
+            20,
+            30,
+            40,
+            50
           ]
         },
         {
           "key": "duration",
           "label": "持续时间（冰）",
           "values": [
-            2.5,
-            3,
             3.5,
-            4
+            4,
+            4.5,
+            5
           ]
         }
       ],
@@ -13119,10 +13147,10 @@
           "key": "impact_damage",
           "label": "冲击伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -13147,20 +13175,20 @@
           "key": "debuff_duration",
           "label": "减速持续时间",
           "values": [
-            0.5,
-            0.75,
+            0.7,
             1,
-            1.25
+            1.3,
+            1.6
           ]
         },
         {
           "key": "movement_slow_pct",
           "label": "移动速度降低",
           "values": [
-            15,
             20,
-            25,
-            30
+            26,
+            32,
+            38
           ],
           "unit": "%"
         },
@@ -13168,10 +13196,10 @@
           "key": "landing_radius",
           "label": "范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -13196,20 +13224,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -13262,20 +13290,20 @@
           "key": "impact_damage",
           "label": "撞击伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         },
         {
           "key": "debuff_duration",
           "label": "眩晕时间",
           "values": [
-            0.5,
-            0.75,
+            0.7,
             1,
-            1.25
+            1.3,
+            1.6
           ]
         }
       ],
@@ -13300,20 +13328,20 @@
           "key": "AbilityCastRange",
           "label": "施法距离",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         },
         {
           "key": "max_jump_distance",
           "label": "施法 / 跳跃距离",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -13338,20 +13366,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -14757,20 +14785,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -14795,30 +14823,30 @@
           "key": "shock_radius",
           "label": "作用范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "hop_distance",
           "label": "跳跃距离",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         },
         {
           "key": "movement_slow",
           "label": "移动速度减缓",
           "values": [
-            -4,
-            -6,
+            -5,
             -8,
-            -10
+            -11,
+            -14
           ],
           "unit": "%"
         }
@@ -14844,10 +14872,10 @@
           "key": "AbilityDamage",
           "label": "技能伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -14872,20 +14900,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -14938,10 +14966,10 @@
           "key": "attack_speed_bonus_pct",
           "label": "攻击速度提升",
           "values": [
-            30,
-            45,
+            40,
             60,
-            75
+            80,
+            100
           ],
           "unit": "%"
         }
@@ -14985,7 +15013,7 @@
     {
       "id": "item_dark_carnival_affix_ursa_fury_swipes_dc_max_swipe_stack",
       "category": "hero",
-      "title": "最大叠加层数",
+      "title": "最大叠加层数 / 重置时间 / 重置时间（首领）",
       "english": "",
       "target": "怒意狂击",
       "hero": "ursa",
@@ -15000,25 +15028,7 @@
             3,
             4
           ]
-        }
-      ],
-      "targetKeys": [
-        "ursa_fury_swipes_dc"
-      ],
-      "targetEnglish": "Fury Swipes",
-      "availability": "",
-      "description": "",
-      "source": "npc_items_affixes.txt"
-    },
-    {
-      "id": "item_dark_carnival_affix_ursa_fury_swipes_dc_bonus_reset_time",
-      "category": "hero",
-      "title": "重置时间 / 重置时间（首领）",
-      "english": "",
-      "target": "怒意狂击",
-      "hero": "ursa",
-      "heroName": "熊战士",
-      "stats": [
+        },
         {
           "key": "bonus_reset_time",
           "label": "重置时间",
@@ -15884,10 +15894,10 @@
           "key": "damage",
           "label": "攻击力",
           "values": [
-            50,
-            100,
-            150,
-            200
+            65,
+            130,
+            195,
+            260
           ]
         }
       ],
@@ -15912,30 +15922,30 @@
           "key": "minimum_purge_duration",
           "label": "最短缠绕时间",
           "values": [
-            0.25,
-            0.5,
-            0.75,
-            1
+            0.35,
+            0.65,
+            0.95,
+            1.25
           ]
         },
         {
           "key": "maximum_purge_duration",
           "label": "最长缠绕时间",
           "values": [
-            0.25,
-            0.5,
-            0.75,
-            1
+            0.35,
+            0.65,
+            0.95,
+            1.25
           ]
         },
         {
           "key": "radius",
           "label": "范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ]
         }
       ],
@@ -15960,20 +15970,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -16149,10 +16159,10 @@
           "key": "damage",
           "label": "攻击力",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -16177,20 +16187,20 @@
           "key": "heal_per_second",
           "label": "每秒治疗量",
           "values": [
-            12,
-            16,
+            15,
             20,
-            24
+            25,
+            30
           ]
         },
         {
           "key": "total_heal_tooltip",
           "label": "治疗生命值总量",
           "values": [
-            120,
-            160,
+            150,
             200,
-            240
+            250,
+            300
           ]
         }
       ],
@@ -16215,20 +16225,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -16979,10 +16989,10 @@
           "key": "damage",
           "label": "伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ]
         }
       ],
@@ -17074,10 +17084,10 @@
           "key": "stun_duration",
           "label": "束缚时间",
           "values": [
-            0.8,
-            1.2,
-            1.6,
-            2
+            1,
+            1.5,
+            2,
+            2.5
           ]
         }
       ],
@@ -17102,20 +17112,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -17168,10 +17178,10 @@
           "key": "powershot_damage",
           "label": "强力击伤害",
           "values": [
-            100,
-            150,
-            200,
-            250
+            125,
+            190,
+            255,
+            320
           ]
         }
       ],
@@ -17196,30 +17206,30 @@
           "key": "arrow_width",
           "label": "弩箭宽度",
           "values": [
-            10,
-            20,
-            30,
-            40
+            13,
+            26,
+            39,
+            52
           ]
         },
         {
           "key": "slow",
           "label": "减速",
           "values": [
-            10,
-            15,
+            13,
             20,
-            25
+            27,
+            34
           ]
         },
         {
           "key": "slow_duration",
           "label": "减速持续时间",
           "values": [
-            1,
-            1.5,
+            1.25,
             2,
-            2.5
+            2.75,
+            3.5
           ]
         }
       ],
@@ -17254,10 +17264,10 @@
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -17688,10 +17698,10 @@
           "key": "crit_mult",
           "label": "致命一击伤害",
           "values": [
-            40,
-            60,
-            80,
-            100
+            50,
+            75,
+            100,
+            125
           ],
           "unit": "%"
         }
@@ -17717,10 +17727,10 @@
           "key": "bonus_damage_vs_heroes",
           "label": "对英雄额外伤害",
           "values": [
-            25,
-            50,
-            75,
-            100
+            35,
+            65,
+            95,
+            125
           ]
         }
       ],
@@ -17745,20 +17755,20 @@
           "key": "AbilityCooldown",
           "label": "冷却缩减（配置值）",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ]
         },
         {
           "key": "AbilityManaCost",
           "label": "魔耗降低（配置值）",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ]
         }
       ],
@@ -17851,10 +17861,10 @@
           "key": "redirect_speed_penatly",
           "label": "开启后移速损失",
           "values": [
-            -3,
-            -6,
-            -9,
-            -12
+            -4,
+            -8,
+            -12,
+            -16
           ],
           "unit": "%"
         },
@@ -17862,10 +17872,10 @@
           "key": "bonus_armor",
           "label": "额外护甲",
           "values": [
-            2,
             3,
-            4,
-            5
+            5,
+            7,
+            9
           ]
         }
       ],
@@ -18668,8 +18678,8 @@
           "values": [
             0,
             0,
-            0.75,
-            1
+            1,
+            1.25
           ],
           "unit": "%"
         }
@@ -18697,8 +18707,8 @@
           "values": [
             0,
             0,
-            70,
-            100
+            90,
+            125
           ]
         },
         {
@@ -18707,8 +18717,8 @@
           "values": [
             0,
             0,
-            14,
-            20
+            18,
+            25
           ]
         }
       ],
@@ -19610,8 +19620,8 @@
           "values": [
             0,
             0,
-            20,
-            25
+            25,
+            35
           ],
           "unit": "%"
         }
@@ -19639,8 +19649,8 @@
           "values": [
             0,
             0,
-            20,
-            25
+            25,
+            35
           ]
         },
         {
@@ -19649,8 +19659,8 @@
           "values": [
             0,
             0,
-            3,
-            4
+            4,
+            5
           ]
         }
       ],
@@ -20265,8 +20275,8 @@
           "values": [
             0,
             0,
-            20,
-            40
+            25,
+            50
           ]
         }
       ],
@@ -20984,7 +20994,7 @@
     {
       "id": "item_dark_carnival_affix_relic_squirrel_scope_spell_amp",
       "category": "souvenir",
-      "title": "每个队长技能增强 / 每回合技能增强上限",
+      "title": "每个队长技能增强",
       "english": "",
       "target": "松鼠瞄准镜",
       "hero": "",
@@ -20996,20 +21006,10 @@
           "values": [
             0,
             0,
-            0.5,
-            1
-          ],
-          "unit": "%"
-        },
-        {
-          "key": "max_spell_amp_per_round",
-          "label": "每回合技能增强上限",
-          "values": [
-            0,
-            0,
             1,
             2
-          ]
+          ],
+          "unit": "%"
         }
       ],
       "targetKeys": [
@@ -22871,7 +22871,7 @@
       "category": "souvenir",
       "title": "宽度加成 / 斩击次数 / 攻击间隔",
       "english": "",
-      "target": "共鸣打刀",
+      "target": "共鸣打刀 / 回音重斩",
       "hero": "",
       "heroName": "",
       "stats": [
@@ -22907,12 +22907,59 @@
         }
       ],
       "targetKeys": [
-        "item_dark_carnival_relic_resonant_uchigatana"
+        "item_dark_carnival_relic_resonant_uchigatana",
+        "kez_echo_slash"
       ],
-      "targetEnglish": "Resonant Uchigatana",
+      "targetEnglish": "Resonant Uchigatana / Echo Slash",
       "availability": "",
       "description": "",
-      "source": "npc_items_souvenir_affixes.txt"
+      "source": "npc_items_souvenir_affixes.txt",
+      "targets": [
+        {
+          "key": "item_dark_carnival_relic_resonant_uchigatana",
+          "label": "共鸣打刀",
+          "english": "Resonant Uchigatana",
+          "stats": [
+            {
+              "key": "katana_radius",
+              "label": "宽度加成",
+              "values": [
+                0,
+                0,
+                5,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "key": "kez_echo_slash",
+          "label": "回音重斩",
+          "english": "Echo Slash",
+          "stats": [
+            {
+              "key": "katana_strikes",
+              "label": "斩击次数",
+              "values": [
+                0,
+                0,
+                1,
+                2
+              ]
+            },
+            {
+              "key": "strike_interval",
+              "label": "攻击间隔",
+              "values": [
+                0,
+                0,
+                10,
+                20
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "item_dark_carnival_affix_relic_revenant_charm_base_attack_time",
@@ -22976,7 +23023,7 @@
       "category": "souvenir",
       "title": "亡魂持续时间 / 亡魂打击次数",
       "english": "",
-      "target": "Restless Stage",
+      "target": "无休之弹",
       "hero": "",
       "heroName": "",
       "stats": [
@@ -23214,8 +23261,8 @@
           "values": [
             0,
             0,
-            4,
-            6
+            5,
+            8
           ]
         },
         {
@@ -23224,8 +23271,8 @@
           "values": [
             0,
             0,
-            0.25,
-            0.5
+            0.35,
+            0.65
           ]
         },
         {
@@ -23234,8 +23281,8 @@
           "values": [
             0,
             0,
-            150,
-            225
+            190,
+            285
           ]
         }
       ],
@@ -23322,8 +23369,8 @@
           "values": [
             0,
             0,
-            35,
-            50
+            45,
+            65
           ],
           "unit": "%"
         },
@@ -23333,8 +23380,8 @@
           "values": [
             0,
             0,
-            0.75,
-            1
+            1,
+            1.25
           ]
         }
       ],
@@ -23377,7 +23424,7 @@
     {
       "id": "item_dark_carnival_affix_relic_sugarsnaps_movement_speed_duration",
       "category": "souvenir",
-      "title": "移动速度加成 / 持续时间",
+      "title": "移动速度加成 / 持续时间 / 力量转为伤害",
       "english": "",
       "target": "翻糖饼干",
       "hero": "",
@@ -23403,6 +23450,17 @@
             1,
             1.5
           ]
+        },
+        {
+          "key": "strength_pct",
+          "label": "力量转为伤害",
+          "values": [
+            0,
+            0,
+            25,
+            50
+          ],
+          "unit": "%"
         }
       ],
       "targetKeys": [
@@ -23428,8 +23486,8 @@
           "values": [
             0,
             0,
-            20,
-            30
+            25,
+            40
           ]
         }
       ],
@@ -23456,8 +23514,8 @@
           "values": [
             0,
             0,
-            1,
-            2
+            2,
+            3
           ]
         }
       ],
@@ -23532,8 +23590,8 @@
           "values": [
             0,
             0,
-            30,
-            45
+            40,
+            60
           ],
           "unit": "%"
         }
@@ -24094,8 +24152,8 @@
           "values": [
             0,
             0,
-            30,
-            45
+            25,
+            50
           ],
           "unit": "%"
         }
@@ -25358,8 +25416,8 @@
           "values": [
             0,
             0,
-            6,
-            12
+            20,
+            30
           ],
           "unit": "%"
         }
@@ -25415,8 +25473,8 @@
           "values": [
             0,
             0,
-            100,
-            150
+            150,
+            300
           ]
         }
       ],
@@ -25696,8 +25754,8 @@
               "values": [
                 0,
                 0,
-                8,
-                12
+                6,
+                9
               ]
             }
           ]
@@ -26246,8 +26304,8 @@
           "values": [
             0,
             0,
-            75,
-            100
+            95,
+            125
           ]
         }
       ],
@@ -29576,6 +29634,12 @@
           "inDescription": false
         },
         {
+          "key": "tether_attack_damage_pct",
+          "label": "tether_attack_damage_pct",
+          "values": [],
+          "inDescription": false
+        },
+        {
           "key": "tethered_unit_damage",
           "label": "tethered_unit_damage",
           "values": [
@@ -31494,9 +31558,9 @@
       "category": "relic",
       "title": "斯洛姆哨声",
       "english": "Slom Whistle",
-      "description": "获得2只环绕你飞行的猛禽，它们会俯冲攻击附近的敌人，造成5 + 75%自身力量值的伤害，并将其缠绕0.8秒。",
+      "description": "获得2只环绕你飞行的猛禽，它们每3秒会俯冲攻击附近的敌人，造成5 + 75%自身力量值的伤害，并将其缠绕0.8秒。",
       "paragraphs": [
-        "获得2只环绕你飞行的猛禽，它们会俯冲攻击附近的敌人，造成5 + 75%自身力量值的伤害，并将其缠绕0.8秒。"
+        "获得2只环绕你飞行的猛禽，它们每3秒会俯冲攻击附近的敌人，造成5 + 75%自身力量值的伤害，并将其缠绕0.8秒。"
       ],
       "heroes": [
         {
@@ -31722,7 +31786,7 @@
           "key": "hawk_base_attack_interval",
           "label": "hawk_base_attack_interval",
           "values": [
-            4
+            3
           ],
           "inDescription": false
         },
@@ -32376,9 +32440,9 @@
       "category": "relic",
       "title": "霜燃颅骨",
       "english": "Frostburn Skull",
-      "description": "对敌人造成魔法伤害或纯粹伤害时，会施加一层冻伤效果，持续4秒。该减益效果会造成10点基础伤害，每层还会减速3%，并每秒额外造成相当于自身10%智力的魔法伤害。",
+      "description": "对敌人造成魔法伤害或纯粹伤害时，会施加一层冻伤效果，持续4秒。该减益效果会造成10点基础伤害，每层还会减速3%，并且每秒额外造成相当于自身10%智力的魔法伤害。",
       "paragraphs": [
-        "对敌人造成魔法伤害或纯粹伤害时，会施加一层冻伤效果，持续4秒。该减益效果会造成10点基础伤害，每层还会减速3%，并每秒额外造成相当于自身10%智力的魔法伤害。"
+        "对敌人造成魔法伤害或纯粹伤害时，会施加一层冻伤效果，持续4秒。该减益效果会造成10点基础伤害，每层还会减速3%，并且每秒额外造成相当于自身10%智力的魔法伤害。"
       ],
       "heroes": [
         {
@@ -33026,9 +33090,9 @@
       "category": "relic",
       "title": "凤凰余烬",
       "english": "Phoenix Ash",
-      "description": "阵亡时，化为一颗燃烧的恒星，每秒对附近的敌人造成40 + 100%自身力量值的魔法伤害。6秒后，恒星会爆炸，使附近的敌人眩晕1.5秒，并使你以满生命和魔法，还有已刷新的技能复活。恒星拥有8格生命。\n\n每回合只能触发一次。",
+      "description": "阵亡时，化为一颗燃烧的恒星，每秒对附近的敌人造成40 + 100%自身力量值的魔法伤害。6秒后，恒星会爆炸，使附近的敌人眩晕1.5秒，并使你以满生命和魔法，还有已刷新的技能复活。恒星拥有10格生命。\n\n每回合只能触发一次。",
       "paragraphs": [
-        "阵亡时，化为一颗燃烧的恒星，每秒对附近的敌人造成40 + 100%自身力量值的魔法伤害。6秒后，恒星会爆炸，使附近的敌人眩晕1.5秒，并使你以满生命和魔法，还有已刷新的技能复活。恒星拥有8格生命。",
+        "阵亡时，化为一颗燃烧的恒星，每秒对附近的敌人造成40 + 100%自身力量值的魔法伤害。6秒后，恒星会爆炸，使附近的敌人眩晕1.5秒，并使你以满生命和魔法，还有已刷新的技能复活。恒星拥有10格生命。",
         "每回合只能触发一次。"
       ],
       "heroes": [
@@ -33196,7 +33260,7 @@
           "key": "egg_attacks",
           "label": "egg_attacks",
           "values": [
-            8
+            10
           ],
           "inDescription": true
         },
@@ -34370,11 +34434,10 @@
       "category": "relic",
       "title": "尤涅若的太刀",
       "english": "Yurnero's Katana",
-      "description": "你的攻击有15%的几率造成致命一击。致命一击造成100% + 1% * 敏捷值的伤害。\n\n你的下一次攻击会触发迅风斩，持续2秒，提供50攻击速度。迅风斩期间的每次攻击都会造成致命一击。结束后0.3秒内无敌。\n冷却时间：0.3秒",
+      "description": "你的攻击有15%的几率造成致命一击。致命一击造成100% + 1% * 敏捷值的伤害。\n\n你的下一次攻击会触发迅风斩，持续2秒，提供50攻击速度。迅风斩期间的每次攻击都会造成致命一击。结束后0.3秒内无敌。\n冷却时间：15秒",
       "paragraphs": [
         "你的攻击有15%的几率造成致命一击。致命一击造成100% + 1% * 敏捷值的伤害。",
-        "你的下一次攻击会触发迅风斩，持续2秒，提供50攻击速度。迅风斩期间的每次攻击都会造成致命一击。结束后0.3秒内无敌。",
-        "冷却时间：0.3秒"
+        "你的下一次攻击会触发迅风斩，持续2秒，提供50攻击速度。迅风斩期间的每次攻击都会造成致命一击。结束后0.3秒内无敌。\n冷却时间：15秒"
       ],
       "heroes": [
         {
@@ -34690,9 +34753,9 @@
       "category": "relic",
       "title": "深海之足",
       "english": "Sea Legs",
-      "description": "在X标记作用下，每移动300距离都会在所在位置召唤一次洪流，造成其60%的伤害。",
+      "description": "在X标记作用下，每移动300距离都会在所在位置召唤一次洪流，造成其75%的伤害。",
       "paragraphs": [
-        "在X标记作用下，每移动300距离都会在所在位置召唤一次洪流，造成其60%的伤害。"
+        "在X标记作用下，每移动300距离都会在所在位置召唤一次洪流，造成其75%的伤害。"
       ],
       "heroes": [
         {
@@ -34714,7 +34777,7 @@
           "key": "torrent_power_pct",
           "label": "洪流伤害",
           "values": [
-            60
+            75
           ],
           "unit": "%",
           "inDescription": true
@@ -35031,10 +35094,10 @@
       "category": "relic",
       "title": "松鼠瞄准镜",
       "english": "Squirrel Scope",
-      "description": "一箭穿心可在1级时学习，且最高等级+1。\n\n使用一箭穿心击杀敌方队长会刷新其冷却时间，并永久获得1%技能增强，每关最高为5%。",
+      "description": "一箭穿心可在1级时学习，最高等级+1，而且消耗的魔法减少50%。\n\n使用一箭穿心击杀敌方队长会刷新其冷却时间，并永久获得2%技能增强，每关最高为5名队长。",
       "paragraphs": [
-        "一箭穿心可在1级时学习，且最高等级+1。",
-        "使用一箭穿心击杀敌方队长会刷新其冷却时间，并永久获得1%技能增强，每关最高为5%。"
+        "一箭穿心可在1级时学习，最高等级+1，而且消耗的魔法减少50%。",
+        "使用一箭穿心击杀敌方队长会刷新其冷却时间，并永久获得2%技能增强，每关最高为5名队长。"
       ],
       "heroes": [
         {
@@ -35048,19 +35111,27 @@
           "key": "spell_amp_per_captain",
           "label": "每个队长技能增强",
           "values": [
-            1
+            2
           ],
           "unit": "%",
           "inDescription": true
         },
         {
-          "key": "max_spell_amp_per_round",
-          "label": "max_spell_amp_per_round",
+          "key": "max_captains_per_round",
+          "label": "每关最高队长数",
           "values": [
             5
           ],
-          "unit": "%",
           "inDescription": true
+        },
+        {
+          "key": "manacost_reduction_pct",
+          "label": "一箭穿心魔耗降低",
+          "values": [
+            50
+          ],
+          "inDescription": true,
+          "unit": "%"
         }
       ],
       "exclusive": true,
@@ -35076,9 +35147,9 @@
       "category": "relic",
       "title": "霜冻吊坠",
       "english": "Frosty Locket",
-      "description": "冰霜新星拥有全地图施法距离。冰霜新星范围内的友军会获得本次施法的冰川护体+冰霜新星50%伤害的护盾。",
+      "description": "冰霜新星拥有全地图施法距离。冰霜新星范围内的友军会获得本次施法的冰川护体+冰霜新星65%伤害的护盾。",
       "paragraphs": [
-        "冰霜新星拥有全地图施法距离。冰霜新星范围内的友军会获得本次施法的冰川护体+冰霜新星50%伤害的护盾。"
+        "冰霜新星拥有全地图施法距离。冰霜新星范围内的友军会获得本次施法的冰川护体+冰霜新星65%伤害的护盾。"
       ],
       "heroes": [
         {
@@ -35092,7 +35163,7 @@
           "key": "nova_damage_pct",
           "label": "nova_damage_pct",
           "values": [
-            50
+            65
           ],
           "unit": "%",
           "inDescription": true
@@ -35119,9 +35190,9 @@
       "category": "relic",
       "title": "微型冰屋",
       "english": "Miniature Igloo",
-      "description": "冰封禁制的持续时间延长1秒，并且能以水晶室女或友军为目标。对友方的冰封禁制不会缠绕，会治疗相当于其伤害50%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。",
+      "description": "冰封禁制的持续时间延长1秒，并且能以友军为目标。对友军的冰封禁制会治疗相当于其伤害100%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。",
       "paragraphs": [
-        "冰封禁制的持续时间延长1秒，并且能以水晶室女或友军为目标。对友方的冰封禁制不会缠绕，会治疗相当于其伤害50%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。"
+        "冰封禁制的持续时间延长1秒，并且能以友军为目标。对友军的冰封禁制会治疗相当于其伤害100%的生命值，攻击目标的敌人会受到冰封禁制的作用，持续时间为50%。"
       ],
       "heroes": [
         {
@@ -35143,7 +35214,7 @@
           "key": "heal_pct",
           "label": "治疗",
           "values": [
-            50
+            100
           ],
           "unit": "%",
           "inDescription": true
@@ -36216,6 +36287,18 @@
           "inDescription": true
         },
         {
+          "key": "permanent_attack_range_gain",
+          "label": "获得攻击距离",
+          "values": [],
+          "inDescription": false
+        },
+        {
+          "key": "permanent_damage_block_gain",
+          "label": "获得额外伤害格挡",
+          "values": [],
+          "inDescription": false
+        },
+        {
           "key": "fish_model_scale",
           "label": "fish_model_scale",
           "values": [
@@ -36944,9 +37027,9 @@
       "category": "relic",
       "title": "量子指套",
       "english": "Quantum Knuckles",
-      "description": "真空每牵引一个敌人都会获得3点智力，持续12秒。生效期间，你的攻击会造成分裂，分裂伤害为其伤害的30%，范围为真空范围的100%。",
+      "description": "真空每牵引一个敌人都会获得4点智力，持续15秒。生效期间，你的攻击会造成分裂，分裂伤害为其伤害的40%，范围为真空范围的125%。",
       "paragraphs": [
-        "真空每牵引一个敌人都会获得3点智力，持续12秒。生效期间，你的攻击会造成分裂，分裂伤害为其伤害的30%，范围为真空范围的100%。"
+        "真空每牵引一个敌人都会获得4点智力，持续15秒。生效期间，你的攻击会造成分裂，分裂伤害为其伤害的40%，范围为真空范围的125%。"
       ],
       "heroes": [
         {
@@ -36960,7 +37043,7 @@
           "key": "int_per_enemy",
           "label": "每个敌人提供智力",
           "values": [
-            3
+            4
           ],
           "inDescription": true
         },
@@ -36968,7 +37051,7 @@
           "key": "buff_duration",
           "label": "buff_duration",
           "values": [
-            12
+            15
           ],
           "inDescription": true
         },
@@ -36976,7 +37059,7 @@
           "key": "cleave_pct",
           "label": "分裂",
           "values": [
-            30
+            40
           ],
           "unit": "%",
           "inDescription": true
@@ -36985,7 +37068,7 @@
           "key": "cleave_radius_pct",
           "label": "cleave_radius_pct",
           "values": [
-            100
+            125
           ],
           "unit": "%",
           "inDescription": true
@@ -37099,10 +37182,10 @@
       "category": "relic",
       "title": "火箭装置",
       "english": "Rocket Rig",
-      "description": "火箭弹幕的持续时间延长1秒。\n\n火箭弹幕变为可对友军或地面目标施放，施法距离为650。以友军为目标时，该友军会发射弹幕。以地面为目标时，会部署一座发射弹幕的炮塔，且该炮塔对敌人无敌。",
+      "description": "火箭弹幕的持续时间延长1.5秒。\n\n火箭弹幕变为可对友军或地面目标施放，施法距离为815。以友军为目标时，该友军会发射弹幕。以地面为目标时，会部署一座发射弹幕的炮塔，且该炮塔对敌人无敌。",
       "paragraphs": [
-        "火箭弹幕的持续时间延长1秒。",
-        "火箭弹幕变为可对友军或地面目标施放，施法距离为650。以友军为目标时，该友军会发射弹幕。以地面为目标时，会部署一座发射弹幕的炮塔，且该炮塔对敌人无敌。"
+        "火箭弹幕的持续时间延长1.5秒。",
+        "火箭弹幕变为可对友军或地面目标施放，施法距离为815。以友军为目标时，该友军会发射弹幕。以地面为目标时，会部署一座发射弹幕的炮塔，且该炮塔对敌人无敌。"
       ],
       "heroes": [
         {
@@ -37116,7 +37199,7 @@
           "key": "bonus_duration",
           "label": "额外持续时间",
           "values": [
-            1
+            1.5
           ],
           "inDescription": true
         },
@@ -37124,7 +37207,7 @@
           "key": "cast_range",
           "label": "施法距离",
           "values": [
-            650
+            815
           ],
           "inDescription": true
         }
@@ -37147,10 +37230,10 @@
       "category": "relic",
       "title": "飞行员电台",
       "english": "Aviator's Radio",
-      "description": "召唤飞弹可在1级时学习。\n\n当追踪导弹击中目标，会在目标位置召唤一次召唤飞弹打击，其伤害和减速持续时间为就正常的60%。",
+      "description": "召唤飞弹可在1级时学习。\n\n当追踪导弹击中目标，会在目标位置召唤一次召唤飞弹打击，其伤害和减速持续时间为正常的75%。",
       "paragraphs": [
         "召唤飞弹可在1级时学习。",
-        "当追踪导弹击中目标，会在目标位置召唤一次召唤飞弹打击，其伤害和减速持续时间为就正常的60%。"
+        "当追踪导弹击中目标，会在目标位置召唤一次召唤飞弹打击，其伤害和减速持续时间为正常的75%。"
       ],
       "heroes": [
         {
@@ -37164,7 +37247,7 @@
           "key": "call_down_power_pct",
           "label": "召唤飞弹威力",
           "values": [
-            60
+            75
           ],
           "unit": "%",
           "inDescription": true
@@ -37353,9 +37436,9 @@
       "category": "relic",
       "title": "最亮核心",
       "english": "Brightest Core",
-      "description": "光击阵落下时，会向莉娜攻击距离内最近的敌人们发射5个火球。每个火球以她的攻击弹道速度飞行，并攻击途经的每一个敌人。",
+      "description": "光击阵落下时，会向莉娜攻击距离内最近的敌人们发射7个火球。每个火球以她的攻击弹道速度飞行，并攻击途经的每一个敌人。",
       "paragraphs": [
-        "光击阵落下时，会向莉娜攻击距离内最近的敌人们发射5个火球。每个火球以她的攻击弹道速度飞行，并攻击途经的每一个敌人。"
+        "光击阵落下时，会向莉娜攻击距离内最近的敌人们发射7个火球。每个火球以她的攻击弹道速度飞行，并攻击途经的每一个敌人。"
       ],
       "heroes": [
         {
@@ -37369,7 +37452,7 @@
           "key": "projectile_count",
           "label": "火球数量",
           "values": [
-            5
+            7
           ],
           "inDescription": true
         },
@@ -37540,9 +37623,9 @@
       "category": "relic",
       "title": "生命锯链",
       "english": "Lifeline Chain",
-      "description": "施放伐木锯链会使伐木机获得等同于100%伐木机伤害的护盾，持续10秒。另外伐木锯链能以友方英雄为目标，使他们也获得护盾。",
+      "description": "施放伐木锯链会使伐木机获得等同于125%伐木机伤害的护盾，持续13秒。另外伐木锯链能以友方英雄为目标，使他们也获得护盾。",
       "paragraphs": [
-        "施放伐木锯链会使伐木机获得等同于100%伐木机伤害的护盾，持续10秒。另外伐木锯链能以友方英雄为目标，使他们也获得护盾。"
+        "施放伐木锯链会使伐木机获得等同于125%伐木机伤害的护盾，持续13秒。另外伐木锯链能以友方英雄为目标，使他们也获得护盾。"
       ],
       "heroes": [
         {
@@ -37556,7 +37639,7 @@
           "key": "barrier_pct",
           "label": "护盾强度",
           "values": [
-            100
+            125
           ],
           "unit": "%",
           "inDescription": true
@@ -37565,7 +37648,7 @@
           "key": "barrier_duration",
           "label": "护盾持续时间",
           "values": [
-            10
+            13
           ],
           "inDescription": true
         }
@@ -37696,10 +37779,10 @@
       "category": "relic",
       "title": "隼影护符",
       "english": "Shadowhawk's Charm",
-      "description": "渡鸦之纱可在1级时学习，且最高等级+1。\n\n渡鸦之纱在扩散时还会给予友军其加成。触发标记会使凯冷却时间最长的技能及其相对技能的冷却时间减少3秒，并提供3秒渡鸦之纱隐身。",
+      "description": "渡鸦之纱可在1级时学习，且最高等级+1。\n\n渡鸦之纱在扩散时还会给予友军其加成。触发标记会使凯冷却时间最长的技能及其相对技能的冷却时间减少4秒，并提供4秒渡鸦之纱隐身。",
       "paragraphs": [
         "渡鸦之纱可在1级时学习，且最高等级+1。",
-        "渡鸦之纱在扩散时还会给予友军其加成。触发标记会使凯冷却时间最长的技能及其相对技能的冷却时间减少3秒，并提供3秒渡鸦之纱隐身。"
+        "渡鸦之纱在扩散时还会给予友军其加成。触发标记会使凯冷却时间最长的技能及其相对技能的冷却时间减少4秒，并提供4秒渡鸦之纱隐身。"
       ],
       "heroes": [
         {
@@ -37713,7 +37796,7 @@
           "key": "cooldown_reduction",
           "label": "冷却时间减少",
           "values": [
-            3
+            4
           ],
           "inDescription": true
         },
@@ -37721,7 +37804,7 @@
           "key": "invis_duration",
           "label": "隐身持续时间",
           "values": [
-            3
+            4
           ],
           "inDescription": true
         }
@@ -37863,9 +37946,9 @@
       "category": "relic",
       "title": "旋风装置",
       "english": "Whirlwind Rig",
-      "description": "伐木锯链在钩中目标时会以40%的威力触发死亡旋风，伐木机到达目标位置时会再次触发。",
+      "description": "伐木锯链在钩中目标时会以65%的威力触发死亡旋风，伐木机到达目标位置时会再次触发。",
       "paragraphs": [
-        "伐木锯链在钩中目标时会以40%的威力触发死亡旋风，伐木机到达目标位置时会再次触发。"
+        "伐木锯链在钩中目标时会以65%的威力触发死亡旋风，伐木机到达目标位置时会再次触发。"
       ],
       "heroes": [
         {
@@ -37879,7 +37962,7 @@
           "key": "whirling_death_pct",
           "label": "死亡旋风威力",
           "values": [
-            40
+            65
           ],
           "unit": "%",
           "inDescription": true
@@ -37898,9 +37981,9 @@
       "category": "relic",
       "title": "亡魂护符",
       "english": "Revenant Charm",
-      "description": "唤魂不再形成圆环。而是亡魂会化为无敌的幽魂，追击附近的敌人，移动速度等同于唤魂的作用范围。每个亡魂的攻击都会造成唤魂的伤害，并施加其沉默和减速效果。亡魂持续时间与唤魂相同，每2.25秒攻击一次。",
+      "description": "唤魂不再形成圆环。而是亡魂会化为无敌的幽魂，追击附近的敌人，移动速度等同于唤魂的作用范围。每个亡魂的攻击都会造成唤魂的伤害，并施加其沉默和减速效果。亡魂持续时间与唤魂相同，每1.75秒攻击一次。",
       "paragraphs": [
-        "唤魂不再形成圆环。而是亡魂会化为无敌的幽魂，追击附近的敌人，移动速度等同于唤魂的作用范围。每个亡魂的攻击都会造成唤魂的伤害，并施加其沉默和减速效果。亡魂持续时间与唤魂相同，每2.25秒攻击一次。"
+        "唤魂不再形成圆环。而是亡魂会化为无敌的幽魂，追击附近的敌人，移动速度等同于唤魂的作用范围。每个亡魂的攻击都会造成唤魂的伤害，并施加其沉默和减速效果。亡魂持续时间与唤魂相同，每1.75秒攻击一次。"
       ],
       "heroes": [
         {
@@ -37914,7 +37997,7 @@
           "key": "base_attack_time",
           "label": "亡魂基础攻击间隔",
           "values": [
-            2.25
+            1.75
           ],
           "inDescription": true
         },
@@ -37956,9 +38039,9 @@
       "category": "relic",
       "title": "神枪手燧发枪",
       "english": "Deadeye Flintlocks",
-      "description": "神枪在手触发时，被击中的目标会发射一次弹无虚发，伤害为正常伤害的50%。",
+      "description": "神枪在手触发时，被击中的目标会发射一次弹无虚发，伤害为正常伤害的50%。\n冷却时间：2秒",
       "paragraphs": [
-        "神枪在手触发时，被击中的目标会发射一次弹无虚发，伤害为正常伤害的50%。"
+        "神枪在手触发时，被击中的目标会发射一次弹无虚发，伤害为正常伤害的50%。\n冷却时间：2秒"
       ],
       "heroes": [
         {
@@ -37981,7 +38064,7 @@
           "key": "AbilityCooldown",
           "label": "基础冷却",
           "values": [
-            4
+            2
           ],
           "inDescription": false
         }
@@ -37997,11 +38080,11 @@
     {
       "id": "item_dark_carnival_relic_restless_round",
       "category": "relic",
-      "title": "Restless Stage",
+      "title": "无休之弹",
       "english": "Restless Stage",
-      "description": "弹无虚发击中敌人时，会出现一个亡魂，在击中的位置盘旋，最多持续4秒。经过完整一圈或打击1次后亡魂会消失，造成唤魂的伤害，并沉默碰到的敌人。每个敌人只会被每个亡魂打击一次。击中队长会出现2个亡魂。需要已学习唤魂。",
+      "description": "弹无虚发击中敌人时，会出现一个亡魂，在击中的位置盘旋，最多持续5秒。经过完整一圈或打击2次后亡魂会消失，造成唤魂的伤害，并沉默碰到的敌人。每个敌人只会被每个亡魂打击一次。击中队长会出现3个亡魂。需要已学习唤魂。",
       "paragraphs": [
-        "弹无虚发击中敌人时，会出现一个亡魂，在击中的位置盘旋，最多持续4秒。经过完整一圈或打击1次后亡魂会消失，造成唤魂的伤害，并沉默碰到的敌人。每个敌人只会被每个亡魂打击一次。击中队长会出现2个亡魂。需要已学习唤魂。"
+        "弹无虚发击中敌人时，会出现一个亡魂，在击中的位置盘旋，最多持续5秒。经过完整一圈或打击2次后亡魂会消失，造成唤魂的伤害，并沉默碰到的敌人。每个敌人只会被每个亡魂打击一次。击中队长会出现3个亡魂。需要已学习唤魂。"
       ],
       "heroes": [
         {
@@ -38015,7 +38098,7 @@
           "key": "revenant_duration",
           "label": "亡魂持续时间",
           "values": [
-            4
+            5
           ],
           "inDescription": true
         },
@@ -38039,7 +38122,7 @@
           "key": "captain_revenant_count",
           "label": "captain_revenant_count",
           "values": [
-            2
+            3
           ],
           "inDescription": true
         },
@@ -38055,14 +38138,14 @@
           "key": "revenant_hits",
           "label": "亡魂打击次数",
           "values": [
-            1
+            2
           ],
           "inDescription": true
         }
       ],
       "exclusive": true,
       "availability": "",
-      "translated": false,
+      "translated": true,
       "source": "npc_items_relics.txt",
       "poolSource": "dark_carnival_game_mode_item_pool.vdata",
       "hero": "muerta",
@@ -38320,9 +38403,9 @@
       "category": "relic",
       "title": "爆炸性军械",
       "english": "Bombastic Ordnance",
-      "description": "感应地雷可在1级学习，并获得+1最高等级。\n\n当工程师走到距离他的任意一枚感应地雷50范围内，地雷会立即引爆，将他向前击飞450。爆炸范围为正常的100%，被波及的敌人会被击退350距离。",
+      "description": "感应地雷可在1级时学习，且最高等级+1。\n\n当工程师走到距离他的任意一枚感应地雷50范围内，地雷会立即引爆，将他向前击飞450。爆炸范围为正常的100%，被波及的敌人会被击退350距离。",
       "paragraphs": [
-        "感应地雷可在1级学习，并获得+1最高等级。",
+        "感应地雷可在1级时学习，且最高等级+1。",
         "当工程师走到距离他的任意一枚感应地雷50范围内，地雷会立即引爆，将他向前击飞450。爆炸范围为正常的100%，被波及的敌人会被击退350距离。"
       ],
       "heroes": [
@@ -38454,10 +38537,10 @@
       "category": "relic",
       "title": "短管枪筒",
       "english": "Sawed-off Barrel",
-      "description": "可以施放爆头，对前方600距离的锥形区域内的每个敌人发动狙击手的攻击。每个击中的敌人都必定受到爆头效果，减速为10倍，击退距离为该倍数的50%。\n\n冷却时间：8秒。魔法消耗：40。",
+      "description": "可以施放爆头，对前方750距离的锥形区域内的每个敌人发动狙击手的攻击。每个击中的敌人都必定受到爆头效果，伤害为2.5倍，减速为13倍，击退距离为该倍数的65%。\n\n冷却时间：6秒。魔法消耗：30。",
       "paragraphs": [
-        "可以施放爆头，对前方600距离的锥形区域内的每个敌人发动狙击手的攻击。每个击中的敌人都必定受到爆头效果，减速为10倍，击退距离为该倍数的50%。",
-        "冷却时间：8秒。魔法消耗：40。"
+        "可以施放爆头，对前方750距离的锥形区域内的每个敌人发动狙击手的攻击。每个击中的敌人都必定受到爆头效果，伤害为2.5倍，减速为13倍，击退距离为该倍数的65%。",
+        "冷却时间：6秒。魔法消耗：30。"
       ],
       "heroes": [
         {
@@ -38471,7 +38554,7 @@
           "key": "cooldown",
           "label": "cooldown",
           "values": [
-            8
+            6
           ],
           "inDescription": true
         },
@@ -38479,7 +38562,7 @@
           "key": "mana_cost",
           "label": "mana_cost",
           "values": [
-            40
+            30
           ],
           "inDescription": true
         },
@@ -38487,7 +38570,7 @@
           "key": "distance",
           "label": "距离",
           "values": [
-            600
+            750
           ],
           "inDescription": true
         },
@@ -38519,7 +38602,7 @@
           "key": "headshot_multiplier",
           "label": "减速倍数",
           "values": [
-            10
+            13
           ],
           "inDescription": true
         },
@@ -38527,7 +38610,7 @@
           "key": "headshot_damage_multiplier",
           "label": "爆头伤害倍率",
           "values": [
-            2
+            2.5
           ],
           "inDescription": false
         },
@@ -38535,7 +38618,7 @@
           "key": "knockback_pct",
           "label": "knockback_pct",
           "values": [
-            50
+            65
           ],
           "unit": "%",
           "inDescription": true
@@ -38733,9 +38816,9 @@
       "category": "relic",
       "title": "翻糖饼干",
       "english": "Sugarsnaps",
-      "description": "龙炎饼干会治疗其目标，治疗量等同于饼干的撞击伤害。落地后，目标获得40%移动速度，持续2秒。",
+      "description": "龙炎饼干的撞击伤害提升，数值为电炎绝手力量的50%，并且会治疗其目标，治疗量等同于饼干的撞击伤害。落地后，目标获得40%移动速度，持续2秒。",
       "paragraphs": [
-        "龙炎饼干会治疗其目标，治疗量等同于饼干的撞击伤害。落地后，目标获得40%移动速度，持续2秒。"
+        "龙炎饼干的撞击伤害提升，数值为电炎绝手力量的50%，并且会治疗其目标，治疗量等同于饼干的撞击伤害。落地后，目标获得40%移动速度，持续2秒。"
       ],
       "heroes": [
         {
@@ -38761,6 +38844,15 @@
             2
           ],
           "inDescription": true
+        },
+        {
+          "key": "strength_pct",
+          "label": "力量转为伤害",
+          "values": [
+            50
+          ],
+          "inDescription": true,
+          "unit": "%"
         }
       ],
       "exclusive": true,
@@ -38776,10 +38868,10 @@
       "category": "relic",
       "title": "自动火炮",
       "english": "Autocannon",
-      "description": "蜥蜴绝吻可在1级时学习，且最高等级+1。\n\n蜥蜴绝吻激活时，电炎绝手每1秒会用电光石火轰击450内范围最近的敌人。",
+      "description": "蜥蜴绝吻可在1级时学习，且最高等级+1。\n\n蜥蜴绝吻激活时，电炎绝手每0.75秒会用电光石火轰击565内范围最近的敌人。",
       "paragraphs": [
         "蜥蜴绝吻可在1级时学习，且最高等级+1。",
-        "蜥蜴绝吻激活时，电炎绝手每1秒会用电光石火轰击450内范围最近的敌人。"
+        "蜥蜴绝吻激活时，电炎绝手每0.75秒会用电光石火轰击565内范围最近的敌人。"
       ],
       "heroes": [
         {
@@ -38793,7 +38885,7 @@
           "key": "AbilityCooldown",
           "label": "基础冷却",
           "values": [
-            1
+            0.75
           ],
           "inDescription": true
         },
@@ -38801,7 +38893,7 @@
           "key": "radius",
           "label": "范围",
           "values": [
-            450
+            565
           ],
           "inDescription": true
         }
@@ -38819,10 +38911,10 @@
       "category": "relic",
       "title": "龙炎炮弹",
       "english": "Dragon Shells",
-      "description": "蜥蜴绝吻可在1级时学习。\n\n电光石火获得2点能量。被电光石火击中的敌人会被击退300距离，并在蜥蜴绝吻的岩洼持续期间被灼烧。",
+      "description": "蜥蜴绝吻可在1级时学习。\n\n电光石火获得2点能量。被电光石火击中的敌人会被击退300距离，并在蜥蜴绝吻的炎洼持续期间被灼烧。",
       "paragraphs": [
         "蜥蜴绝吻可在1级时学习。",
-        "电光石火获得2点能量。被电光石火击中的敌人会被击退300距离，并在蜥蜴绝吻的岩洼持续期间被灼烧。"
+        "电光石火获得2点能量。被电光石火击中的敌人会被击退300距离，并在蜥蜴绝吻的炎洼持续期间被灼烧。"
       ],
       "heroes": [
         {
@@ -38945,10 +39037,9 @@
       "category": "relic",
       "title": "裂隙急救包",
       "english": "Rift Aid Kit",
-      "description": "异化的相位持续时间提升至1.5秒。\n虚无之灵可以把350范围内的友方单位带入异化。另外，每个不在附近的友方英雄身旁也会开启一扇门扉。带入的友军会随他一起前往灵扉出口，退出时所有单位都会受到一次治疗，治疗量为50%异化伤害。",
+      "description": "异化的相位持续时间提升至1.5秒。\n虚无之灵可以把350范围内的友方单位带入异化。另外，每个不在附近的友方英雄身旁也会开启一扇门扉。带入的友军会随他一起前往灵扉出口，退出时所有单位都会受到一次治疗，治疗量为65%异化伤害。",
       "paragraphs": [
-        "异化的相位持续时间提升至1.5秒。",
-        "虚无之灵可以把350范围内的友方单位带入异化。另外，每个不在附近的友方英雄身旁也会开启一扇门扉。带入的友军会随他一起前往灵扉出口，退出时所有单位都会受到一次治疗，治疗量为50%异化伤害。"
+        "异化的相位持续时间提升至1.5秒。\n虚无之灵可以把350范围内的友方单位带入异化。另外，每个不在附近的友方英雄身旁也会开启一扇门扉。带入的友军会随他一起前往灵扉出口，退出时所有单位都会受到一次治疗，治疗量为65%异化伤害。"
       ],
       "heroes": [
         {
@@ -38970,7 +39061,7 @@
           "key": "heal_pct",
           "label": "异化伤害治疗",
           "values": [
-            50
+            65
           ],
           "unit": "%",
           "inDescription": true
@@ -39100,9 +39191,9 @@
       "category": "relic",
       "title": "无底食道",
       "english": "Bottomless Gullet",
-      "description": "动人之舐击杀主目标后，朗戈永久获得0.5点力量（队长为3倍），并且获得抵挡全类型伤害的护盾，等同于5倍自身力量值，持续10秒。",
+      "description": "动人之舐击杀主目标后，朗戈永久获得0.7点力量（队长为4倍），并且获得抵挡全类型伤害的护盾，等同于5倍自身力量值，持续10秒。",
       "paragraphs": [
-        "动人之舐击杀主目标后，朗戈永久获得0.5点力量（队长为3倍），并且获得抵挡全类型伤害的护盾，等同于5倍自身力量值，持续10秒。"
+        "动人之舐击杀主目标后，朗戈永久获得0.7点力量（队长为4倍），并且获得抵挡全类型伤害的护盾，等同于5倍自身力量值，持续10秒。"
       ],
       "heroes": [
         {
@@ -39116,7 +39207,7 @@
           "key": "strength_per_kill",
           "label": "每次击杀力量",
           "values": [
-            0.5
+            0.7
           ],
           "inDescription": true
         },
@@ -39124,7 +39215,7 @@
           "key": "captain_strength_multiplier",
           "label": "队长力量倍数",
           "values": [
-            3
+            4
           ],
           "inDescription": true
         },
@@ -39355,9 +39446,9 @@
       "category": "relic",
       "title": "月光箭羽",
       "english": "Moonlit Fletching",
-      "description": "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升3%。",
+      "description": "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升4%。",
       "paragraphs": [
-        "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升3%。"
+        "使用月神之箭击杀队长或首领会使月神之箭的伤害永久提升4%。"
       ],
       "heroes": [
         {
@@ -39371,7 +39462,7 @@
           "key": "damage_per_kill_pct",
           "label": "每次击杀提升伤害",
           "values": [
-            3
+            4
           ],
           "unit": "%",
           "inDescription": true
@@ -39735,10 +39826,9 @@
       "category": "relic",
       "title": "飞斧戏法",
       "english": "Trick Hatchets",
-      "description": "切换为远程形态后，巨魔战将的第一次攻击还会向700范围内最多1个不同的随机敌人投掷一把旋风飞斧（远程）。切换为近战形态后，他的第一次攻击还会释放一把旋风飞斧（近战）环绕自己。\n冷却时间：3秒",
+      "description": "切换为远程形态后，巨魔战将的第一次攻击还会向875范围内最多2个不同的随机敌人投掷一把旋风飞斧（远程）。切换为近战形态后，他的第一次攻击还会释放一把旋风飞斧（近战）环绕自己。\n冷却时间：2.25秒",
       "paragraphs": [
-        "切换为远程形态后，巨魔战将的第一次攻击还会向700范围内最多1个不同的随机敌人投掷一把旋风飞斧（远程）。切换为近战形态后，他的第一次攻击还会释放一把旋风飞斧（近战）环绕自己。",
-        "冷却时间：3秒"
+        "切换为远程形态后，巨魔战将的第一次攻击还会向875范围内最多2个不同的随机敌人投掷一把旋风飞斧（远程）。切换为近战形态后，他的第一次攻击还会释放一把旋风飞斧（近战）环绕自己。\n冷却时间：2.25秒"
       ],
       "heroes": [
         {
@@ -39752,7 +39842,7 @@
           "key": "search_radius",
           "label": "search_radius",
           "values": [
-            700
+            875
           ],
           "inDescription": true
         },
@@ -39760,7 +39850,7 @@
           "key": "axe_count",
           "label": "远程飞斧数量",
           "values": [
-            1
+            2
           ],
           "inDescription": true
         },
@@ -39793,7 +39883,7 @@
           "key": "AbilityCooldown",
           "label": "基础冷却",
           "values": [
-            3
+            2.25
           ],
           "inDescription": true
         }
@@ -39811,9 +39901,9 @@
       "category": "relic",
       "title": "狂战士器具",
       "english": "Berserker's Kit",
-      "description": "旋风飞斧总是会施加狂战士之怒的效果。旋风飞斧（远程）总是触发残废，旋风飞斧（近战）总是触发诱捕，伤害和持续时间为正常的50%。",
+      "description": "旋风飞斧会对命中的每个敌人触发一次造成50%伤害的即时攻击，并且始终施加狂战士之怒的效果，其伤害和持续时间为正常的50%。",
       "paragraphs": [
-        "旋风飞斧总是会施加狂战士之怒的效果。旋风飞斧（远程）总是触发残废，旋风飞斧（近战）总是触发诱捕，伤害和持续时间为正常的50%。"
+        "旋风飞斧会对命中的每个敌人触发一次造成50%伤害的即时攻击，并且始终施加狂战士之怒的效果，其伤害和持续时间为正常的50%。"
       ],
       "heroes": [
         {
@@ -40099,9 +40189,9 @@
       "category": "relic",
       "title": "刽子手的磨刀石",
       "english": "Executioner's Whetstone",
-      "description": "斧王每次使用淘汰之刃击杀小兵就能使下次在队长或首领附近落下的淘汰之刃增加20点纯粹伤害。该次淘汰之刃会对击中的每个敌人都造成额外伤害。",
+      "description": "斧王每次使用淘汰之刃击杀小兵就能使下次在队长或首领附近落下的淘汰之刃增加25点纯粹伤害。该次淘汰之刃会对击中的每个敌人都造成额外伤害。",
       "paragraphs": [
-        "斧王每次使用淘汰之刃击杀小兵就能使下次在队长或首领附近落下的淘汰之刃增加20点纯粹伤害。该次淘汰之刃会对击中的每个敌人都造成额外伤害。"
+        "斧王每次使用淘汰之刃击杀小兵就能使下次在队长或首领附近落下的淘汰之刃增加25点纯粹伤害。该次淘汰之刃会对击中的每个敌人都造成额外伤害。"
       ],
       "heroes": [
         {
@@ -40115,7 +40205,7 @@
           "key": "damage_per_creep",
           "label": "每个小兵提供伤害",
           "values": [
-            20
+            25
           ],
           "inDescription": true
         }
@@ -41972,11 +42062,11 @@
       "category": "relic",
       "title": "风暴束衣",
       "english": "Tempest Wraps",
-      "description": "怒拳破可在1级学习，并获得+1最高等级。\n\n每当玛西完成一次狂怒连技，她会获得500移动速度，持续2.5秒。该速度无视移动速度上限。\n\n每个命中敌人的怒拳破脉冲会使玛西非终极技能的剩余冷却时间减少2秒。",
+      "description": "怒拳破可在1级时学习，且最高等级+1。\n\n每当玛西完成一次狂怒连技，她会获得500移动速度，持续2.5秒。该速度无视移动速度上限。\n\n每个击中敌人的怒拳破脉冲会使玛西非大招的剩余冷却时间减少2秒。",
       "paragraphs": [
-        "怒拳破可在1级学习，并获得+1最高等级。",
+        "怒拳破可在1级时学习，且最高等级+1。",
         "每当玛西完成一次狂怒连技，她会获得500移动速度，持续2.5秒。该速度无视移动速度上限。",
-        "每个命中敌人的怒拳破脉冲会使玛西非终极技能的剩余冷却时间减少2秒。"
+        "每个击中敌人的怒拳破脉冲会使玛西非大招的剩余冷却时间减少2秒。"
       ],
       "heroes": [
         {
@@ -42340,10 +42430,10 @@
       "category": "relic",
       "title": "虚无徽记",
       "english": "Nothl Sigil",
-      "description": "虚无投影可在1级时学习，且最高等级+1。\n\n戴泽的灵魂获得+50攻击速度，他它的攻击会治疗戴泽的身体，数值为20%造成伤害。",
+      "description": "虚无投影可在1级时学习，且最高等级+1。\n\n戴泽的灵魂获得+50攻击速度，他的攻击会治疗戴泽的身体，数值为20%造成伤害。",
       "paragraphs": [
         "虚无投影可在1级时学习，且最高等级+1。",
-        "戴泽的灵魂获得+50攻击速度，他它的攻击会治疗戴泽的身体，数值为20%造成伤害。"
+        "戴泽的灵魂获得+50攻击速度，他的攻击会治疗戴泽的身体，数值为20%造成伤害。"
       ],
       "heroes": [
         {
@@ -42434,9 +42524,9 @@
       "category": "relic",
       "title": "统帅华服",
       "english": "Imperator's Regalia",
-      "description": "威吓作用下每行进600距离，裂魂人都会留下一个灵魂克隆体。敌人首次进入克隆体150距离内，克隆体会对400范围内所有敌人施加50%威力的巨力重击，然后消失。克隆体最多持续30秒。",
+      "description": "威吓作用下每行进480距离，裂魂人都会留下一个灵魂克隆体。敌人首次进入克隆体190距离内，克隆体会对500范围内所有敌人施加65%威力的巨力重击，然后消失。克隆体最多持续40秒。",
       "paragraphs": [
-        "威吓作用下每行进600距离，裂魂人都会留下一个灵魂克隆体。敌人首次进入克隆体150距离内，克隆体会对400范围内所有敌人施加50%威力的巨力重击，然后消失。克隆体最多持续30秒。"
+        "威吓作用下每行进480距离，裂魂人都会留下一个灵魂克隆体。敌人首次进入克隆体190距离内，克隆体会对500范围内所有敌人施加65%威力的巨力重击，然后消失。克隆体最多持续40秒。"
       ],
       "heroes": [
         {
@@ -42450,7 +42540,7 @@
           "key": "distance_per_clone",
           "label": "产生克隆体距离",
           "values": [
-            600
+            480
           ],
           "inDescription": true
         },
@@ -42458,7 +42548,7 @@
           "key": "trigger_radius",
           "label": "触发陷阱范围",
           "values": [
-            150
+            190
           ],
           "inDescription": true
         },
@@ -42466,7 +42556,7 @@
           "key": "bash_radius",
           "label": "重击范围",
           "values": [
-            400
+            500
           ],
           "inDescription": true
         },
@@ -42474,7 +42564,7 @@
           "key": "bash_effectiveness_pct",
           "label": "重击威力",
           "values": [
-            50
+            65
           ],
           "unit": "%",
           "inDescription": true
@@ -42483,7 +42573,7 @@
           "key": "clone_duration",
           "label": "克隆持续时间",
           "values": [
-            30
+            40
           ],
           "inDescription": true
         }
@@ -42501,9 +42591,10 @@
       "category": "relic",
       "title": "沉重骰子",
       "english": "Heavy Dice",
-      "description": "巨力重击结束时，有等同于60%巨力重击触发几率的几率再次重击同个单位。这个效果可以无限连锁。",
+      "description": "巨力重击会治疗裂魂人相当于其造成伤害65%的生命值。\n\n巨力重击结束时，有等同于75%巨力重击触发几率的几率再次重击同个单位。这个效果可以无限连锁。",
       "paragraphs": [
-        "巨力重击结束时，有等同于60%巨力重击触发几率的几率再次重击同个单位。这个效果可以无限连锁。"
+        "巨力重击会治疗裂魂人相当于其造成伤害65%的生命值。",
+        "巨力重击结束时，有等同于75%巨力重击触发几率的几率再次重击同个单位。这个效果可以无限连锁。"
       ],
       "heroes": [
         {
@@ -42517,7 +42608,7 @@
           "key": "rebash_chance_pct",
           "label": "再次重击几率",
           "values": [
-            60
+            75
           ],
           "unit": "%",
           "inDescription": true
@@ -42527,7 +42618,7 @@
           "label": "重击吸血",
           "unit": "%",
           "values": [
-            50
+            65
           ],
           "inDescription": false
         }
@@ -42545,10 +42636,10 @@
       "category": "relic",
       "title": "位面转移护手",
       "english": "Planeshifting Gauntlets",
-      "description": "幽冥一击可在1级时学习，且最高等级+1。\n\n施放幽冥一击后，裂魂人会进入虚无状态，持续6秒并获得75攻击速度。虚无状态下他仍可以攻击。",
+      "description": "幽冥一击可在1级时学习，且最高等级+1。\n\n施放幽冥一击后，裂魂人会进入虚无状态，持续6秒，并获得95攻击速度、95移动速度，以及35%的随机效果触发几率提升。虚无状态下他仍可以攻击。",
       "paragraphs": [
         "幽冥一击可在1级时学习，且最高等级+1。",
-        "施放幽冥一击后，裂魂人会进入虚无状态，持续6秒并获得75攻击速度。虚无状态下他仍可以攻击。"
+        "施放幽冥一击后，裂魂人会进入虚无状态，持续6秒，并获得95攻击速度、95移动速度，以及35%的随机效果触发几率提升。虚无状态下他仍可以攻击。"
       ],
       "heroes": [
         {
@@ -42570,7 +42661,7 @@
           "key": "bonus_attack_speed",
           "label": "攻击速度",
           "values": [
-            75
+            95
           ],
           "inDescription": true
         },
@@ -42578,7 +42669,7 @@
           "key": "bonus_move_speed",
           "label": "额外移动速度",
           "values": [
-            75
+            95
           ],
           "inDescription": false
         },
@@ -42587,7 +42678,7 @@
           "label": "bonus_proc_chance_pct",
           "unit": "%",
           "values": [
-            25
+            35
           ],
           "inDescription": false
         },
@@ -42731,9 +42822,9 @@
       "category": "relic",
       "title": "脏脏利爪",
       "english": "Dirty Claws",
-      "description": "震撼大地对其造成伤害的每个敌人施加1层怒意狂击，然后造成等同于该敌人怒意狂击额外伤害的魔法伤害。震撼大地拥有30%技能吸血。",
+      "description": "震撼大地对其造成伤害的每个敌人施加2层怒意狂击，然后造成等同于该敌人怒意狂击额外伤害的魔法伤害。震撼大地拥有50%技能吸血。",
       "paragraphs": [
-        "震撼大地对其造成伤害的每个敌人施加1层怒意狂击，然后造成等同于该敌人怒意狂击额外伤害的魔法伤害。震撼大地拥有30%技能吸血。"
+        "震撼大地对其造成伤害的每个敌人施加2层怒意狂击，然后造成等同于该敌人怒意狂击额外伤害的魔法伤害。震撼大地拥有50%技能吸血。"
       ],
       "heroes": [
         {
@@ -42747,7 +42838,7 @@
           "key": "stacks_applied",
           "label": "怒意狂击叠加层数",
           "values": [
-            1
+            2
           ],
           "inDescription": true
         },
@@ -42755,7 +42846,7 @@
           "key": "spell_lifesteal_pct",
           "label": "震撼大地技能吸血",
           "values": [
-            30
+            50
           ],
           "unit": "%",
           "inDescription": true
@@ -42808,9 +42899,9 @@
       "category": "relic",
       "title": "塞卓昂的四重碎片",
       "english": "Sadron's Fourfold Splinter",
-      "description": "急速冷却会使冰锥从目标身上飞出，对穿过的敌人造成100%冻结伤害并施加寒冰之墙的50%伤害和减速效果。如果目标死亡，急速冷却会弹跳至500范围内最近的敌人。",
+      "description": "急速冷却会使冰锥从目标身上飞出，对穿过的敌人造成125%冻结伤害并施加寒冰之墙的65%伤害和减速效果。如果目标死亡，急速冷却会弹跳至625范围内最近的敌人。",
       "paragraphs": [
-        "急速冷却会使冰锥从目标身上飞出，对穿过的敌人造成100%冻结伤害并施加寒冰之墙的50%伤害和减速效果。如果目标死亡，急速冷却会弹跳至500范围内最近的敌人。"
+        "急速冷却会使冰锥从目标身上飞出，对穿过的敌人造成125%冻结伤害并施加寒冰之墙的65%伤害和减速效果。如果目标死亡，急速冷却会弹跳至625范围内最近的敌人。"
       ],
       "heroes": [
         {
@@ -42824,7 +42915,7 @@
           "key": "icicle_damage_pct",
           "label": "每根冰锥冻结伤害",
           "values": [
-            100
+            125
           ],
           "unit": "%",
           "inDescription": true
@@ -42857,7 +42948,7 @@
           "key": "cold_snap_bounce_radius",
           "label": "急速冷却弹跳范围",
           "values": [
-            500
+            625
           ],
           "inDescription": true
         },
@@ -42866,7 +42957,7 @@
           "label": "冰墙伤害",
           "unit": "%",
           "values": [
-            50
+            65
           ],
           "inDescription": true
         },
@@ -42875,7 +42966,7 @@
           "label": "ice_wall_slow_pct",
           "unit": "%",
           "values": [
-            50
+            65
           ],
           "inDescription": false
         }
@@ -42893,9 +42984,9 @@
       "category": "relic",
       "title": "布鲁冯特之金辉光环",
       "english": "Buluphont's Aureal Halo",
-      "description": "超震声波会向所有方向发射。敌人不会被缴械,而是陷入混乱，混乱的持续时间为150%缴械持续时间。混乱的敌人会变为远程，获得100攻击速度和25%额外伤害，并攻击离自己最近的友军，若没有友军则攻击自己。",
+      "description": "超震声波会向所有方向发射。敌人不会被缴械，而是陷入混乱，混乱的持续时间为150%缴械持续时间。混乱的敌人会变为远程，获得100攻击速度和25%额外伤害，并攻击离自己最近的友军，若没有友军则攻击自己。",
       "paragraphs": [
-        "超震声波会向所有方向发射。敌人不会被缴械,而是陷入混乱，混乱的持续时间为150%缴械持续时间。混乱的敌人会变为远程，获得100攻击速度和25%额外伤害，并攻击离自己最近的友军，若没有友军则攻击自己。"
+        "超震声波会向所有方向发射。敌人不会被缴械，而是陷入混乱，混乱的持续时间为150%缴械持续时间。混乱的敌人会变为远程，获得100攻击速度和25%额外伤害，并攻击离自己最近的友军，若没有友军则攻击自己。"
       ],
       "heroes": [
         {
@@ -43342,10 +43433,10 @@
       "category": "relic",
       "title": "虚妄先知的手稿",
       "english": "False Prophet's Manuscripts",
-      "description": "虚妄之诺可在1级时学习。\n\n虚妄之诺在一名英雄身上结束后，或者每当友方英雄阵亡再复活，他们都会获得15%移动速度和20%伤害增强，持续到关卡结束，可以叠加。神谕者获得1.5倍加成效果。",
+      "description": "虚妄之诺可在1级时学习。\n\n虚妄之诺在一名英雄身上结束后，或者每当友方英雄阵亡再复活，他们都会获得15%移动速度和15%伤害增强，持续到关卡结束，可以叠加。神谕者获得1.5倍加成效果。",
       "paragraphs": [
         "虚妄之诺可在1级时学习。",
-        "虚妄之诺在一名英雄身上结束后，或者每当友方英雄阵亡再复活，他们都会获得15%移动速度和20%伤害增强，持续到关卡结束，可以叠加。神谕者获得1.5倍加成效果。"
+        "虚妄之诺在一名英雄身上结束后，或者每当友方英雄阵亡再复活，他们都会获得15%移动速度和15%伤害增强，持续到关卡结束，可以叠加。神谕者获得1.5倍加成效果。"
       ],
       "heroes": [
         {
@@ -43368,7 +43459,7 @@
           "key": "bonus_damage_amp_pct",
           "label": "每层叠加伤害增强",
           "values": [
-            20
+            15
           ],
           "unit": "%",
           "inDescription": true
@@ -44918,10 +45009,10 @@
       "category": "antique",
       "title": "亲王短刀",
       "english": "Prince's Knife",
-      "description": "被动：妖术｜下一次攻击会使目标受到妖术作用，持续1.5秒。如果该攻击同时命中多个敌人（来自技能或多重攻击），每个被击中的敌人都会受到妖术作用。无法被连控的敌人则会受到200点魔法伤害。 被动：法师克星｜攻击会灼烧敌人，每秒造成35点魔法伤害，持续3秒。",
+      "description": "被动：妖术｜下一次攻击会使目标受到妖术作用，持续1.5秒。如果该攻击同时命中多个敌人（来自技能或多重攻击），每个被击中的敌人都会受到妖术作用。无法被控制的敌人则会受到200点魔法伤害。 被动：法师克星｜攻击会灼烧敌人，每秒造成35点魔法伤害，持续3秒。攻击还会造成每秒35点物理伤害，使敌人造成的技能伤害降低40%，持续3秒。",
       "effects": [
-        "被动：妖术｜下一次攻击会使目标受到妖术作用，持续1.5秒。如果该攻击同时命中多个敌人（来自技能或多重攻击），每个被击中的敌人都会受到妖术作用。无法被连控的敌人则会受到200点魔法伤害。",
-        "被动：法师克星｜攻击会灼烧敌人，每秒造成35点魔法伤害，持续3秒。"
+        "被动：妖术｜下一次攻击会使目标受到妖术作用，持续1.5秒。如果该攻击同时命中多个敌人（来自技能或多重攻击），每个被击中的敌人都会受到妖术作用。无法被控制的敌人则会受到200点魔法伤害。",
+        "被动：法师克星｜攻击会灼烧敌人，每秒造成35点魔法伤害，持续3秒。攻击还会造成每秒35点物理伤害，使敌人造成的技能伤害降低40%，持续3秒。"
       ],
       "stats": [
         {
@@ -47534,11 +47625,11 @@
       "category": "antique",
       "title": "魔鬼意志",
       "english": "Devil's Will",
-      "description": "主动：能量爆发｜对敌方目标单位释放一股强大的魔法伤害爆发能量。 伤害：900 被动：亵渎之力｜能量爆发击杀队长会永久提升魔鬼意志的威力。每级会提升100点伤害和30施法距离加成，但每次升级需要击杀的队长比上一次增加1个。 等级：1 升级需击杀队长：1",
+      "description": "主动：能量爆发｜对敌方目标单位释放一股强大的魔法伤害爆发能量。 伤害：900 被动：亵渎之力｜能量爆发击中队长后3秒内阵亡会永久提升魔鬼意志的威力。每级会提升100点伤害和30施法距离加成，但每次升级需要击杀的队长比上一次增加1个。 等级：1 升级需击杀队长：1",
       "effects": [
         "主动：能量爆发｜对敌方目标单位释放一股强大的魔法伤害爆发能量。",
         "伤害：900",
-        "被动：亵渎之力｜能量爆发击杀队长会永久提升魔鬼意志的威力。每级会提升100点伤害和30施法距离加成，但每次升级需要击杀的队长比上一次增加1个。",
+        "被动：亵渎之力｜能量爆发击中队长后3秒内阵亡会永久提升魔鬼意志的威力。每级会提升100点伤害和30施法距离加成，但每次升级需要击杀的队长比上一次增加1个。",
         "等级：1",
         "升级需击杀队长：1"
       ],
@@ -49598,8 +49689,16 @@
       "category": "antique",
       "title": "朱红长袍",
       "english": "Vermillion Robe",
-      "description": "",
-      "effects": [],
+      "description": "主动：三昧真火｜7秒内，使附近友方英雄和建筑每次受到攻击时拥有100%几率格挡相当于70 + 2%佩戴者最大生命值的伤害。长袍还会爆出火焰，对附近敌人造成200 + 10%佩戴者最大生命值的魔法伤害。 作用范围：1200 被动：辉耀烧灼｜烧灼附近敌人，每秒造成75点魔法伤害。幻象每秒造成35点魔法伤害。 作用范围：650 被动：伤害格挡｜每次受到攻击（近战/远程英雄）都有60%几率格挡75/50点伤害。 被动：玄冥光环｜使友方玩家单位获得2点护甲。 作用范围：1200",
+      "effects": [
+        "主动：三昧真火｜7秒内，使附近友方英雄和建筑每次受到攻击时拥有100%几率格挡相当于70 + 2%佩戴者最大生命值的伤害。长袍还会爆出火焰，对附近敌人造成200 + 10%佩戴者最大生命值的魔法伤害。",
+        "作用范围：1200",
+        "被动：辉耀烧灼｜烧灼附近敌人，每秒造成75点魔法伤害。幻象每秒造成35点魔法伤害。",
+        "作用范围：650",
+        "被动：伤害格挡｜每次受到攻击（近战/远程英雄）都有60%几率格挡75/50点伤害。",
+        "被动：玄冥光环｜使友方玩家单位获得2点护甲。",
+        "作用范围：1200"
+      ],
       "stats": [
         {
           "key": "bonus_health",
@@ -49760,8 +49859,13 @@
       "category": "antique",
       "title": "秘术师铠甲",
       "english": "Arcanist's Armor",
-      "description": "",
-      "effects": [],
+      "description": "主动：巨盾｜使附近友方单位获得一个护盾，可以吸收425点纯粹伤害，并且25%所受伤害反弹给攻击者。持续8秒。 作用范围：1200 被动：盾护｜使附近友军获得+5 护甲和+10% 魔法抗性。作用范围：1200 被动：神圣化｜只要受到伤害，所有叠加层数都会被消耗，并获得全伤害护盾，持续5秒，每层叠加可以吸收120点伤害。叠加层数自上次受到伤害算起，每4秒叠加层数获得一层，最高为3层。每层恢复的叠加效果提供15%移动速度，持续5秒。",
+      "effects": [
+        "主动：巨盾｜使附近友方单位获得一个护盾，可以吸收425点纯粹伤害，并且25%所受伤害反弹给攻击者。持续8秒。",
+        "作用范围：1200",
+        "被动：盾护｜使附近友军获得+5 护甲和+10% 魔法抗性。作用范围：1200",
+        "被动：神圣化｜只要受到伤害，所有叠加层数都会被消耗，并获得全伤害护盾，持续5秒，每层叠加可以吸收120点伤害。叠加层数自上次受到伤害算起，每4秒叠加层数获得一层，最高为3层。每层恢复的叠加效果提供15%移动速度，持续5秒。"
+      ],
       "stats": [
         {
           "key": "bonus_health",
@@ -50176,7 +50280,7 @@
     {
       "id": "item_dark_carnival_relic_sunward_armor",
       "category": "relic",
-      "title": "Sunward Armor",
+      "title": "向阳铠甲",
       "english": "Sunward Armor",
       "description": "被攻击，或受到超过100点技能伤害，破晓辰星都会有17%几率以星破天惊的挥击进行反击。熠熠生辉的强力攻击变成星破天惊的撞击。",
       "stats": [
@@ -50222,12 +50326,13 @@
       "price": 4000,
       "paragraphs": [
         "被攻击，或受到超过100点技能伤害，破晓辰星都会有17%几率以星破天惊的挥击进行反击。熠熠生辉的强力攻击变成星破天惊的撞击。"
-      ]
+      ],
+      "translated": true
     },
     {
       "id": "item_dark_carnival_relic_pulsar_explosion",
       "category": "relic",
-      "title": "Pulsar Explosion",
+      "title": "脉冲星爆炸",
       "english": "Pulsar Explosion",
       "description": "天光现世可在1级时学习，且最高等级+1。\n\n破晓辰星使用天光现世降落时，会向所有方向发射8把上界重锤。每把重锤会在地面停留1秒，然后返回至破晓辰星，并留下炽烈之径。降落时还会将辰星破晓的叠加层数上限变为双倍，并保持8秒。",
       "stats": [
@@ -50276,7 +50381,8 @@
       "paragraphs": [
         "天光现世可在1级时学习，且最高等级+1。",
         "破晓辰星使用天光现世降落时，会向所有方向发射8把上界重锤。每把重锤会在地面停留1秒，然后返回至破晓辰星，并留下炽烈之径。降落时还会将辰星破晓的叠加层数上限变为双倍，并保持8秒。"
-      ]
+      ],
+      "translated": true
     },
     {
       "id": "item_dark_carnival_relic_solar_battery",
@@ -50407,15 +50513,15 @@
     {
       "id": "item_dark_carnival_relic_fertile_wraps",
       "category": "relic",
-      "title": "Fertile Wraps",
+      "title": "丰饶外衣",
       "english": "Fertile Wraps",
-      "description": "在邪异之握效果下阵亡的敌人有50%几率产生寰宇魔物。需要学习寰宇魔物。",
+      "description": "在邪异之握效果下阵亡的敌人有65%几率产生寰宇魔物。需要学习寰宇魔物。",
       "stats": [
         {
           "key": "spawn_chance",
           "label": "魔物生成几率",
           "values": [
-            50
+            65
           ],
           "unit": "%",
           "plus": false,
@@ -50434,15 +50540,16 @@
       "poolSource": "dark_carnival_game_mode_item_pool.vdata",
       "price": 4000,
       "paragraphs": [
-        "在邪异之握效果下阵亡的敌人有50%几率产生寰宇魔物。需要学习寰宇魔物。"
-      ]
+        "在邪异之握效果下阵亡的敌人有65%几率产生寰宇魔物。需要学习寰宇魔物。"
+      ],
+      "translated": true
     },
     {
       "id": "item_dark_carnival_relic_curse_whistle",
       "category": "relic",
       "title": "诅咒口哨",
       "english": "Curse Whistle",
-      "description": "被尖啸击中的友军会受到等同于尖啸伤害的治疗，并获得40%物理和魔法吸血，持续3秒。小贝在尖啸期间拥有吸血的增益效果。",
+      "description": "被舒格斯尖啸击中的友军会受到等同于尖啸伤害的治疗，并获得40%物理和魔法吸血，持续3秒。小贝在舒格斯尖啸期间也拥有吸血的增益效果。",
       "stats": [
         {
           "key": "lifesteal_pct",
@@ -50477,7 +50584,7 @@
       "poolSource": "dark_carnival_game_mode_item_pool.vdata",
       "price": 4000,
       "paragraphs": [
-        "被尖啸击中的友军会受到等同于尖啸伤害的治疗，并获得40%物理和魔法吸血，持续3秒。小贝在尖啸期间拥有吸血的增益效果。"
+        "被舒格斯尖啸击中的友军会受到等同于尖啸伤害的治疗，并获得40%物理和魔法吸血，持续3秒。小贝在舒格斯尖啸期间也拥有吸血的增益效果。"
       ]
     },
     {
@@ -50841,10 +50948,10 @@
           "key": "hammer_damage",
           "label": "战锤伤害",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ],
           "unit": "",
           "plus": false
@@ -50853,10 +50960,10 @@
           "key": "burn_damage",
           "label": "炽烈之径每秒烧灼",
           "values": [
-            16,
-            24,
-            32,
-            40
+            20,
+            30,
+            40,
+            50
           ],
           "unit": "",
           "plus": false
@@ -50865,10 +50972,10 @@
           "key": "flare_debuff_duration",
           "label": "炽烈之径持续时间",
           "values": [
-            0.5,
-            0.75,
+            0.7,
             1,
-            1.25
+            1.3,
+            1.6
           ],
           "unit": "",
           "plus": false
@@ -50895,10 +51002,10 @@
           "key": "range",
           "label": "施法距离",
           "values": [
-            150,
-            225,
-            300,
-            375
+            190,
+            285,
+            380,
+            475
           ],
           "unit": "",
           "plus": false
@@ -50907,10 +51014,10 @@
           "key": "flare_radius",
           "label": "炽烈之径作用范围",
           "values": [
-            40,
-            60,
-            80,
-            100
+            50,
+            75,
+            100,
+            125
           ],
           "unit": "",
           "plus": false
@@ -50937,10 +51044,10 @@
           "key": "AbilityCooldown",
           "label": "冷却时间",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ],
           "unit": "",
           "plus": false
@@ -50949,10 +51056,10 @@
           "key": "AbilityManaCost",
           "label": "魔法消耗",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ],
           "unit": "",
           "plus": false
@@ -51555,10 +51662,10 @@
           "key": "damage_per_second",
           "label": "每秒伤害",
           "values": [
-            10,
-            15,
+            13,
             20,
-            25
+            27,
+            34
           ],
           "unit": "",
           "plus": false
@@ -51567,10 +51674,10 @@
           "key": "pull_damage",
           "label": "拉拽伤害",
           "values": [
-            80,
-            120,
-            160,
-            200
+            100,
+            150,
+            200,
+            250
           ],
           "unit": "",
           "plus": false
@@ -51597,10 +51704,10 @@
           "key": "tentacle_range",
           "label": "作用范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ],
           "unit": "",
           "plus": false
@@ -51609,10 +51716,10 @@
           "key": "latch_range",
           "label": "抓取范围",
           "values": [
-            50,
-            75,
+            65,
             100,
-            125
+            135,
+            170
           ],
           "unit": "",
           "plus": false
@@ -51621,10 +51728,10 @@
           "key": "slow_pct",
           "label": "移动速度减缓",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ],
           "unit": "%",
           "plus": false
@@ -51633,10 +51740,10 @@
           "key": "pull_break_distance",
           "label": "拉断距离",
           "values": [
-            50,
-            175,
-            100,
-            125
+            65,
+            220,
+            125,
+            160
           ],
           "unit": "",
           "plus": false
@@ -51663,10 +51770,10 @@
           "key": "AbilityCooldown",
           "label": "冷却时间",
           "values": [
-            8,
-            12,
-            16,
-            20
+            10,
+            15,
+            20,
+            25
           ],
           "unit": "",
           "plus": false
@@ -51675,10 +51782,10 @@
           "key": "AbilityManaCost",
           "label": "魔法消耗",
           "values": [
-            4,
-            6,
-            8,
-            10
+            7,
+            10,
+            13,
+            16
           ],
           "unit": "",
           "plus": false
@@ -52360,7 +52467,7 @@
       "id": "item_dark_carnival_affix_relic_pulsar_explosion_break_of_dawn_duration",
       "category": "souvenir",
       "title": "战锤数量 / 辰星破晓持续时间",
-      "target": "Pulsar Explosion",
+      "target": "脉冲星爆炸",
       "targetEnglish": "Pulsar Explosion",
       "targetKeys": [
         "item_dark_carnival_relic_pulsar_explosion"
@@ -52436,7 +52543,7 @@
       "id": "item_dark_carnival_affix_relic_sunward_armor_counter_chance",
       "category": "souvenir",
       "title": "反击几率",
-      "target": "Sunward Armor",
+      "target": "向阳铠甲",
       "targetEnglish": "Sunward Armor",
       "targetKeys": [
         "item_dark_carnival_relic_sunward_armor"
@@ -52502,7 +52609,7 @@
       "id": "item_dark_carnival_affix_relic_fertile_wraps_spawn_chance",
       "category": "souvenir",
       "title": "魔物生成几率",
-      "target": "Fertile Wraps",
+      "target": "丰饶外衣",
       "targetEnglish": "Fertile Wraps",
       "targetKeys": [
         "item_dark_carnival_relic_fertile_wraps"

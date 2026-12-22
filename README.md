@@ -1,6 +1,6 @@
 # Dota 2 迷乱奇境助手
 
-Windows 助手使用 PySide6，数据来自 Dota 2 客户端 **7034**（2026-12-14，SourceRevision 11341737，Steam Build 27397758）。内置 14 个关卡、31 名英雄、207 件装备与配件、184 件纪念品和 830 条强化词条。
+Windows 助手使用 PySide6，数据来自 Dota 2 客户端 **7046**（2026-12-21，SourceRevision 11362556，Steam Build 27585762）。内置 14 个关卡、31 名英雄、207 件装备与配件、184 件纪念品和 830 条强化词条。
 
 [下载助手与离线图鉴](https://github.com/MieowGh/dota2-midway-assistant/releases/latest) · [图鉴使用说明](docs/README.md)
 

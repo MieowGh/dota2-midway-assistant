@@ -448,7 +448,7 @@
 			},
 			{
 				m_sEventNPCName = "npc_dota_dark_carnival_funhouse_event_npc_rubick"
-				m_flSpawnChance = 25.0
+				m_flSpawnChance = 100.0
 				m_vecRounds = [ 1 ]
 				m_bReturnVisit = true
 				m_nReturnVisitRoundDelay = 12
@@ -1174,5 +1174,7 @@
 		{
 			m_vecExpectedElites = [ 0.4, 0.5, 0.6 ]
 		}
+		m_flHiddenRoundChance = 25.0
+		m_nHiddenRoundMinAscension = 5
 	}
 }
